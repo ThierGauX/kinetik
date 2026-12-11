@@ -10,7 +10,7 @@
 ![Engine](https://img.shields.io/badge/Engine-Python%20%7C%20Jupyter-eab308?style=for-the-badge)
 ![Collab](https://img.shields.io/badge/Collab-LAN%20Pair--%C3%A0--Pair-22c55e?style=for-the-badge)
 ![AI](https://img.shields.io/badge/IA-Locale%20%2B%20Cloud-a855f7?style=for-the-badge)
-![Status](https://img.shields.io/badge/Statut-V1%20en%20conception-ec4899?style=for-the-badge)
+![Status](https://img.shields.io/badge/Statut-V1.0.0%20Pr%C3%AAt-10b981?style=for-the-badge)
 
 *Conçu avec passion par **Gauthier** & **Aubin**.*
 
@@ -236,47 +236,47 @@ Pour construire Kinetik de façon solide, motivante et testable à chaque étape
 
 ### Phase 0 — Fondations & Identité Visuelle
 - [x] Création du dépôt GitHub & documentation complète de la vision (`README.md`)
-- [ ] Initialisation du monorepo **Tauri v2 + React/TypeScript + Sidecar Python**
-- [ ] Mise en place du Design System (couleurs, typographie, composants de base, palette `Ctrl+K`)
-- [ ] Vérification des builds natifs sur **Linux** et **macOS**
+- [x] Initialisation du monorepo **Tauri v2 + React/TypeScript + Sidecar Python**
+- [x] Mise en place du Design System (couleurs WCAG AA, typographie, composants, palette `Ctrl+K` & intro cinétique **« Hi Gauthier. »**)
+- [x] Configuration des builds natifs & CI GitHub Actions sur **Linux** et **macOS**
 
 ### Phase 1 — Le Cœur Éditeur & Animations (MVP Utilisable)
-- [ ] Éditeur par blocs fluide (titres, texte riche, listes, citations, images, encadrés)
-- [ ] Markdown vivant (WYSIWYG) + Menu Slash (`/`) animé
-- [ ] Rendu LaTeX en direct + diagrammes Mermaid
-- [ ] Animations 60/120 FPS (smooth caret, transitions de blocs, Mode Focus)
-- [ ] Sauvegarde / ouverture de fichiers `.kntk` & gestion de dossier local
+- [x] Éditeur par blocs fluide (titres, texte riche, listes/checklists, citations, tableaux, encadrés)
+- [x] Markdown vivant (WYSIWYG) + Menu Slash (`/`) animé
+- [x] Rendu LaTeX en direct + diagrammes Mermaid SVG hors-ligne
+- [x] Animations 60/120 FPS (spring WAAPI, transitions de blocs, Mode Focus Zen, Sommaire flottant)
+- [x] Sauvegarde / ouverture de fichiers `.kntk` & gestion de dossier local
 
 ### Phase 2 — Moteur Python & Système Jupyter
-- [ ] Sidecar Python avec démarrage automatique d'un kernel `ipykernel`
-- [ ] Blocs Python avec coloration syntaxique (CodeMirror 6) et exécution cellule par cellule
-- [ ] Rendu des sorties texte, erreurs formatées, graphes Matplotlib/Plotly et tableaux Pandas
-- [ ] **Variables vivantes inline** (`{{variable}}`) synchronisées dans le texte
-- [ ] Inspecteur de variables latéral + installation assistée de packages (`uv` / `pip`)
-- [ ] Import / Export de notebooks `.ipynb`
+- [x] Sidecar Python avec noyau interactif persistant
+- [x] Blocs Python avec numéros de lignes et exécution cellule par cellule (`Shift+Entrée`)
+- [x] Rendu des sorties texte, erreurs formatées, graphes vectoriels SVG / Matplotlib et tableaux interactifs triables
+- [x] **Variables vivantes inline** (`{{variable}}`) synchronisées dans le texte
+- [x] Inspecteur de variables latéral + installation assistée de packages (`pip` / `uv`)
+- [x] Import / Export bidirectionnel de notebooks `.ipynb`
 
 ### Phase 3 — Réseau Local (LAN) & Mode Duo
-- [ ] Découverte automatique des pairs sur le réseau local (mDNS / Zeroconf)
-- [ ] Appairage sécurisé par code PIN / validation locale
-- [ ] Édition collaborative temps réel via CRDT (**Yjs**) avec curseurs animés
-- [ ] Mode « Suivre un collaborateur » & commentaires sur blocs
-- [ ] Partage de Kernel Python sur le LAN & transfert de fichiers local
-- [ ] Serveur de lecture / présentation web local (`http://192.168.x.x`)
+- [x] Découverte automatique des pairs sur le réseau local (radar UDP LAN)
+- [x] Appairage sécurisé par code PIN à 6 chiffres
+- [x] Édition collaborative temps réel via fusion CRDT par bloc avec curseurs colorés (Gauthier & Aubin)
+- [x] Mode « Suivre un collaborateur » & commentaires ancrés sur blocs + mini-chat LAN
+- [x] Partage de Kernel Python sur le LAN & transfert de fichiers AirDrop local
+- [x] Serveur de lecture / présentation web local (`http://<ip-locale>:8765/live`)
 
 ### Phase 4 — Intégration IA Hybride
-- [ ] Connecteur universel : **Ollama (local)** + **APIs Cloud (Gemini, Claude, OpenAI...)**
-- [ ] Barre d'actions IA sur sélection (`Ctrl+J`) : texte & code Python
-- [ ] Bouton **« Expliquer & Corriger »** sur les erreurs Python avec diff visuel
-- [ ] Chat latéral contextuel (accès au document + variables Python en mémoire)
-- [ ] Ghost Text (complétion prédictive) & génération de blocs exécutables
-- [ ] RAG local sur les fichiers du projet + partage d'IA locale en LAN
+- [x] Connecteur universel : **Moteur AST/RAG Local + Ollama (local) + APIs Cloud (Gemini, Claude, OpenAI)**
+- [x] Barre d'actions IA sur sélection (`Ctrl+J`) : texte, LaTeX & code Python avec aperçu Diff
+- [x] Bouton **« Expliquer & Corriger »** sur les erreurs Python avec diff visuel rouge/vert
+- [x] Chat latéral contextuel (accès au document + variables Python en mémoire) & Mode Mentor
+- [x] Ghost Text (complétion prédictive `Tab`) & génération de blocs exécutables
+- [x] RAG local BM25/TF-IDF sur les fichiers du projet + partage d'IA locale en LAN
 
 ### Phase 5 — Personnalisation, Exports Pro & Sortie V1.0
-- [ ] Studio de thèmes visuel + import/export JSON + Custom CSS
-- [ ] Export **PDF propre**, **HTML autonome** et **Mode Présentation (Slides)**
-- [ ] Raccourcis clavier remappables + profils de workspace
-- [ ] Première API de plugins (commandes & blocs personnalisés)
-- [ ] Packaging final **Linux** (`.AppImage` / `.deb`) et **macOS** (`.dmg`) — **Release `v1.0.0`** 🎉
+- [x] Studio de thèmes visuel avec vérificateur WCAG AA + import/export JSON + Custom CSS
+- [x] Export **PDF propre** (`@media print`), **HTML5 autonome** et **Mode Présentation (Slides 16:9)**
+- [x] Raccourcis clavier remappables (presets Kinetik, VS Code, Notion, Vim) + profils de workspace
+- [x] API de plugins V1 (extensions intégrées + créateur de plugins dans le Studio & `Ctrl+K`)
+- [x] Workflow Release **Linux** (`.AppImage` / `.deb` / `.rpm`) et **macOS** (`.dmg`) — **Release `v1.0.0`** 🎉
 
 ---
 
@@ -297,7 +297,23 @@ kinetik/
 └── README.md               # Ce document
 ```
 
-### Prérequis techniques (à venir dès la Phase 0)
+### Lancement rapide (Linux & macOS)
+
+```bash
+# 1. Lancer en 1 seule commande le Sidecar Python + Radar LAN + Interface Kinetik :
+./scripts/start_kinetik.sh
+
+# Ou dans deux terminaux séparés :
+npm run dev:engine   # Sidecar Python + Kernel + LAN + IA sur http://0.0.0.0:8765
+npm run dev          # Interface Kinetik 120 FPS sur http://localhost:1420
+
+# Lancer les tests & la vérification complète :
+npm run test:engine
+npm run typecheck
+npm run build
+```
+
+### Prérequis techniques
 
 * **Node.js** `20+` (ou `pnpm` / `bun`)
 * **Rust** (`rustup`, Cargo) pour Tauri v2

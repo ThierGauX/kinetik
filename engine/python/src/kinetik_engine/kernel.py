@@ -68,8 +68,8 @@ class ExecutionResult:
 def build_svg_chart(
     x_vals: list[float | int | str],
     y_vals: list[float | int],
-    title: str = "Graphique Kinetik",
-    color: str = "#38BDF8",
+    title: str = "TRACE",
+    color: str = "#0D0D0D",
     kind: str = "line",
 ) -> str:
     """
@@ -105,7 +105,7 @@ def build_svg_chart(
         return pad_l + (idx / (n - 1)) * plot_w
 
     safe_title = html.escape(str(title))
-    safe_color = re.sub(r"[^#a-zA-Z0-9(),.% -]", "", str(color)) or "#38BDF8"
+    safe_color = re.sub(r"[^#a-zA-Z0-9(),.% -]", "", str(color)) or "#0D0D0D"
 
     grid_lines: list[str] = []
     for step in range(5):
@@ -113,9 +113,9 @@ def build_svg_chart(
         gval = y_max - (step / 4.0) * (y_max - y_min)
         grid_lines.append(
             f'<line x1="{pad_l}" y1="{gy:.1f}" x2="{width - pad_r}" y2="{gy:.1f}" '
-            f'stroke="rgba(148,163,184,0.18)" stroke-dasharray="4 4" />'
+            f'stroke="#E5E5E0" stroke-width="1" />'
             f'<text x="{pad_l - 8}" y="{gy + 4:.1f}" text-anchor="end" '
-            f'fill="rgba(184,196,217,0.85)" font-size="10.5" font-family="monospace">{gval:.1f}</text>'
+            f'fill="#6B6B66" font-size="10" font-family="monospace">{gval:.1f}</text>'
         )
 
     x_labels: list[str] = []
@@ -124,47 +124,44 @@ def build_svg_chart(
         lx = map_x(idx) if kind != "bar" else pad_l + ((idx + 0.5) / n) * plot_w
         x_labels.append(
             f'<text x="{lx:.1f}" y="{height - 14}" text-anchor="middle" '
-            f'fill="rgba(184,196,217,0.85)" font-size="10.5" font-family="monospace">'
+            f'fill="#6B6B66" font-size="10" font-family="monospace">'
             f"{html.escape(str(xs[idx]))}</text>"
         )
 
     body_svg = ""
     if kind == "bar":
-        bar_w = max(8.0, (plot_w / max(1, n)) * 0.62)
+        bar_w = max(10.0, (plot_w / max(1, n)) * 0.58)
         bars: list[str] = []
         base_y = map_y(0.0)
+        peak_val = max(ys)
         for idx, val in enumerate(ys):
             cx = pad_l + ((idx + 0.5) / n) * plot_w
             top_y = map_y(val)
             bh = abs(base_y - top_y)
             by = min(base_y, top_y)
+            fill_c = "#E4FF1A" if val == peak_val else "#FFFFFF"
             bars.append(
                 f'<rect x="{cx - bar_w / 2:.1f}" y="{by:.1f}" width="{bar_w:.1f}" '
-                f'height="{max(2.0, bh):.1f}" rx="5" fill="{safe_color}" opacity="0.88" />'
+                f'height="{max(2.0, bh):.1f}" fill="{fill_c}" stroke="#0D0D0D" stroke-width="1.25" />'
             )
         body_svg = "".join(bars)
     else:
         pts = [(map_x(i), map_y(v)) for i, v in enumerate(ys)]
         poly = " ".join(f"{px:.1f},{py:.1f}" for px, py in pts)
-        area_pts = (
-            f"{pts[0][0]:.1f},{map_y(y_min):.1f} "
-            + poly
-            + f" {pts[-1][0]:.1f},{map_y(y_min):.1f}"
-        )
+        peak_idx = ys.index(max(ys))
         dots = "".join(
-            f'<circle cx="{px:.1f}" cy="{py:.1f}" r="4" fill="{safe_color}" stroke="#090B10" stroke-width="1.5" />'
-            for px, py in pts
+            f'<circle cx="{px:.1f}" cy="{py:.1f}" r="4.5" '
+            f'fill="{"#E4FF1A" if i == peak_idx else "#FFFFFF"}" stroke="#0D0D0D" stroke-width="1.5" />'
+            for i, (px, py) in enumerate(pts)
         )
         body_svg = (
-            f'<polygon points="{area_pts}" fill="{safe_color}" opacity="0.14" />'
-            f'<polyline points="{poly}" fill="none" stroke="{safe_color}" stroke-width="2.6" '
-            f'stroke-linecap="round" stroke-linejoin="round" />'
+            f'<polyline points="{poly}" fill="none" stroke="{safe_color}" stroke-width="1.75" />'
             f"{dots}"
         )
 
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="100%">'
-        f'<text x="{pad_l}" y="24" fill="currentColor" font-size="13.5" font-weight="600">{safe_title}</text>'
+        f'<text x="{pad_l}" y="22" fill="#0D0D0D" font-size="11" font-family="monospace" letter-spacing="1">{safe_title.upper()}</text>'
         f'{"".join(grid_lines)}'
         f'{"".join(x_labels)}'
         f"{body_svg}"

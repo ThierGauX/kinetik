@@ -374,117 +374,44 @@ export function createEmptyDocument(themeId: ThemeId = "obsidian-oled"): Kinetik
 
 export const SAMPLE_WELCOME_DOCUMENT: KinetikDocument = {
   schemaVersion: "0.3.0",
-  id: "doc-kinetik-showcase",
-  title: "Atelier Kinetik — Gauthier & Aubin ⚡",
-  subtitle:
-    "Phases 0 → 3 actives : Éditeur multi-blocs, Slash /, LaTeX, Mermaid, Python/Jupyter (.ipynb) & Collaboration LAN",
-  updatedAtIso: "2026-12-11T19:40:00.000Z",
-  themeId: "obsidian-oled",
-  profile: "python-lab",
+  id: "doc-kinetik-step01",
+  title: "Notes d'algorithmique & mesures",
+  subtitle: "Document hybride — texte continu et cellules d'exécution Python",
+  updatedAtIso: "2026-12-11T20:35:00.000Z",
+  themeId: "editorial-paper",
+  profile: "writing",
   revision: 1,
-  comments: [
-    {
-      id: "cmt-welcome-1",
-      blockId: "blk-py-demo",
-      author: "Aubin",
-      authorColor: "#C084FC",
-      text: "Le graphe SVG et le tableau interactif se mettent à jour direct quand on lance la cellule !",
-      createdAtIso: "2026-12-11T19:40:00.000Z",
-    },
-  ],
+  comments: [],
   blocks: [
     {
-      id: "blk-intro-callout",
-      type: "callout",
-      tone: "tip",
-      title: "Hi Gauthier ! Bienvenue dans ton éditeur vivant (.kntk)",
+      id: "blk-p-intro",
+      type: "paragraph",
       content:
-        "Tape `/` au début d'un paragraphe pour ouvrir le **Menu Slash**, exécute la cellule Python avec `Shift+Entrée`, exporte en `.ipynb` Jupyter ou active le **Mode Duo LAN** à droite.",
+        "Cliquez directement sur n'importe quel paragraphe pour écrire comme sur une vraie feuille. Appuyez sur Entrée pour créer un nouveau paragraphe, ou tapez /py pour insérer une cellule de code au fil du document.",
     },
     {
-      id: "blk-h1-science",
+      id: "blk-h2-analyse",
       type: "heading",
-      level: 1,
-      content: "1. Laboratoire Python, Graphiques & Variables Vivantes",
+      level: 2,
+      content: "Analyse d'une série de mesures",
     },
     {
       id: "blk-py-demo",
       type: "python",
       code: [
-        "equipe = 'Gauthier & Aubin'",
-        "mesures_t = [0, 1, 2, 3, 4, 5, 6]",
-        "vitesse = [round(9.81 * t, 2) for t in mesures_t]",
-        "moyenne = round(sum(vitesse) / len(vitesse), 2)",
+        "etapes = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6']",
+        "latences_ms = [18, 24, 14, 31, 19, 36]",
+        "moyenne = round(sum(latences_ms) / len(latences_ms), 1)",
         "",
-        "# Génère un graphique vectoriel haute précision dans le document :",
-        "kinetik_plot(mesures_t, vitesse, title='Vitesse v(t) = g·t (m/s)', color='#38BDF8')",
-        "",
-        "# Renvoyer une liste de dictionnaires affiche un tableau interactif triable :",
-        "[{'Temps (s)': t, 'Vitesse (m/s)': v, 'Énergie / m (J/kg)': round(0.5 * v * v, 1)} for t, v in zip(mesures_t, vitesse)]",
+        "kinetik_plot(etapes, latences_ms, title='Sorting State / Latence (ms)', kind='bar')",
+        "moyenne",
       ].join("\n"),
     },
     {
-      id: "blk-live-paragraph",
+      id: "blk-p-conclusion",
       type: "paragraph",
       content:
-        "Ce paragraphe mêle **Markdown vivant**, formule inline $v(t) = g \\cdot t$ et **variables Python synchronisées** : l'équipe {{equipe}} obtient une vitesse moyenne de {{moyenne}} m/s.",
-    },
-    {
-      id: "blk-h2-math-arch",
-      type: "heading",
-      level: 2,
-      content: "2. Équations LaTeX & Diagrammes Mermaid en Direct",
-    },
-    {
-      id: "blk-latex-demo",
-      type: "latex",
-      expression:
-        "\\Delta E_c = \\int_{t_0}^{t_1} P(t)\\,dt = \\frac{1}{2} m v_1^2 - \\frac{1}{2} m v_0^2",
-      caption: "Théorème de l'énergie cinétique rendu en direct sans serveur externe",
-    },
-    {
-      id: "blk-mermaid-demo",
-      type: "mermaid",
-      diagram: [
-        "flowchart LR",
-        "  Doc[Document .kntk] --> Py[Kernel Python]",
-        "  Py --> Vars[Variables Vivantes]",
-        "  Doc --> LAN[Synchro LAN P2P]",
-        "  LAN --> Live[Diffusion Web Mobile]",
-      ].join("\n"),
-      caption: "Architecture temps réel rendue nativement en SVG",
-    },
-    {
-      id: "blk-h2-checklist",
-      type: "heading",
-      level: 2,
-      content: "3. Objectifs V1 déjà opérationnels",
-    },
-    {
-      id: "blk-checklist-demo",
-      type: "checklist",
-      items: [
-        {
-          id: "chk-0",
-          text: "Phase 0 : Design System WCAG AA, Tauri v2, Palette Ctrl+K & Intro 'Hi Gauthier.'",
-          checked: true,
-        },
-        {
-          id: "chk-1",
-          text: "Phase 1 : Blocs hybrides, Menu Slash '/', LaTeX, Mermaid & Dossier .kntk local",
-          checked: true,
-        },
-        {
-          id: "chk-2",
-          text: "Phase 2 : Kernel Python, Graphes SVG/Matplotlib, Tableaux triables & Import/Export .ipynb",
-          checked: true,
-        },
-        {
-          id: "chk-3",
-          text: "Phase 3 : Radar LAN UDP, Code PIN, Synchro CRDT, AirDrop fichiers & Page Web Live",
-          checked: true,
-        },
-      ],
+        "Une fois la cellule exécutée (Shift+Entrée ou bouton RUN), les variables calculées s'intègrent naturellement dans le texte : la latence moyenne observée sur l'échantillon est de {{moyenne}} ms.",
     },
   ],
 };

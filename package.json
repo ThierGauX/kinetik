@@ -1,0 +1,28 @@
+{
+  "name": "kinetik-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kinetik — Éditeur de documents vivants (texte riche, Python/Jupyter natif, LAN P2P & IA hybride) pour Linux & macOS.",
+  "license": "MIT",
+  "author": "Gauthier & Aubin",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ThierGauX/kinetik.git"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm --workspace @kinetik/desktop run dev",
+    "dev:engine": "PYTHONPATH=engine/python/src python3 -m kinetik_engine --host 127.0.0.1 --port 8765",
+    "dev:tauri": "npm --workspace @kinetik/desktop run tauri -- dev",
+    "build": "npm --workspace @kinetik/shared run build && npm --workspace @kinetik/desktop run build",
+    "build:tauri": "npm --workspace @kinetik/desktop run tauri -- build",
+    "typecheck": "npm --workspace @kinetik/shared run typecheck && npm --workspace @kinetik/desktop run typecheck",
+    "test:engine": "PYTHONPATH=engine/python/src python3 -m unittest discover -s engine/python/tests -v"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

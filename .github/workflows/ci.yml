@@ -1,0 +1,61 @@
+name: Kinetik CI (Linux & macOS)
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  python-engine:
+    name: Python Engine Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Kinetik Python Sidecar Test Suite
+        run: PYTHONPATH=engine/python/src python3 -m unittest discover -s engine/python/tests -v
+
+  frontend-build:
+    name: Frontend Typecheck & Vite Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm install
+      - name: Typecheck & Production Bundle
+        run: npm run typecheck && npm run build
+
+  tauri-native-check:
+    name: Tauri v2 Native Rust Check (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux WebKitGTK Dependencies
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build Frontend Dist for Tauri Context
+        run: npm install && npm run build
+      - name: Cargo Check Tauri v2 Core
+        working-directory: apps/desktop/src-tauri
+        run: cargo check

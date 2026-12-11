@@ -1,0 +1,252 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "SF Pro Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", "Fira Code", ui-monospace, monospace;
+  --font-serif: "Newsreader", "Charter", Georgia, serif;
+
+  --color-surface: var(--surface);
+  --color-panel: var(--surface-panel);
+  --color-elevated: var(--surface-elevated);
+  --color-border-subtle: var(--surface-border);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
+  --color-status-ok: var(--status-success);
+  --color-status-warn: var(--status-warning);
+  --color-status-err: var(--status-danger);
+  --color-code: var(--code-bg);
+}
+
+:root {
+  --surface: #090b10;
+  --surface-panel: #111520;
+  --surface-elevated: #181e2e;
+  --surface-border: #263048;
+  --text-primary: #f4f7fb;
+  --text-secondary: #b8c4d9;
+  --text-muted: #8b9bb4;
+  --accent: #38bdf8;
+  --accent-foreground: #06131f;
+  --accent-soft: rgba(56, 189, 248, 0.14);
+  --status-success: #34d399;
+  --status-warning: #fbbf24;
+  --status-danger: #fb7185;
+  --code-bg: #0d1018;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background-color: var(--surface);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  transition:
+    background-color 220ms cubic-bezier(0.2, 0, 0, 1),
+    color 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Anneau de focus clavier explicite (WCAG AA) */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background-color: var(--accent-soft);
+  color: var(--text-primary);
+}
+
+textarea,
+input {
+  caret-color: var(--accent);
+}
+
+/* === Animation Cinétique Signature : "Hi Gauthier." === */
+@keyframes letter-spring-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 56px, 0) scale(0.75) rotate(-4deg);
+    filter: blur(8px);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, -6px, 0) scale(1.03) rotate(0.5deg);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+    filter: blur(0px);
+  }
+}
+
+.kinetik-letter-spring {
+  opacity: 0;
+  will-change: transform, opacity, filter;
+  animation: letter-spring-in 680ms cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+}
+
+@keyframes gradient-shimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.kinetik-gradient-text {
+  background: linear-gradient(
+    115deg,
+    var(--text-primary) 5%,
+    var(--accent) 45%,
+    #c084fc 75%,
+    var(--accent) 100%
+  );
+  background-size: 220% 220%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation:
+    letter-spring-in 680ms cubic-bezier(0.22, 1.35, 0.36, 1) forwards,
+    gradient-shimmer 4.5s ease-in-out infinite;
+}
+
+@keyframes fade-up-spring {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.kinetik-fade-up {
+  opacity: 0;
+  animation: fade-up-spring 560ms cubic-bezier(0.22, 1.2, 0.36, 1) forwards;
+}
+
+@keyframes orb-drift-a {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(60px, 45px, 0) scale(1.12);
+  }
+}
+
+@keyframes orb-drift-b {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-55px, -40px, 0) scale(1.15);
+  }
+}
+
+.kinetik-aurora-orb-a {
+  background: radial-gradient(circle, var(--accent) 0%, transparent 70%);
+  animation: orb-drift-a 8s ease-in-out infinite;
+}
+
+.kinetik-aurora-orb-b {
+  background: radial-gradient(circle, #c084fc 0%, transparent 70%);
+  animation: orb-drift-b 10s ease-in-out infinite;
+}
+
+.kinetik-splash-grid {
+  background-image:
+    linear-gradient(to right, var(--text-primary) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--text-primary) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+@keyframes splash-progress {
+  0% {
+    width: 0%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
+.kinetik-splash-progress {
+  animation: splash-progress 3800ms linear forwards;
+}
+
+/* === Feedback d'exécution Python === */
+@keyframes pulse-halo {
+  0%,
+  100% {
+    box-shadow: 0 0 0 1px var(--accent), 0 0 18px var(--accent-soft);
+  }
+  50% {
+    box-shadow: 0 0 0 2px var(--accent), 0 0 28px var(--accent-soft);
+  }
+}
+
+.kinetik-executing-cell {
+  animation: pulse-halo 1.2s ease-in-out infinite;
+}
+
+/* === Mode Focus Zen : Projecteur sur le bloc actif === */
+.kinetik-zen-dimmed {
+  opacity: 0.42;
+  transition: opacity 220ms ease;
+}
+
+.kinetik-zen-dimmed:hover,
+.kinetik-zen-dimmed:focus-within {
+  opacity: 1;
+}
+
+/* === Impression / Export PDF Éditorial Propre (Phase 5) === */
+@media print {
+  header[role="banner"],
+  aside,
+  footer,
+  details,
+  button {
+    display: none !important;
+  }
+
+  html,
+  body,
+  #root {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+
+  section {
+    break-inside: avoid;
+    border-color: #cbd5e1 !important;
+    background: #ffffff !important;
+  }
+}

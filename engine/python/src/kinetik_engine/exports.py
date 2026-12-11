@@ -44,6 +44,16 @@ def render_standalone_html(
             sections.append(f"<h{lvl}>{format_inline(str(blk.get('content', '')))}</h{lvl}>")
         elif btype == "paragraph":
             sections.append(f"<p>{format_inline(str(blk.get('content', '')))}</p>")
+        elif btype == "listitem":
+            kind = blk.get("listKind", "bullet")
+            text = format_inline(str(blk.get("content", "")))
+            if kind == "todo":
+                mark = "☑" if blk.get("checked") else "☐"
+                sections.append(f'<p class="list-todo">{mark} {text}</p>')
+            elif kind == "number":
+                sections.append(f'<ol><li>{text}</li></ol>')
+            else:
+                sections.append(f'<ul><li>{text}</li></ul>')
         elif btype == "callout":
             sections.append(
                 f'<aside class="callout">'

@@ -7,6 +7,22 @@ import type {
 
 export type CalloutTone = "info" | "tip" | "warning" | "theorem";
 
+export type ListKind = "bullet" | "number" | "todo";
+
+/** Conversion d'un bloc texte vers un autre type (barre d'outils, menu Slash, raccourcis Markdown). */
+export type BlockConversion =
+  | { readonly type: "paragraph" }
+  | { readonly type: "heading"; readonly level: 1 | 2 | 3 }
+  | { readonly type: "listitem"; readonly listKind: ListKind }
+  | { readonly type: "quote" }
+  | { readonly type: "divider" }
+  | { readonly type: "python" };
+
+/** N'autorise que les liens http(s) et mailto pour éviter tout lien javascript:. */
+export function sanitizeHref(href: string): string {
+  return /^(https?:\/\/|mailto:)/i.test(href.trim()) ? href.trim() : "#";
+}
+
 export interface ChecklistItem {
   readonly id: string;
   readonly text: string;
@@ -73,6 +89,13 @@ export type KinetikBlock =
   | {
       readonly id: string;
       readonly type: "divider";
+    }
+  | {
+      readonly id: string;
+      readonly type: "listitem";
+      readonly listKind: ListKind;
+      readonly checked?: boolean;
+      readonly content: string;
     }
   | {
       readonly id: string;
@@ -202,10 +225,15 @@ export const SLASH_MENU_ITEMS: readonly SlashMenuItem[] = [
 
 export type RichInlineToken =
   | { readonly kind: "text"; readonly text: string }
+  | { readonly kind: "bolditalic"; readonly text: string }
   | { readonly kind: "bold"; readonly text: string }
   | { readonly kind: "italic"; readonly text: string }
+  | { readonly kind: "underline"; readonly text: string }
   | { readonly kind: "code"; readonly text: string }
   | { readonly kind: "math"; readonly expression: string }
+  | { readonly kind: "strike"; readonly text: string }
+  | { readonly kind: "highlight"; readonly text: string }
+  | { readonly kind: "link"; readonly text: string; readonly href: string }
   | {
       readonly kind: "variable";
       readonly raw: string;
@@ -223,7 +251,7 @@ export function parseRichInlineTokens(
   variables: Record<string, VariableSummary>
 ): RichInlineToken[] {
   const regex =
-    /(\{\{\s*[a-zA-Z_][a-zA-Z0-9_]*\s*\}\}|\*\*[^*]+\*\*|`[^`]+`|\$[^$]+\$|\*[^*]+\*)/g;
+    /(\{\{\s*[a-zA-Z_][a-zA-Z0-9_]*\s*\}\}|\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|~~[^~]+~~|==[^=]+==|\[[^\]]+\]\([^)\s]+\)|\$[^$]+\$|\*[^*]+\*)/g;
   const tokens: RichInlineToken[] = [];
   let lastIndex = 0;
 
@@ -243,10 +271,25 @@ export function parseRichInlineTokens(
         resolvedValue: entry?.preview,
         isResolved: Boolean(entry),
       });
+    } else if (token.startsWith("***") && token.endsWith("***") && token.length > 6) {
+      tokens.push({ kind: "bolditalic", text: token.slice(3, -3) });
     } else if (token.startsWith("**") && token.endsWith("**")) {
       tokens.push({ kind: "bold", text: token.slice(2, -2) });
+    } else if (token.startsWith("__") && token.endsWith("__") && token.length > 4) {
+      tokens.push({ kind: "underline", text: token.slice(2, -2) });
     } else if (token.startsWith("`") && token.endsWith("`")) {
       tokens.push({ kind: "code", text: token.slice(1, -1) });
+    } else if (token.startsWith("~~") && token.endsWith("~~") && token.length > 4) {
+      tokens.push({ kind: "strike", text: token.slice(2, -2) });
+    } else if (token.startsWith("==") && token.endsWith("==") && token.length > 4) {
+      tokens.push({ kind: "highlight", text: token.slice(2, -2) });
+    } else if (token.startsWith("[")) {
+      const linkMatch = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(token);
+      tokens.push(
+        linkMatch
+          ? { kind: "link", text: linkMatch[1] ?? "", href: linkMatch[2] ?? "" }
+          : { kind: "text", text: token }
+      );
     } else if (token.startsWith("$") && token.endsWith("$")) {
       tokens.push({ kind: "math", expression: token.slice(1, -1) });
     } else if (token.startsWith("*") && token.endsWith("*")) {
@@ -412,6 +455,37 @@ export const SAMPLE_WELCOME_DOCUMENT: KinetikDocument = {
       type: "paragraph",
       content:
         "Une fois la cellule exécutée (Shift+Entrée ou bouton RUN), les variables calculées s'intègrent naturellement dans le texte : la latence moyenne observée sur l'échantillon est de {{moyenne}} ms.",
+    },
+    {
+      id: "blk-h3-outils",
+      type: "heading",
+      level: 3,
+      content: "Outils d'écriture",
+    },
+    {
+      id: "blk-li-1",
+      type: "listitem",
+      listKind: "bullet",
+      content: "**Gras**, *italique*, `code`, ~~barré~~ et ==surlignage==",
+    },
+    {
+      id: "blk-li-2",
+      type: "listitem",
+      listKind: "bullet",
+      content: "Tapez / au début d'une ligne pour changer le type de bloc",
+    },
+    {
+      id: "blk-li-3",
+      type: "listitem",
+      listKind: "todo",
+      checked: true,
+      content: "Exporter en PDF, HTML, Markdown ou Notebook",
+    },
+    {
+      id: "blk-quote",
+      type: "quote",
+      content:
+        "Un bon document se lit comme une page et s'exécute comme un notebook.",
     },
   ],
 };

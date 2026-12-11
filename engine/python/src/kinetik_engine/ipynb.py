@@ -104,6 +104,16 @@ def kntk_to_ipynb(doc: dict[str, Any]) -> dict[str, Any]:
             md = f"{'#' * max(1, min(3, lvl))} {block.get('content', '')}"
         elif btype == "paragraph":
             md = str(block.get("content", ""))
+        elif btype == "listitem":
+            kind = block.get("listKind", "bullet")
+            text = str(block.get("content", ""))
+            if kind == "number":
+                md = f"1. {text}"
+            elif kind == "todo":
+                mark = "x" if block.get("checked") else " "
+                md = f"- [{mark}] {text}"
+            else:
+                md = f"- {text}"
         elif btype == "callout":
             md = f"> **{block.get('title', 'Note')}**\n> {block.get('content', '')}"
         elif btype == "quote":

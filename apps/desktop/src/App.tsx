@@ -3,14 +3,26 @@ import {
   createEmptyDocument,
   SAMPLE_WELCOME_DOCUMENT,
   type AsyncState,
+  type BlockConversion,
   type EngineHealthStatus,
   type KinetikBlock,
   type KinetikDocument,
   type VariableSummary,
+  type WorkspaceDocumentMeta,
 } from "@kinetik/shared";
+import { DocumentHub } from "./components/DocumentHub";
 import { DocumentSheet } from "./components/DocumentSheet";
 import { HiGauthierSplash } from "./components/HiGauthierSplash";
-import { TopBar } from "./components/TopBar";
+import {
+  TopBar,
+  type ExportFormat,
+  type SaveStatus,
+} from "./components/TopBar";
+import {
+  downloadTextFile,
+  serializeDocumentToMarkdown,
+  slugifyFilename,
+} from "./services/documentExport";
 import { engineClient } from "./services/engineClient";
 
 function makeBlockId(prefix: string): string {
@@ -18,9 +30,14 @@ function makeBlockId(prefix: string): string {
 }
 
 export function App() {
-  /* Écran d'accueil architectural "Hi Gauthier." au lancement */
+  /* Écran d'accueil architectural "Hi Gauthier." au lancement -> révèle directement le Hub Documents & Templates */
   const [showGreetingSplash, setShowGreetingSplash] = useState(true);
+  const [showDocumentHub, setShowDocumentHub] = useState(true);
   const [readMode, setReadMode] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
+  const [workspaceDocsState, setWorkspaceDocsState] = useState<
+    AsyncState<readonly WorkspaceDocumentMeta[]>
+  >({ status: "idle" });
 
   const [documentState, setDocumentState] = useState<AsyncState<KinetikDocument>>({
     status: "success",
@@ -57,9 +74,140 @@ export function App() {
     }
   }, []);
 
+  const refreshWorkspaceDocs = useCallback(async () => {
+    setWorkspaceDocsState({ status: "loading" });
+    try {
+      const docs = await engineClient.listWorkspaceDocs();
+      setWorkspaceDocsState({ status: "success", data: docs });
+    } catch (err) {
+      setWorkspaceDocsState({
+        status: "error",
+        title: "Documents indisponibles",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Impossible de lister les documents.",
+      });
+    }
+  }, []);
+
   useEffect(() => {
     void refreshEngine();
-  }, [refreshEngine]);
+    void refreshWorkspaceDocs();
+  }, [refreshEngine, refreshWorkspaceDocs]);
+
+  const saveDocumentNow = useCallback(async (doc: KinetikDocument) => {
+    setSaveStatus("saving");
+    try {
+      await engineClient.saveWorkspaceDoc(doc);
+      setSaveStatus("saved");
+    } catch {
+      setSaveStatus("local");
+    }
+  }, []);
+
+  // Auto-save discret après 1.2s d'inactivité quand un document est ouvert
+  const currentDoc =
+    documentState.status === "success" ? documentState.data : null;
+  const currentRevision = currentDoc?.revision ?? 0;
+
+  useEffect(() => {
+    if (showDocumentHub || !currentDoc || currentRevision === 0) {
+      return undefined;
+    }
+    const timer = window.setTimeout(() => {
+      void saveDocumentNow(currentDoc);
+    }, 1200);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentRevision, showDocumentHub, saveDocumentNow]);
+
+  // Raccourci Cmd/Ctrl+S pour enregistrer immédiatement
+  useEffect(() => {
+    const handleSaveShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        if (currentDoc && !showDocumentHub) {
+          void saveDocumentNow(currentDoc);
+        }
+      }
+    };
+    window.addEventListener("keydown", handleSaveShortcut);
+    return () => window.removeEventListener("keydown", handleSaveShortcut);
+  }, [currentDoc, showDocumentHub, saveDocumentNow]);
+
+  const handleExport = useCallback(
+    async (format: ExportFormat) => {
+      if (documentState.status !== "success") return;
+      const doc = documentState.data;
+      const baseName = slugifyFilename(doc.title);
+
+      if (format === "pdf") {
+        window.print();
+        return;
+      }
+      if (format === "markdown") {
+        const md = serializeDocumentToMarkdown(doc);
+        downloadTextFile(`${baseName}.md`, md, "text/markdown;charset=utf-8");
+        return;
+      }
+      if (format === "html") {
+        try {
+          const html = await engineClient.exportStandaloneHtml(doc, false);
+          downloadTextFile(`${baseName}.html`, html, "text/html;charset=utf-8");
+        } catch {
+          const md = serializeDocumentToMarkdown(doc);
+          const fallbackHtml = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${doc.title || "Kinetik"}</title></head><body><pre>${md.replace(/</g, "&lt;")}</pre></body></html>`;
+          downloadTextFile(
+            `${baseName}.html`,
+            fallbackHtml,
+            "text/html;charset=utf-8"
+          );
+        }
+        return;
+      }
+      if (format === "ipynb") {
+        try {
+          const nb = await engineClient.exportIpynb(doc);
+          downloadTextFile(
+            `${baseName}.ipynb`,
+            JSON.stringify(nb, null, 2),
+            "application/x-ipynb+json;charset=utf-8"
+          );
+        } catch {
+          // Sidecar requis pour l'export .ipynb complet
+        }
+      }
+    },
+    [documentState]
+  );
+
+  const handleImportIpynb = useCallback(async (file: File) => {
+    try {
+      const text = await file.text();
+      const notebook = JSON.parse(text) as Record<string, unknown>;
+      const titleHint = file.name.replace(/\.ipynb$/i, "");
+      const imported = await engineClient.importIpynb(notebook, titleHint);
+      setDocumentState({ status: "success", data: imported });
+      setReadMode(false);
+      setActiveBlockId(imported.blocks[0]?.id ?? null);
+      setShowDocumentHub(false);
+    } catch {
+      // Ignore si fichier invalide ou sidecar indisponible
+    }
+  }, []);
+
+  const handleOpenWorkspaceDoc = useCallback(async (docId: string) => {
+    try {
+      const loaded = await engineClient.loadWorkspaceDoc(docId);
+      setDocumentState({ status: "success", data: loaded });
+      setReadMode(false);
+      setActiveBlockId(loaded.blocks[0]?.id ?? null);
+      setShowDocumentHub(false);
+    } catch {
+      setShowDocumentHub(false);
+    }
+  }, []);
 
   const mutateDocument = useCallback(
     (mutator: (doc: KinetikDocument) => KinetikDocument) => {
@@ -79,72 +227,147 @@ export function App() {
     []
   );
 
-  /* Édition fluide du texte et conversion naturelle (#, ##, /py) */
+  /* Édition fluide du texte et conversion naturelle (#, ##, ###, -, 1., [], >, ---, /py) */
   const handleChangeTextBlock = useCallback(
-    (
-      blockId: string,
-      nextContent: string,
-      convertTo?: { type: "heading"; level: 1 | 2 } | { type: "python" }
-    ) => {
+    (blockId: string, nextContent: string, convertTo?: BlockConversion) => {
+      let postFocusId: string | null = null;
+      mutateDocument((doc) => {
+        if (convertTo?.type === "divider") {
+          const idx = doc.blocks.findIndex((b) => b.id === blockId);
+          if (idx < 0) return doc;
+          const nextParaId = makeBlockId("blk-p");
+          postFocusId = nextParaId;
+          const copy = [...doc.blocks];
+          copy.splice(
+            idx,
+            1,
+            { id: blockId, type: "divider" },
+            { id: nextParaId, type: "paragraph", content: "" }
+          );
+          return { ...doc, blocks: copy };
+        }
+
+        return {
+          ...doc,
+          blocks: doc.blocks.map((blk): KinetikBlock => {
+            if (blk.id !== blockId) return blk;
+            if (convertTo) {
+              switch (convertTo.type) {
+                case "paragraph":
+                  return { id: blk.id, type: "paragraph", content: nextContent };
+                case "heading":
+                  return {
+                    id: blk.id,
+                    type: "heading",
+                    level: convertTo.level,
+                    content: nextContent,
+                  };
+                case "listitem":
+                  return {
+                    id: blk.id,
+                    type: "listitem",
+                    listKind: convertTo.listKind,
+                    ...(convertTo.listKind === "todo" ? { checked: false } : {}),
+                    content: nextContent,
+                  };
+                case "quote":
+                  return { id: blk.id, type: "quote", content: nextContent };
+                case "python":
+                  return { id: blk.id, type: "python", code: "" };
+              }
+            }
+            if (blk.type === "python") {
+              return { ...blk, code: nextContent };
+            }
+            if (
+              blk.type === "heading" ||
+              blk.type === "listitem" ||
+              blk.type === "quote"
+            ) {
+              return { ...blk, content: nextContent };
+            }
+            return { id: blk.id, type: "paragraph", content: nextContent };
+          }),
+        };
+      });
+      if (postFocusId) {
+        setActiveBlockId(postFocusId);
+      }
+    },
+    [mutateDocument]
+  );
+
+  const handleToggleTodo = useCallback(
+    (blockId: string) => {
       mutateDocument((doc) => ({
         ...doc,
         blocks: doc.blocks.map((blk): KinetikBlock => {
-          if (blk.id !== blockId) return blk;
-          if (convertTo?.type === "heading") {
-            return {
-              id: blk.id,
-              type: "heading",
-              level: convertTo.level,
-              content: nextContent,
-            };
+          if (
+            blk.id !== blockId ||
+            blk.type !== "listitem" ||
+            blk.listKind !== "todo"
+          ) {
+            return blk;
           }
-          if (convertTo?.type === "python") {
-            return {
-              id: blk.id,
-              type: "python",
-              code: "",
-            };
-          }
-          if (blk.type === "python") {
-            return { ...blk, code: nextContent };
-          }
-          if (blk.type === "heading") {
-            return { ...blk, content: nextContent };
-          }
-          return { id: blk.id, type: "paragraph", content: nextContent };
+          return { ...blk, checked: !blk.checked };
         }),
       }));
     },
     [mutateDocument]
   );
 
-  /* Entrée au milieu d'un paragraphe : découpe proprement comme un vrai document */
+  /* Entrée au milieu d'un bloc : découpe ou sort d'une liste/citation vide */
   const handleSplitParagraph = useCallback(
     (blockId: string, beforeText: string, afterText: string) => {
-      const newId = makeBlockId("blk-p");
+      let nextFocusId = makeBlockId("blk-p");
       mutateDocument((doc) => {
         const idx = doc.blocks.findIndex((b) => b.id === blockId);
         if (idx < 0) return doc;
         const current = doc.blocks[idx]!;
+
+        if (
+          (current.type === "listitem" || current.type === "quote") &&
+          beforeText.trim() === "" &&
+          afterText.trim() === ""
+        ) {
+          nextFocusId = current.id;
+          const copy = [...doc.blocks];
+          copy[idx] = { id: current.id, type: "paragraph", content: "" };
+          return { ...doc, blocks: copy };
+        }
+
         const updatedCurrent: KinetikBlock =
-          current.type === "heading"
+          current.type === "heading" ||
+          current.type === "listitem" ||
+          current.type === "quote"
             ? { ...current, content: beforeText }
             : { id: current.id, type: "paragraph", content: beforeText };
-        const inserted: KinetikBlock = {
-          id: newId,
-          type: "paragraph",
-          content: afterText,
-        };
+
+        const inserted: KinetikBlock =
+          current.type === "listitem"
+            ? {
+                id: nextFocusId,
+                type: "listitem",
+                listKind: current.listKind,
+                ...(current.listKind === "todo" ? { checked: false } : {}),
+                content: afterText,
+              }
+            : {
+                id: nextFocusId,
+                type: "paragraph",
+                content: afterText,
+              };
+
         const nextBlocks = [...doc.blocks];
         nextBlocks.splice(idx, 1, updatedCurrent, inserted);
         return { ...doc, blocks: nextBlocks };
       });
-      setActiveBlockId(newId);
+      setActiveBlockId(nextFocusId);
     },
     [mutateDocument]
   );
 
-  /* Backspace en début de bloc : fusionne avec le paragraphe précédent */
+  /* Backspace en début de bloc : rétrograde d'abord le format ou fusionne avec le précédent */
   const handleMergeWithPrevious = useCallback(
     (blockId: string) => {
       let targetFocusId: string | null = null;
@@ -154,8 +377,11 @@ export function App() {
         const current = doc.blocks[idx]!;
         const currentText = "content" in current ? current.content : "";
 
-        // Si un titre est en début de ligne, Backspace le transforme d'abord en paragraphe simple
-        if (current.type === "heading") {
+        if (
+          current.type === "heading" ||
+          current.type === "listitem" ||
+          current.type === "quote"
+        ) {
           targetFocusId = current.id;
           const copy = [...doc.blocks];
           copy[idx] = {
@@ -171,11 +397,23 @@ export function App() {
         }
 
         const prev = doc.blocks[idx - 1]!;
-        if (prev.type === "paragraph" || prev.type === "heading") {
+        if (
+          prev.type === "paragraph" ||
+          prev.type === "heading" ||
+          prev.type === "listitem" ||
+          prev.type === "quote"
+        ) {
           targetFocusId = prev.id;
           const mergedContent = prev.content + currentText;
           const copy = [...doc.blocks];
           copy.splice(idx - 1, 2, { ...prev, content: mergedContent });
+          return { ...doc, blocks: copy };
+        }
+
+        if (prev.type === "divider") {
+          targetFocusId = current.id;
+          const copy = [...doc.blocks];
+          copy.splice(idx - 1, 1);
           return { ...doc, blocks: copy };
         }
 
@@ -212,7 +450,7 @@ export function App() {
   const handleInsertBlockAfter = useCallback(
     (
       afterBlockId: string | null,
-      kind: "paragraph" | "python" | "heading"
+      kind: "paragraph" | "python" | "heading" | "listitem" | "quote" | "divider"
     ) => {
       const newId = makeBlockId(`blk-${kind}`);
       const newBlock: KinetikBlock =
@@ -220,7 +458,13 @@ export function App() {
           ? { id: newId, type: "python", code: "" }
           : kind === "heading"
             ? { id: newId, type: "heading", level: 2, content: "" }
-            : { id: newId, type: "paragraph", content: "" };
+            : kind === "listitem"
+              ? { id: newId, type: "listitem", listKind: "bullet", content: "" }
+              : kind === "quote"
+                ? { id: newId, type: "quote", content: "" }
+                : kind === "divider"
+                  ? { id: newId, type: "divider" }
+                  : { id: newId, type: "paragraph", content: "" };
 
       mutateDocument((doc) => {
         if (!afterBlockId) {
@@ -341,18 +585,30 @@ export function App() {
     <div className="min-h-screen bg-desk text-ink">
       <HiGauthierSplash
         isOpen={showGreetingSplash}
-        onDismiss={() => setShowGreetingSplash(false)}
+        onDismiss={() => {
+          setShowGreetingSplash(false);
+        }}
       />
 
       <TopBar
         readMode={readMode}
+        showHub={showDocumentHub}
+        saveStatus={saveStatus}
         onSetReadMode={(read) => {
+          setShowDocumentHub(false);
           setReadMode(read);
           if (read) setActiveBlockId(null);
         }}
-        onAddParagraph={() => handleInsertBlockAfter(insertTargetId, "paragraph")}
-        onAddPythonCell={() => handleInsertBlockAfter(insertTargetId, "python")}
+        onAddParagraph={() => {
+          setShowDocumentHub(false);
+          handleInsertBlockAfter(insertTargetId, "paragraph");
+        }}
+        onAddPythonCell={() => {
+          setShowDocumentHub(false);
+          handleInsertBlockAfter(insertTargetId, "python");
+        }}
         onNewBlankDocument={() => {
+          setShowDocumentHub(false);
           setReadMode(false);
           const empty = createEmptyDocument("editorial-paper");
           const firstParaId = makeBlockId("blk-p");
@@ -367,8 +623,16 @@ export function App() {
           });
           setActiveBlockId(firstParaId);
         }}
+        onOpenHub={() => {
+          setShowDocumentHub(true);
+          void refreshWorkspaceDocs();
+        }}
         onRunAllCells={() => {
+          setShowDocumentHub(false);
           void handleRunAllCells();
+        }}
+        onExport={(format) => {
+          void handleExport(format);
         }}
         onReplayGreeting={() => setShowGreetingSplash(true)}
         engineState={engineState}
@@ -377,7 +641,30 @@ export function App() {
         }}
       />
 
-      <DocumentSheet
+      {showDocumentHub ? (
+        <DocumentHub
+          isOpen={showDocumentHub}
+          workspaceDocsState={workspaceDocsState}
+          onSelectWorkspaceDoc={(docId) => {
+            void handleOpenWorkspaceDoc(docId);
+          }}
+          onSelectTemplate={(tplDoc) => {
+            setDocumentState({ status: "success", data: tplDoc });
+            setReadMode(false);
+            setSaveStatus("idle");
+            setActiveBlockId(tplDoc.blocks[0]?.id ?? null);
+            setShowDocumentHub(false);
+          }}
+          onImportIpynb={(file) => {
+            void handleImportIpynb(file);
+          }}
+          onRefreshDocs={() => {
+            void refreshWorkspaceDocs();
+          }}
+          onClose={() => setShowDocumentHub(false)}
+        />
+      ) : (
+        <DocumentSheet
         documentState={documentState}
         engineState={engineState}
         variables={variables}
@@ -390,6 +677,7 @@ export function App() {
           mutateDocument((doc) => ({ ...doc, subtitle }))
         }
         onChangeTextBlock={handleChangeTextBlock}
+        onToggleTodo={handleToggleTodo}
         onSplitParagraphAtCursor={handleSplitParagraph}
         onMergeWithPreviousBlock={handleMergeWithPrevious}
         onFocusAdjacentBlock={handleFocusAdjacentBlock}
@@ -405,6 +693,7 @@ export function App() {
           setDocumentState({ status: "success", data: SAMPLE_WELCOME_DOCUMENT });
         }}
       />
+      )}
     </div>
   );
 }

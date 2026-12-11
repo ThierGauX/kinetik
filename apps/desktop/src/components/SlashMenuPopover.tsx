@@ -1,18 +1,105 @@
-import { SLASH_MENU_ITEMS, type SlashMenuItem } from "@kinetik/shared";
-import { Sparkles } from "lucide-react";
+import type {
+  BlockConversion,
+  KinetikBlockType,
+  SlashMenuItem,
+} from "@kinetik/shared";
+
+export interface SheetSlashItem extends SlashMenuItem {
+  readonly blockType: KinetikBlockType;
+  readonly headingLevel?: 1 | 2 | 3;
+  readonly conversion: BlockConversion;
+}
+
+export const SHEET_SLASH_ITEMS: readonly SheetSlashItem[] = [
+  {
+    command: "/py",
+    label: "Cellule Python",
+    description: "Code exécutable, sorties console, tableaux et graphes",
+    blockType: "python",
+    conversion: { type: "python" },
+  },
+  {
+    command: "/texte",
+    label: "Paragraphe",
+    description: "Texte courant avec Markdown, variables {{var}} et $math$",
+    blockType: "paragraph",
+    conversion: { type: "paragraph" },
+  },
+  {
+    command: "/h1",
+    label: "Titre 1",
+    description: "Grande section principale (# )",
+    blockType: "heading",
+    headingLevel: 1,
+    conversion: { type: "heading", level: 1 },
+  },
+  {
+    command: "/h2",
+    label: "Titre 2",
+    description: "Sous-section structurée (## )",
+    blockType: "heading",
+    headingLevel: 2,
+    conversion: { type: "heading", level: 2 },
+  },
+  {
+    command: "/h3",
+    label: "Titre 3",
+    description: "Intertitre détaillé (### )",
+    blockType: "heading",
+    headingLevel: 3,
+    conversion: { type: "heading", level: 3 },
+  },
+  {
+    command: "/liste",
+    label: "Liste à puces",
+    description: "Éléments à puces (- )",
+    blockType: "listitem",
+    conversion: { type: "listitem", listKind: "bullet" },
+  },
+  {
+    command: "/num",
+    label: "Liste numérotée",
+    description: "Étapes ordonnées (1. )",
+    blockType: "listitem",
+    conversion: { type: "listitem", listKind: "number" },
+  },
+  {
+    command: "/todo",
+    label: "Case à cocher",
+    description: "Tâche interactive ([] )",
+    blockType: "listitem",
+    conversion: { type: "listitem", listKind: "todo" },
+  },
+  {
+    command: "/citation",
+    label: "Citation",
+    description: "Mise en exergue avec filet vertical (> )",
+    blockType: "quote",
+    conversion: { type: "quote" },
+  },
+  {
+    command: "/sep",
+    label: "Séparateur",
+    description: "Filet horizontal architectural (---)",
+    blockType: "divider",
+    conversion: { type: "divider" },
+  },
+];
 
 interface SlashMenuPopoverProps {
   readonly filterText: string;
   readonly activeIndex: number;
-  readonly onSelect: (item: SlashMenuItem) => void;
+  readonly onSelect: (item: SheetSlashItem) => void;
 }
 
-export function getFilteredSlashItems(filterText: string): readonly SlashMenuItem[] {
+export function getFilteredSlashItems(
+  filterText: string
+): readonly SheetSlashItem[] {
   const clean = filterText.trim().toLowerCase();
   if (!clean || clean === "/") {
-    return SLASH_MENU_ITEMS;
+    return SHEET_SLASH_ITEMS;
   }
-  return SLASH_MENU_ITEMS.filter(
+  return SHEET_SLASH_ITEMS.filter(
     (item) =>
       item.command.toLowerCase().includes(clean) ||
       item.label.toLowerCase().includes(clean) ||
@@ -31,20 +118,17 @@ export function SlashMenuPopover({
     <div
       role="listbox"
       aria-label="Menu Slash d'insertion rapide"
-      className="mt-2 w-full max-w-md overflow-hidden rounded-2xl border border-accent/50 bg-panel shadow-2xl"
+      className="kinetik-no-print mt-2 w-full max-w-md border border-rule-strong bg-paper shadow-[4px_4px_0_0_#111111]"
     >
-      <div className="flex items-center justify-between border-b border-border-subtle bg-elevated/70 px-3.5 py-2 text-[11px] text-text-secondary">
-        <span className="inline-flex items-center gap-1.5 font-medium">
-          <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-          <span>Menu Slash — Transformer ou insérer un bloc</span>
-        </span>
-        <span className="font-mono text-text-muted">↑ ↓ Entrée</span>
+      <div className="flex items-center justify-between border-b border-rule bg-subtle px-3.5 py-2 font-mono text-[10px] tracking-[0.08em] text-ink-muted uppercase">
+        <span>// TYPE DE BLOC</span>
+        <span>↑ ↓ ENTRÉE · ÉCHAP</span>
       </div>
 
-      <div className="max-h-64 overflow-y-auto p-1.5">
+      <div className="max-h-64 overflow-y-auto p-1">
         {items.length === 0 ? (
-          <p className="px-3 py-4 text-center text-xs text-text-muted">
-            Aucun bloc ne correspond à « {filterText} »
+          <p className="px-3 py-4 text-center font-mono text-xs text-ink-muted">
+            Aucun bloc pour « {filterText} »
           </p>
         ) : (
           items.map((item, idx) => {
@@ -59,19 +143,29 @@ export function SlashMenuPopover({
                   e.preventDefault();
                   onSelect(item);
                 }}
-                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition ${
+                className={`flex w-full items-center justify-between px-3 py-2 text-left transition ${
                   isSelected
-                    ? "bg-accent-soft text-text-primary ring-1 ring-accent/40"
-                    : "text-text-secondary hover:bg-elevated"
+                    ? "bg-volt text-volt-ink"
+                    : "text-ink hover:bg-subtle"
                 }`}
               >
-                <div>
-                  <p className="text-xs font-semibold text-text-primary">
-                    {item.label}
+                <div className="min-w-0 pr-3">
+                  <p className="text-xs font-semibold text-ink">{item.label}</p>
+                  <p
+                    className={`truncate text-[11px] ${
+                      isSelected ? "text-volt-ink/80" : "text-ink-muted"
+                    }`}
+                  >
+                    {item.description}
                   </p>
-                  <p className="text-[11px] text-text-muted">{item.description}</p>
                 </div>
-                <kbd className="rounded border border-border-subtle bg-elevated px-1.5 py-0.5 font-mono text-[11px] text-accent">
+                <kbd
+                  className={`shrink-0 border px-1.5 py-0.5 font-mono text-[11px] ${
+                    isSelected
+                      ? "border-rule-strong bg-paper text-ink"
+                      : "border-rule bg-subtle text-ink-secondary"
+                  }`}
+                >
                   {item.command}
                 </kbd>
               </button>

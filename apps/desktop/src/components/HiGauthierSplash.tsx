@@ -14,10 +14,11 @@ export function HiGauthierSplash({ isOpen, onDismiss }: HiGauthierSplashProps) {
   const [exiting, setExiting] = useState(false);
 
   const triggerClose = () => {
+    if (exiting) return;
     setExiting(true);
     window.setTimeout(() => {
       onDismiss();
-    }, 340);
+    }, 560);
   };
 
   useEffect(() => {
@@ -25,17 +26,8 @@ export function HiGauthierSplash({ isOpen, onDismiss }: HiGauthierSplashProps) {
       setExiting(false);
       return undefined;
     }
-    const timer = window.setTimeout(() => {
-      triggerClose();
-    }, 2200);
-    return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) return undefined;
     const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "Enter" || event.key === "Escape" || event.key === " ") {
+      if (event.code === "Space" || event.key === " ") {
         event.preventDefault();
         triggerClose();
       }
@@ -52,9 +44,10 @@ export function HiGauthierSplash({ isOpen, onDismiss }: HiGauthierSplashProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Hi Gauthier."
-      onClick={triggerClose}
-      className={`fixed inset-0 z-50 flex cursor-pointer flex-col justify-between overflow-hidden bg-desk p-6 text-ink transition-opacity duration-300 sm:p-12 ${
-        exiting ? "pointer-events-none opacity-0" : "opacity-100"
+      className={`fixed inset-0 z-50 flex flex-col justify-between overflow-hidden bg-desk p-6 text-ink transition-all duration-[560ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[transform,opacity] sm:p-12 ${
+        exiting
+          ? "pointer-events-none -translate-y-8 scale-[0.985] opacity-0"
+          : "translate-y-0 scale-100 opacity-100"
       }`}
     >
       {/* Filigrane typographique géant en fond (façon forge®) */}
@@ -76,7 +69,11 @@ export function HiGauthierSplash({ isOpen, onDismiss }: HiGauthierSplashProps) {
 
       {/* Grille asymétrique : Carte Volt à gauche + "Hi Gauthier." géant à droite */}
       <div className="relative z-10 my-auto grid grid-cols-1 items-end gap-10 lg:grid-cols-12">
-        <div className="hidden lg:col-span-4 lg:block">
+        <div
+          className={`hidden transition-all duration-[480ms] ease-[cubic-bezier(0.16,1,0.3,1)] lg:col-span-4 lg:block ${
+            exiting ? "-translate-y-4 opacity-0" : "translate-y-0 opacity-100"
+          }`}
+        >
           <div className="flex h-64 w-60 flex-col justify-between bg-volt p-6 text-volt-ink">
             <div className="space-y-3">
               <span className="font-mono text-xs font-semibold tracking-wider uppercase">
@@ -93,40 +90,37 @@ export function HiGauthierSplash({ isOpen, onDismiss }: HiGauthierSplashProps) {
           </div>
         </div>
 
-        <div className="flex flex-col items-start lg:col-span-8 lg:items-end lg:text-right">
+        <div
+          className={`flex flex-col items-start transition-all duration-[520ms] ease-[cubic-bezier(0.16,1,0.3,1)] lg:col-span-8 lg:items-end lg:text-right ${
+            exiting ? "-translate-y-6 opacity-0" : "translate-y-0 opacity-100"
+          }`}
+        >
           <h1
             aria-label="Hi Gauthier."
-            className="text-[clamp(4.2rem,10.5vw,9.2rem)] leading-[0.92] font-extrabold tracking-[-0.05em] text-ink select-none"
+            className="text-[clamp(5.5rem,16vw,15rem)] leading-[0.86] font-extrabold tracking-[-0.06em] text-ink select-none"
           >
             <span className="block overflow-hidden pb-2">
               <span className="kinetik-mask-word">Hi</span>
             </span>
-            <span className="block overflow-hidden pb-3">
+            <span className="block overflow-hidden pb-4">
               <span
                 style={{ animationDelay: "95ms" }}
                 className="kinetik-mask-word"
               >
                 Gauthier
-                <span className="ml-1 inline-block bg-volt px-2 leading-[0.85] text-ink">
+                <span className="ml-1.5 inline-block bg-volt px-3 leading-[0.82] text-ink">
                   .
                 </span>
               </span>
             </span>
           </h1>
 
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              triggerClose();
-            }}
-            className="mt-8 inline-flex items-center gap-3 font-sans text-sm font-medium text-ink transition hover:opacity-75"
-          >
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-ink text-paper">
-              →
-            </span>
-            <span>Ouvrir la feuille</span>
-          </button>
+          <div className="mt-10 inline-flex items-center gap-3 font-mono text-xs tracking-[0.08em] text-ink uppercase">
+            <kbd className="border border-rule-strong bg-paper px-3 py-1.5 font-semibold text-ink shadow-[2px_2px_0_0_#111111]">
+              ESPACE
+            </kbd>
+            <span className="text-ink-muted">pour ouvrir</span>
+          </div>
         </div>
       </div>
 
@@ -135,7 +129,7 @@ export function HiGauthierSplash({ isOpen, onDismiss }: HiGauthierSplashProps) {
         <div className="mb-3 h-px w-full bg-rule" />
         <div className="flex items-center justify-between font-mono text-[11px] tracking-[0.08em] text-ink-muted uppercase">
           <span>01 / ÉDITEUR HYBRIDE</span>
-          <span>ENTRÉE POUR CONTINUER</span>
+          <span>ESPACE POUR CONTINUER</span>
         </div>
       </div>
     </div>

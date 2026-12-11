@@ -1,12 +1,20 @@
+import { useEffect, useRef, useState } from "react";
 import type { AsyncState, EngineHealthStatus } from "@kinetik/shared";
+
+export type SaveStatus = "idle" | "saving" | "saved" | "local";
+export type ExportFormat = "pdf" | "html" | "markdown" | "ipynb";
 
 interface TopBarProps {
   readonly readMode: boolean;
+  readonly showHub: boolean;
+  readonly saveStatus: SaveStatus;
   readonly onSetReadMode: (read: boolean) => void;
   readonly onAddParagraph: () => void;
   readonly onAddPythonCell: () => void;
   readonly onNewBlankDocument: () => void;
+  readonly onOpenHub: () => void;
   readonly onRunAllCells: () => void;
+  readonly onExport: (format: ExportFormat) => void;
   readonly onReplayGreeting: () => void;
   readonly engineState: AsyncState<EngineHealthStatus>;
   readonly onRetryEngine: () => void;
@@ -18,15 +26,41 @@ interface TopBarProps {
  */
 export function TopBar({
   readMode,
+  showHub,
+  saveStatus,
   onSetReadMode,
   onAddParagraph,
   onAddPythonCell,
   onNewBlankDocument,
+  onOpenHub,
   onRunAllCells,
+  onExport,
   onReplayGreeting,
   engineState,
   onRetryEngine,
 }: TopBarProps) {
+  const [exportOpen, setExportOpen] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!exportOpen) return undefined;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        exportMenuRef.current &&
+        !exportMenuRef.current.contains(event.target as Node)
+      ) {
+        setExportOpen(false);
+      }
+    };
+    window.addEventListener("mousedown", handleClickOutside);
+    return () => window.removeEventListener("mousedown", handleClickOutside);
+  }, [exportOpen]);
+
+  const handleChooseExport = (format: ExportFormat) => {
+    setExportOpen(false);
+    onExport(format);
+  };
+
   return (
     <header
       role="banner"
@@ -34,14 +68,28 @@ export function TopBar({
     >
       <div className="mx-auto flex max-w-[1120px] items-center justify-between px-4 py-3.5 sm:px-8">
         {/* Marque sobre à gauche */}
-        <button
-          type="button"
-          onClick={onReplayGreeting}
-          title="Rejouer l'ouverture Hi Gauthier."
-          className="text-sm font-bold tracking-[-0.03em] text-ink transition hover:opacity-70"
-        >
-          kinetik<span className="font-normal">®</span>
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onReplayGreeting}
+            title="Rejouer l'ouverture Hi Gauthier."
+            className="text-sm font-bold tracking-[-0.03em] text-ink transition hover:opacity-70"
+          >
+            kinetik<span className="font-normal">®</span>
+          </button>
+
+          {!showHub && (
+            <span className="hidden font-mono text-[10px] tracking-[0.08em] text-ink-muted uppercase sm:inline">
+              {saveStatus === "saving"
+                ? "SYNCHRO…"
+                : saveStatus === "saved"
+                  ? "ENREGISTRÉ"
+                  : saveStatus === "local"
+                    ? "LOCAL"
+                    : ""}
+            </span>
+          )}
+        </div>
 
         {/* Pilule centrale flottante (silhouette forge®) */}
         <nav
@@ -51,9 +99,9 @@ export function TopBar({
           <button
             type="button"
             onClick={() => onSetReadMode(false)}
-            aria-pressed={!readMode}
+            aria-pressed={!readMode && !showHub}
             className={`rounded-full px-3 py-1 text-xs transition ${
-              !readMode
+              !readMode && !showHub
                 ? "font-semibold text-ink"
                 : "text-ink-muted hover:text-ink"
             }`}
@@ -64,9 +112,9 @@ export function TopBar({
           <button
             type="button"
             onClick={() => onSetReadMode(true)}
-            aria-pressed={readMode}
+            aria-pressed={readMode && !showHub}
             className={`rounded-full px-3 py-1 text-xs transition ${
-              readMode
+              readMode && !showHub
                 ? "font-semibold text-ink"
                 : "text-ink-muted hover:text-ink"
             }`}
@@ -94,11 +142,89 @@ export function TopBar({
 
           <button
             type="button"
+            onClick={onOpenHub}
+            aria-pressed={showHub}
+            className={`hidden rounded-full px-2.5 py-1 text-xs transition sm:inline-block ${
+              showHub
+                ? "font-semibold text-ink"
+                : "text-ink-muted hover:text-ink"
+            }`}
+          >
+            Docs
+          </button>
+
+          <button
+            type="button"
             onClick={onNewBlankDocument}
             className="hidden rounded-full px-2.5 py-1 text-xs text-ink-muted transition hover:text-ink md:inline-block"
           >
             Vierge
           </button>
+
+          {/* Menu Export */}
+          <div ref={exportMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setExportOpen((v) => !v)}
+              aria-expanded={exportOpen}
+              className="hidden rounded-full px-2.5 py-1 text-xs text-ink-muted transition hover:text-ink sm:inline-block"
+            >
+              Exporter ▾
+            </button>
+
+            {exportOpen && (
+              <div
+                role="menu"
+                aria-label="Formats d'export"
+                className="absolute right-0 mt-2 w-52 border border-rule-strong bg-paper p-1 shadow-[4px_4px_0_0_#111111]"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => handleChooseExport("pdf")}
+                  className="flex w-full items-center justify-between px-3 py-2 text-left text-xs text-ink transition hover:bg-volt"
+                >
+                  <span>PDF / Imprimer</span>
+                  <kbd className="font-mono text-[10px] text-ink-muted">
+                    .pdf
+                  </kbd>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => handleChooseExport("markdown")}
+                  className="flex w-full items-center justify-between px-3 py-2 text-left text-xs text-ink transition hover:bg-volt"
+                >
+                  <span>Markdown</span>
+                  <kbd className="font-mono text-[10px] text-ink-muted">
+                    .md
+                  </kbd>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => handleChooseExport("html")}
+                  className="flex w-full items-center justify-between px-3 py-2 text-left text-xs text-ink transition hover:bg-volt"
+                >
+                  <span>HTML autonome</span>
+                  <kbd className="font-mono text-[10px] text-ink-muted">
+                    .html
+                  </kbd>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => handleChooseExport("ipynb")}
+                  className="flex w-full items-center justify-between px-3 py-2 text-left text-xs text-ink transition hover:bg-volt"
+                >
+                  <span>Jupyter Notebook</span>
+                  <kbd className="font-mono text-[10px] text-ink-muted">
+                    .ipynb
+                  </kbd>
+                </button>
+              </div>
+            )}
+          </div>
 
           <button
             type="button"

@@ -42,6 +42,7 @@ body,
 #root {
   min-height: 100%;
   margin: 0;
+  scroll-behavior: smooth;
   background-color: var(--desk-bg);
   color: var(--text-primary);
   font-family: var(--font-sans);

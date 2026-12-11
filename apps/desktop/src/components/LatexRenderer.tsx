@@ -272,7 +272,7 @@ export function LatexRenderer({
   if (!displayMode) {
     return (
       <span
-        className="mx-0.5 inline-flex items-baseline rounded bg-elevated/80 px-1.5 py-0.5 font-serif italic text-text-primary"
+        className="mx-0.5 inline-flex items-baseline border border-rule bg-subtle px-1.5 py-0.5 font-serif italic text-ink"
         title={`LaTeX : ${expression}`}
       >
         {rendered}
@@ -284,7 +284,7 @@ export function LatexRenderer({
     <div
       role="math"
       aria-label={expression}
-      className="flex items-center justify-center overflow-x-auto rounded-xl border border-border-subtle bg-elevated/65 px-6 py-5 font-serif text-xl italic tracking-wide text-text-primary"
+      className="flex items-center justify-center overflow-x-auto border border-rule bg-subtle px-6 py-5 font-serif text-xl italic tracking-wide text-ink"
     >
       <div>{rendered}</div>
     </div>

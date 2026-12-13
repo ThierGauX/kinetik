@@ -1,3 +1,6 @@
+import { resolveCells, tablesOf } from "../services/cells";
+import { integralTemplate } from "../services/integrals";
+import { LatexRenderer } from "./LatexRenderer";
 import { LibraryTools } from "./LibraryTools";
 import { library } from "../services/library";
 import { FileText, Lock, RefreshCw, Search, Star } from "lucide-react";
@@ -255,6 +258,7 @@ export function DocumentHub({
         updatedAtIso: new Date().toISOString(),
       }),
     })),
+    integralTemplate,
     ...gallery,
     ...DOCUMENT_TEMPLATES.slice(1).map((tpl, index) => ({
       ...tpl,
@@ -762,17 +766,41 @@ export function DocumentHub({
                   </table>
                 </div>
               );
+            if (b.type === "image")
+              return <img key={b.id} src={b.src} alt={b.caption} />;
+            if (b.type === "latex")
+              return (
+                <LatexRenderer
+                  key={b.id}
+                  expression={b.expression}
+                  displayMode
+                />
+              );
+            if (b.type === "flashcard")
+              return (
+                <details key={b.id}>
+                  <summary>{b.question}</summary>
+                  {b.answer}
+                </details>
+              );
             if (b.type === "python") return <pre key={b.id}>{b.code}</pre>;
-            if (b.type === "heading") return <h3 key={b.id}>{b.content}</h3>;
+            if (b.type === "heading")
+              return (
+                <h3 key={b.id}>
+                  {resolveCells(b.content, tablesOf(preview.blocks))}
+                </h3>
+              );
             if ("content" in b)
               return (
                 <p key={b.id}>
                   {b.type === "listitem"
-                    ? "☐ "
+                    ? b.listKind === "todo"
+                      ? "☐ "
+                      : "• "
                     : b.type === "quote"
                       ? "❝ "
                       : ""}
-                  {b.content}
+                  {resolveCells(b.content, tablesOf(preview.blocks))}
                 </p>
               );
             return <hr key={b.id} />;

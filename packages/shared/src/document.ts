@@ -122,6 +122,7 @@ export type KinetikBlockType = KinetikBlock["type"];
 export type WorkspaceProfile = "writing" | "python-lab" | "lan-duo";
 
 export interface KinetikDocument {
+  readonly links?: readonly string[];
   readonly collection?: string;
   readonly schemaVersion: "0.3.0";
   readonly id: string;

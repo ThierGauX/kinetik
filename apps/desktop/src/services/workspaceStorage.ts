@@ -40,6 +40,13 @@ function toMeta(doc: KinetikDocument): WorkspaceDocumentMeta {
 }
 
 export const workspaceStorage = {
+  referringTo(id: string) {
+    return new Set(
+      Object.values(readLocalMap())
+        .filter((d) => d.links?.includes(id))
+        .map((d) => d.id),
+    );
+  },
   cached(id: string) {
     return readLocalMap()[id] ?? null;
   },
@@ -54,7 +61,10 @@ export const workspaceStorage = {
       }
       for (const item of remote) {
         const existing = merged.get(item.id);
-        if (!existing || Date.parse(item.updatedAtIso) > Date.parse(existing.updatedAtIso)) {
+        if (
+          !existing ||
+          Date.parse(item.updatedAtIso) > Date.parse(existing.updatedAtIso)
+        ) {
           merged.set(item.id, {
             ...item,
             hasPin: item.hasPin ?? existing?.hasPin,
@@ -62,7 +72,7 @@ export const workspaceStorage = {
         }
       }
       return [...merged.values()].sort((a, b) =>
-        b.updatedAtIso.localeCompare(a.updatedAtIso)
+        b.updatedAtIso.localeCompare(a.updatedAtIso),
       );
     } catch {
       return Object.values(localMap)
@@ -72,7 +82,7 @@ export const workspaceStorage = {
   },
 
   async saveDocument(
-    doc: KinetikDocument
+    doc: KinetikDocument,
   ): Promise<{ syncedRemote: boolean; document: KinetikDocument }> {
     const map = readLocalMap();
     const updated: KinetikDocument = {
@@ -81,7 +91,12 @@ export const workspaceStorage = {
     };
     map[updated.id] = updated;
     let cached = false;
-    try { writeLocalMap(map); cached = true } catch { /* tenter le moteur */ }
+    try {
+      writeLocalMap(map);
+      cached = true;
+    } catch {
+      /* tenter le moteur */
+    }
     try {
       await engineClient.saveWorkspaceDoc(updated);
       return { syncedRemote: true, document: updated };
@@ -97,9 +112,16 @@ export const workspaceStorage = {
     try {
       const remote = await engineClient.loadWorkspaceDoc(docId);
       const chosen =
-        local && Date.parse(local.updatedAtIso) > Date.parse(remote.updatedAtIso) ? local : remote;
+        local &&
+        Date.parse(local.updatedAtIso) > Date.parse(remote.updatedAtIso)
+          ? local
+          : remote;
       map[docId] = chosen;
-      try { writeLocalMap(map) } catch { /* lecture seule */ }
+      try {
+        writeLocalMap(map);
+      } catch {
+        /* lecture seule */
+      }
       return chosen;
     } catch {
       return local ?? null;

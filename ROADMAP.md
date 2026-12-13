@@ -1,10 +1,10 @@
-# Kinetik · 20 idées pour la suite
+# Kinetik · Feuille de route
 
-Ces propositions sont classées par ordre de réalisation conseillé. Les commandes de saisie et de gestion des blocs déjà disponibles sont décrites dans le [guide de prise en main](README.md#prise-en-main-de-léditeur).
+Les étapes 1 et 2 sont disponibles dans l’éditeur. Les étapes 3 et 4 sont des propositions. Les commandes de saisie et de gestion des blocs déjà disponibles sont décrites dans le [guide de prise en main](README.md#prise-en-main-de-léditeur).
 
 ## Étape 1 — Écrire sans quitter le clavier
 
-Commencer par la reprise du curseur et l’historique. Ces deux fonctions rendent les modifications rapides plus faciles à corriger.
+Accès par le bouton Commandes ou Ctrl/Cmd + K dans une feuille.
 
 | N° | Fonction | Test de réussite |
 |---|---|---|
@@ -18,7 +18,7 @@ Commencer par la reprise du curseur et l’historique. Ces deux fonctions renden
 
 ## Étape 2 — Organiser et récupérer ses documents
 
-Prévoir des identifiants stables pour que les liens survivent aux renommages et aux déplacements.
+Les liens utilisent des identifiants stables. Le classement et les versions sont conservés sur cet appareil.
 
 | N° | Fonction | Test de réussite |
 |---|---|---|

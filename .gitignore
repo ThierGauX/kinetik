@@ -47,3 +47,4 @@ pnpm-debug.log*
 # Local Kinetik Workspace & LAN Shared Files
 workspace_docs/
 
+/apps/desktop/public/python/

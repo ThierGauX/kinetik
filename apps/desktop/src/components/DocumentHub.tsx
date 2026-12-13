@@ -1,3 +1,5 @@
+import { LibraryTools } from "./LibraryTools";
+import { library } from "../services/library";
 import { FileText, Lock, RefreshCw, Search, Star } from "lucide-react";
 import { gallery } from "../services/templates";
 import { preference, remember } from "../services/preferences";
@@ -268,7 +270,18 @@ export function DocumentHub({
   );
   const docs =
     workspaceDocsState.status === "success" ? workspaceDocsState.data : [];
+  const [folder, setFolder] = useState("");
+  const [tag, setTag] = useState("");
+  const { items } = library();
   const filteredDocs = docs
+    .filter(
+      (d) =>
+        !items[d.id]?.trashed &&
+        (!folder ||
+          items[d.id]?.folder === folder ||
+          items[d.id]?.folder.startsWith(folder + "/")) &&
+        (!tag || items[d.id]?.tags.includes(tag)),
+    )
     .filter(
       (d) =>
         matches(d.title || "Sans titre") &&
@@ -372,40 +385,59 @@ export function DocumentHub({
           {expanded ? "Réduire" : "Gérer tout"} ({filteredDocs.length})
         </button>
       </div>
+      <LibraryTools
+        docs={docs}
+        filter={{ folder, tag, query, stars: onlyStars }}
+        refresh={onRefreshDocs}
+        apply={(f) => {
+          setFolder(f.folder);
+          setTag(f.tag);
+          setQuery(f.query);
+          setOnlyStars(f.stars);
+        }}
+      />
       {!expanded && (
         <div className="recent">
-          {filteredDocs.slice(0, query ? undefined : 4).map((doc) => (
-            <div key={doc.id}>
-              <button
-                className="doc-open"
-                onClick={() => onSelectWorkspaceDoc(doc.id)}
-              >
-                {doc.hasPin ? <Lock size={19} /> : <FileText size={19} />}
-                <strong>{doc.title || "Sans titre"}</strong>
-                <span>
-                  {new Date(doc.updatedAtIso).toLocaleDateString("fr-FR")} ·{" "}
-                  {doc.blockCount} blocs
-                </span>
-              </button>
-              <button
-                aria-label={"Favori " + doc.title}
-                aria-pressed={favorites.includes(doc.id)}
-                className="star"
-                onClick={() => {
-                  const next = favorites.includes(doc.id)
-                    ? favorites.filter((id) => id !== doc.id)
-                    : [doc.id, ...favorites];
-                  setFavorites(next);
-                  remember("favorites", JSON.stringify(next));
-                }}
-              >
-                <Star
-                  size={16}
-                  fill={favorites.includes(doc.id) ? "currentColor" : "none"}
-                />
-              </button>
-            </div>
-          ))}
+          {filteredDocs
+            .slice(0, query || tag || folder || onlyStars ? undefined : 4)
+            .map((doc) => (
+              <div key={doc.id}>
+                <button
+                  className="doc-open"
+                  onClick={() => onSelectWorkspaceDoc(doc.id)}
+                >
+                  {doc.hasPin ? <Lock size={19} /> : <FileText size={19} />}
+                  <strong>{doc.title || "Sans titre"}</strong>
+                  {items[doc.id] && (
+                    <span>
+                      {items[doc.id]?.folder}{" "}
+                      {items[doc.id]?.tags.map((t) => "#" + t).join(" ")}
+                    </span>
+                  )}
+                  <span>
+                    {new Date(doc.updatedAtIso).toLocaleDateString("fr-FR")} ·{" "}
+                    {doc.blockCount} blocs
+                  </span>
+                </button>
+                <button
+                  aria-label={"Favori " + doc.title}
+                  aria-pressed={favorites.includes(doc.id)}
+                  className="star"
+                  onClick={() => {
+                    const next = favorites.includes(doc.id)
+                      ? favorites.filter((id) => id !== doc.id)
+                      : [doc.id, ...favorites];
+                    setFavorites(next);
+                    remember("favorites", JSON.stringify(next));
+                  }}
+                >
+                  <Star
+                    size={16}
+                    fill={favorites.includes(doc.id) ? "currentColor" : "none"}
+                  />
+                </button>
+              </div>
+            ))}
           {!filteredDocs.length && (
             <p>
               {workspaceDocsState.status === "loading"
@@ -570,7 +602,7 @@ export function DocumentHub({
                             }}
                             className="border border-rule-strong bg-danger px-2.5 py-1 font-semibold text-paper"
                           >
-                            CONFIRMER ?
+                            VERS LA CORBEILLE ?
                           </button>
                         ) : (
                           <button

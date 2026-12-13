@@ -6,7 +6,6 @@ import {
   sanitizeHref,
   type AsyncState,
   type BlockConversion,
-  type EngineHealthStatus,
   type KinetikBlock,
   type KinetikDocument,
   type VariableSummary,
@@ -28,7 +27,6 @@ type ProseEditableBlock = Extract<
 
 interface DocumentSheetProps {
   readonly documentState: AsyncState<KinetikDocument>;
-  readonly engineState: AsyncState<EngineHealthStatus>;
   readonly variables: Record<string, VariableSummary>;
   readonly activeBlockId: string | null;
   readonly executingBlockId: string | null;
@@ -66,7 +64,6 @@ interface DocumentSheetProps {
   readonly onOpenPicker: (target: PickerTarget) => void;
   readonly onDeleteBlock: (blockId: string) => void;
   readonly onRunPythonBlock: (blockId: string, code: string) => void;
-  readonly onRetryEngine: () => void;
   readonly onLoadStarterDocument: () => void;
 }
 
@@ -891,7 +888,6 @@ function InlineProseBlock({
 
 export function DocumentSheet({
   documentState,
-  engineState,
   variables,
   activeBlockId,
   executingBlockId,
@@ -911,7 +907,6 @@ export function DocumentSheet({
   onOpenPicker,
   onDeleteBlock,
   onRunPythonBlock,
-  onRetryEngine,
   onLoadStarterDocument,
 }: DocumentSheetProps) {
   const dragSource = useRef<string | null>(null);
@@ -1275,30 +1270,6 @@ export function DocumentSheet({
             </span>
           </div>
           <div className="h-px w-full bg-rule-strong" />
-
-          {/* Bandeau discret si le kernel Python n'est pas lancé */}
-          {engineState.status === "error" &&
-            doc.blocks.some((block) => block.type === "python") && (
-              <div
-                role="alert"
-                className="kinetik-no-print mt-4 flex flex-wrap items-center justify-between gap-2 border border-rule-strong bg-subtle px-4 py-2.5 font-mono text-xs"
-              >
-                <span className="text-ink">
-                  KERNEL PYTHON HORS-LIGNE — lancez{" "}
-                  <code className="bg-paper px-1.5 py-0.5 font-semibold">
-                    npm run dev:engine
-                  </code>{" "}
-                  pour exécuter les cellules.
-                </span>
-                <button
-                  type="button"
-                  onClick={onRetryEngine}
-                  className="border border-rule-strong bg-volt px-2.5 py-1 text-[11px] font-semibold text-volt-ink uppercase"
-                >
-                  RÉESSAYER →
-                </button>
-              </div>
-            )}
 
           {/* Grand Titre Éditorial directement sur la feuille */}
           <div className="mt-9">

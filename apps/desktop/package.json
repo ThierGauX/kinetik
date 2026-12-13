@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "python3 ../../scripts/prepare_python.py",
+    "prebuild": "python3 ../../scripts/prepare_python.py",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "lint": "oxlint src",
@@ -15,6 +17,7 @@
     "@tailwindcss/vite": "^4.3.3",
     "canvas-confetti": "^1.9.4",
     "lucide-react": "^1.52.0",
+    "pyodide": "0.27.7",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },

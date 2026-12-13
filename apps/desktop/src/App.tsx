@@ -1,3 +1,8 @@
+import { EditorTools, type Tool } from "./components/EditorTools";
+import { useEditHistory, versions } from "./services/history";
+import { organize, library } from "./services/library";
+import { savedCaret } from "./services/useDocumentCaret";
+import { runCell } from "./services/pythonRuntime";
 import { useDocumentCaret } from "./services/useDocumentCaret";
 import {
   BlockPicker,
@@ -12,7 +17,6 @@ import {
   SAMPLE_WELCOME_DOCUMENT,
   type AsyncState,
   type BlockConversion,
-  type EngineHealthStatus,
   type KinetikBlock,
   type KinetikDocument,
   type VariableSummary,
@@ -93,6 +97,7 @@ function makeBlockId(prefix: string): string {
 }
 
 export function App() {
+  const [tool, setTool] = useState<Tool | null>(null);
   const [picker, setPicker] = useState<PickerTarget | null>(null);
   const [removed, setRemoved] = useState<
     { block: KinetikBlock; index: number; next?: string; docId: string }[]
@@ -124,7 +129,10 @@ export function App() {
   const [documentState, setDocumentState] = useState<
     AsyncState<KinetikDocument>
   >(() => {
-    const last = storage.cached(preference("last") ?? "");
+    const lastId = preference("last") ?? "";
+    const last = library().items[lastId]?.trashed
+      ? null
+      : storage.cached(lastId);
     return {
       status: "success",
       data: last?.pinCode
@@ -138,34 +146,6 @@ export function App() {
   const [variables, setVariables] = useState<Record<string, VariableSummary>>(
     {},
   );
-
-  const [engineState, setEngineState] = useState<
-    AsyncState<EngineHealthStatus>
-  >({
-    status: "loading",
-  });
-
-  /* Vérification discrète du kernel Python local */
-  const refreshEngine = useCallback(async () => {
-    setEngineState({ status: "loading" });
-    try {
-      const [health, vars] = await Promise.all([
-        engineClient.checkHealth(),
-        engineClient.fetchVariables(),
-      ]);
-      setEngineState({ status: "success", data: health });
-      setVariables(vars);
-    } catch (err) {
-      setEngineState({
-        status: "error",
-        title: "Kernel Python hors-ligne",
-        message:
-          err instanceof Error
-            ? err.message
-            : "Lancez npm run dev:engine pour activer l'exécution Python.",
-      });
-    }
-  }, []);
 
   const refreshWorkspaceDocs = useCallback(async () => {
     setWorkspaceDocsState({ status: "loading" });
@@ -185,15 +165,17 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    void refreshEngine();
     void refreshWorkspaceDocs();
-  }, [refreshEngine, refreshWorkspaceDocs]);
+  }, [refreshWorkspaceDocs]);
 
   const saveDocumentNow = useCallback(async (doc: KinetikDocument) => {
     if (pending.current === doc) pending.current = null;
     const number = ++saveNumber.current;
     setSaveStatus("saving");
     try {
+      void versions(doc.id, doc).catch(() =>
+        setNotice("Impossible de conserver une version locale."),
+      );
       const result = await storage.saveDocument(doc);
       if (number === saveNumber.current)
         setSaveStatus(result.syncedRemote ? "saved" : "local");
@@ -210,7 +192,7 @@ export function App() {
   const { sheet, position } = useDocumentCaret(
     currentDoc,
     activeBlockId,
-    !showDocumentHub && !readMode && !showGreetingSplash && !picker,
+    !showDocumentHub && !readMode && !showGreetingSplash && !picker && !tool,
     setActiveBlockId,
   );
 
@@ -233,6 +215,10 @@ export function App() {
     if (editingId.current !== currentDoc.id) {
       editingId.current = currentDoc.id;
       remember("last", currentDoc.id);
+      if (storage.cached(currentDoc.id))
+        void versions(currentDoc.id, currentDoc).catch(() =>
+          setNotice("Historique local indisponible."),
+        );
       if (storage.cached(currentDoc.id)?.revision === currentDoc.revision)
         return;
     }
@@ -352,11 +338,19 @@ export function App() {
   }
 
   function handleOpenWorkspaceDoc(id: string, print = false) {
+    if (library().items[id]?.trashed) return;
     void withDocument(id, (doc) => {
       setDocumentState({ status: "success", data: doc });
       setSaveStatus("idle");
       setReadMode(print);
-      setActiveBlockId(print ? null : (doc.blocks[0]?.id ?? null));
+      const point = savedCaret(doc.id);
+      setActiveBlockId(
+        print
+          ? null
+          : (doc.blocks.find((b) => b.id === point?.block)?.id ??
+              doc.blocks[0]?.id ??
+              null),
+      );
       setShowDocumentHub(false);
       if (print) setPrintId(id);
     });
@@ -370,7 +364,7 @@ export function App() {
         setDocumentState({
           status: "success",
           data:
-            updated && !updated.pinCode
+            updated && !updated.pinCode && !library().items[id]?.trashed
               ? updated
               : createEmptyDocument("editorial-paper"),
         });
@@ -762,30 +756,18 @@ export function App() {
       const documentId = editingId.current;
       setExecutingBlockId(blockId);
       try {
-        const res = await engineClient.executePython(code);
+        const res = await runCell(documentId, code);
         if (documentId !== editingId.current) return;
         setVariables(res.variables);
-        setEngineState((prev) =>
-          prev.status === "success"
-            ? prev
-            : {
-                status: "success",
-                data: {
-                  status: "ok",
-                  engine: "kinetik-python",
-                  version: "1.0.0",
-                  pythonVersion: "3.12+",
-                  platform: "local",
-                  activeVariablesCount: Object.keys(res.variables).length,
-                  uptimeSeconds: 0,
-                },
-              },
-        );
-
         mutateDocument((doc) => ({
           ...doc,
           blocks: doc.blocks.map((blk): KinetikBlock => {
-            if (blk.id !== blockId || blk.type !== "python") return blk;
+            if (
+              blk.id !== blockId ||
+              blk.type !== "python" ||
+              blk.code !== code
+            )
+              return blk;
             return {
               ...blk,
               executionCount: res.executionCount,
@@ -807,15 +789,15 @@ export function App() {
         mutateDocument((doc) => ({
           ...doc,
           blocks: doc.blocks.map((blk): KinetikBlock => {
-            if (blk.id !== blockId || blk.type !== "python") return blk;
+            if (
+              blk.id !== blockId ||
+              blk.type !== "python" ||
+              blk.code !== code
+            )
+              return blk;
             return { ...blk, lastError: msg };
           }),
         }));
-        setEngineState({
-          status: "error",
-          title: "Kernel Python hors-ligne",
-          message: msg,
-        });
       } finally {
         setExecutingBlockId(null);
       }
@@ -846,6 +828,9 @@ export function App() {
     void refreshWorkspaceDocs();
   }
 
+  useEffect(() => {
+    setVariables({});
+  }, [currentDoc?.id]);
   const lastRemoved = removed.at(-1);
   const insertTargetId =
     activeBlockId ??
@@ -857,7 +842,9 @@ export function App() {
   useEffect(() => {
     setRemoved([]);
     setPicker(null);
-    window.scrollTo({ top: 0, behavior: "instant" });
+    setTool(null);
+    if (showDocumentHub || !currentDoc || !savedCaret(currentDoc.id))
+      window.scrollTo({ top: 0, behavior: "instant" });
   }, [showDocumentHub, currentDoc?.id]);
   useEffect(() => {
     function openPicker(e: KeyboardEvent) {
@@ -880,8 +867,116 @@ export function App() {
     window.addEventListener("keydown", openPicker);
     return () => window.removeEventListener("keydown", openPicker);
   }, [showDocumentHub, insertTargetId, readMode]);
+  const travel = useEditHistory(
+    showDocumentHub ? null : currentDoc,
+    (snapshot) => {
+      setRemoved([]);
+      mutateDocument((doc) => ({
+        ...snapshot,
+        pinCode: doc.pinCode,
+        revision: doc.revision,
+      }));
+      if (!snapshot.blocks.some((b) => b.id === activeBlockId))
+        setActiveBlockId(snapshot.blocks[0]?.id ?? null);
+    },
+  );
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if (
+        showDocumentHub ||
+        readMode ||
+        e.isComposing ||
+        document.querySelector("dialog[open]")
+      )
+        return;
+      if ((e.metaKey || e.ctrlKey) && !e.altKey) {
+        const key = e.key.toLowerCase();
+        if (["k", "f", "z", "y"].includes(key)) {
+          e.preventDefault();
+          if (key === "k") setTool("Commandes");
+          else if (key === "f") setTool("Rechercher");
+          else travel(key === "y" || e.shiftKey);
+        }
+      } else if (
+        e.key === "[" &&
+        e.target instanceof HTMLTextAreaElement &&
+        e.target.id.startsWith("prose-") &&
+        e.target.value[e.target.selectionStart - 1] === "["
+      ) {
+        e.preventDefault();
+        const field = e.target;
+        const pos = field.selectionStart;
+        handleChangeTextBlock(
+          field.id.slice(6),
+          field.value.slice(0, pos - 1) + field.value.slice(pos),
+        );
+        setTool("Liens");
+      }
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, [showDocumentHub, readMode, travel, handleChangeTextBlock]);
   return (
     <div className="min-h-screen bg-desk text-ink" data-focus={focus}>
+      {tool && currentDoc && (
+        <EditorTools
+          key={tool}
+          doc={currentDoc}
+          tool={tool}
+          setTool={setTool}
+          change={(patch) => {
+            mutateDocument((doc) => ({
+              ...doc,
+              ...patch,
+              revision: doc.revision,
+            }));
+            if (
+              patch.blocks &&
+              !patch.blocks.some((b) => b.id === activeBlockId)
+            )
+              setActiveBlockId(patch.blocks[0]?.id ?? null);
+          }}
+          open={(id) => {
+            setTool(null);
+            if (pending.current) void saveDocumentNow(pending.current);
+            handleOpenWorkspaceDoc(id);
+          }}
+          commands={{
+            "Insérer un élément": () => {
+              setTool(null);
+              setPicker({ id: insertTargetId, manage: false });
+            },
+            Annuler: () => {
+              setTool(null);
+              travel();
+            },
+            Rétablir: () => {
+              setTool(null);
+              travel(true);
+            },
+            "Mode Focus": () => {
+              setTool(null);
+              setFocus(true);
+            },
+            "Exporter en PDF": () => {
+              setTool(null);
+              requestAnimationFrame(() => window.print());
+            },
+            "Exporter en Markdown": () => {
+              setTool(null);
+              void handleExport("markdown");
+            },
+            "Exécuter les cellules Python": () => {
+              setTool(null);
+              void handleRunAllCells();
+            },
+            "Mes documents": () => {
+              setTool(null);
+              openHub();
+            },
+          }}
+        />
+      )}
       {picker && currentDoc && (
         <BlockPicker
           target={picker}
@@ -987,6 +1082,7 @@ export function App() {
         </dialog>
       )}
       <TopBar
+        onCommands={() => setTool("Commandes")}
         onFocusMode={() => {
           setReadMode(false);
           setFocus(true);
@@ -1056,10 +1152,6 @@ export function App() {
           if (pending.current) void saveDocumentNow(pending.current);
           setShowGreetingSplash(true);
         }}
-        engineState={engineState}
-        onRetryEngine={() => {
-          void refreshEngine();
-        }}
       />
 
       {showDocumentHub ? (
@@ -1070,7 +1162,12 @@ export function App() {
           onRenameDoc={(id, title) =>
             manage(id, () => storage.renameDocument(id, title))
           }
-          onDeleteDoc={(id) => manage(id, () => storage.deleteDocument(id))}
+          onDeleteDoc={(id) =>
+            manage(id, async () => {
+              organize(id, { trashed: true });
+              if (preference("last") === id) remember("last", "");
+            })
+          }
           onDuplicateDoc={(id) =>
             manage(id, () => storage.duplicateDocument(id))
           }
@@ -1106,6 +1203,13 @@ export function App() {
               typingFeedback(event, sound);
           }}
         >
+          {!!currentDoc?.links?.length && (
+            <div className="tools linked-pages kinetik-no-print">
+              <button onClick={() => setTool("Liens")}>
+                Liens ({currentDoc.links.length}) ↗
+              </button>
+            </div>
+          )}
           <DocumentSheet
             key={currentDoc?.id}
             onUpdateBlock={(id, updated) =>
@@ -1117,7 +1221,6 @@ export function App() {
               }))
             }
             documentState={documentState}
-            engineState={engineState}
             variables={variables}
             activeBlockId={activeBlockId}
             executingBlockId={executingBlockId}
@@ -1152,9 +1255,6 @@ export function App() {
             onDeleteBlock={handleDeleteBlock}
             onRunPythonBlock={(blockId, code) => {
               void handleRunPythonBlock(blockId, code);
-            }}
-            onRetryEngine={() => {
-              void refreshEngine();
             }}
             onLoadStarterDocument={() => {
               setDocumentState({

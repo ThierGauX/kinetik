@@ -1,3 +1,13 @@
+import { preference, remember as persist } from "./preferences";
+export function savedCaret(
+  id: string,
+): { block: string; offset: number; field: number } | null {
+  try {
+    return JSON.parse(preference("caret." + id) || "null");
+  } catch {
+    return null;
+  }
+}
 import { useLayoutEffect, useRef } from "react";
 import type { KinetikDocument } from "@kinetik/shared";
 
@@ -30,6 +40,30 @@ export function useDocumentCaret(
     const root = sheet.current;
     if (!enabled || !root) return;
     let frame = 0;
+    const saved = id && !last.current ? savedCaret(id) : null;
+    function storeCaret() {
+      const el = document.activeElement;
+      if (
+        !root ||
+        !id ||
+        !(
+          el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
+        ) ||
+        !root.contains(el) ||
+        !el.matches(editable)
+      )
+        return;
+      const row = el.closest<HTMLElement>("[data-element]");
+      if (!row) return;
+      persist(
+        "caret." + id,
+        JSON.stringify({
+          block: row.dataset.element,
+          offset: el.selectionStart ?? 0,
+          field: Array.from(row.querySelectorAll("textarea,input")).indexOf(el),
+        }),
+      );
+    }
     function restore(force = false) {
       if (
         !root?.isConnected ||
@@ -53,7 +87,13 @@ export function useDocumentCaret(
         const row = root.querySelector<HTMLElement>(
           `[data-element="${CSS.escape(current)}"]`,
         );
+        const prior =
+          saved?.block === current
+            ? row?.querySelectorAll<Field>("textarea,input")[saved.field]
+            : null;
+        if (prior && !prior.disabled) position.current = saved!.offset;
         field =
+          (prior && !prior.disabled ? prior : null) ??
           row?.querySelector<Field>("tbody input:not(:disabled)") ??
           row?.querySelector<Field>(editable) ??
           null;
@@ -122,6 +162,9 @@ export function useDocumentCaret(
         restore();
     }
     root.addEventListener("focusin", remember);
+    document.addEventListener("selectionchange", storeCaret);
+    root.addEventListener("input", storeCaret);
+    window.addEventListener("pagehide", storeCaret);
     document.addEventListener("focusout", schedule);
     document.addEventListener("click", click);
     document.addEventListener("keydown", key, true);
@@ -156,6 +199,9 @@ export function useDocumentCaret(
       cancelAnimationFrame(frame);
       observer.disconnect();
       root.removeEventListener("focusin", remember);
+      document.removeEventListener("selectionchange", storeCaret);
+      root.removeEventListener("input", storeCaret);
+      window.removeEventListener("pagehide", storeCaret);
       document.removeEventListener("focusout", schedule);
       document.removeEventListener("click", click);
       document.removeEventListener("keydown", key, true);

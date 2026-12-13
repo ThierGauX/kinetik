@@ -1,11 +1,12 @@
+import { nativePython } from "../services/pythonRuntime";
 import { Studio } from "./Studio";
 import { useEffect, useRef, useState } from "react";
-import type { AsyncState, EngineHealthStatus } from "@kinetik/shared";
 
 export type SaveStatus = "idle" | "saving" | "saved" | "local";
 export type ExportFormat = "pdf" | "html" | "markdown" | "ipynb";
 
 interface TopBarProps {
+  onCommands: () => void;
   onFocusMode: () => void;
   onSaveTemplate: () => void;
   sound: boolean;
@@ -20,8 +21,6 @@ interface TopBarProps {
   readonly onRunAllCells: () => void;
   readonly onExport: (format: ExportFormat) => void;
   readonly onReplayGreeting: () => void;
-  readonly engineState: AsyncState<EngineHealthStatus>;
-  readonly onRetryEngine: () => void;
 }
 
 /**
@@ -29,6 +28,7 @@ interface TopBarProps {
  * Zéro icône superflue, hiérarchie typographique pure, bouton d'action noir franc.
  */
 export function TopBar({
+  onCommands,
   sound,
   toggleSound,
   onSaveTemplate,
@@ -43,8 +43,6 @@ export function TopBar({
   onRunAllCells,
   onExport,
   onReplayGreeting,
-  engineState,
-  onRetryEngine,
 }: TopBarProps) {
   const [exportOpen, setExportOpen] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement | null>(null);
@@ -100,6 +98,15 @@ export function TopBar({
             </span>
             {sound ? "Son activé" : "Son coupé"}
           </button>
+          {!showHub && !readMode && (
+            <button
+              className="text-xs"
+              title="Ctrl ou Cmd + K"
+              onClick={onCommands}
+            >
+              Commandes ⌘
+            </button>
+          )}
           <Studio sound={sound} toggleSound={toggleSound} />
           {!showHub && (
             <span
@@ -281,45 +288,16 @@ export function TopBar({
           </nav>
         )}
 
-        {/* Statut technique minimaliste à droite */}
-        <div className="flex items-center font-mono text-[11px] tracking-[0.08em] uppercase">
-          {engineState.status === "loading" && (
-            <span className="text-ink-muted" role="status">
-              KERNEL…
-            </span>
-          )}
-
-          {engineState.status === "success" && (
-            <span
-              className="flex items-center gap-2 text-ink"
-              role="status"
-              title={`Python ${engineState.data.pythonVersion}`}
-            >
-              <span
-                aria-hidden="true"
-                className="inline-block h-2.5 w-2.5 border border-rule-strong bg-volt"
-              />
-              <span className="hidden sm:inline">
-                PY {engineState.data.pythonVersion}
-              </span>
-            </span>
-          )}
-
-          {engineState.status === "error" && (
-            <button
-              type="button"
-              onClick={onRetryEngine}
-              className="flex items-center gap-2 text-ink-muted transition hover:text-ink"
-              title="Cliquer pour reconnecter le sidecar Python"
-            >
-              <span
-                aria-hidden="true"
-                className="inline-block h-2.5 w-2.5 border border-rule-strong bg-paper"
-              />
-              <span className="hidden sm:inline">HORS-LIGNE</span>
-            </button>
-          )}
-        </div>
+        <span
+          className="text-xs text-ink-muted"
+          title={
+            nativePython
+              ? "Moteur Python externe"
+              : "Python 3.12 · NumPy · Matplotlib · Turtle · Pandas"
+          }
+        >
+          {nativePython ? "Python natif" : "Python intégré"}
+        </span>
       </div>
     </header>
   );

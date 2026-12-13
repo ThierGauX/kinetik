@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { libraries, completions } from "../services/pythonExamples";
+import { useEffect, useRef, useState } from "react";
 import type { PythonFigureOutput, PythonTableOutput } from "@kinetik/shared";
 
 interface PythonCellBlockProps {
@@ -42,6 +43,40 @@ export function PythonCellBlock({
 }: PythonCellBlockProps) {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
+  const [prefix, setPrefix] = useState("");
+  const suggestions =
+    prefix.length >= 2
+      ? completions
+          .filter((word) => word.startsWith(prefix) && word !== prefix)
+          .slice(0, 5)
+      : [];
+  function complete(word: string) {
+    const field = textareaRef.current;
+    if (!field) return;
+    const pos = field.selectionStart;
+    const next = code.slice(0, pos - prefix.length) + word + code.slice(pos);
+    onChangeCode(next);
+    setPrefix("");
+    requestAnimationFrame(() => {
+      field.focus();
+      field.setSelectionRange(
+        pos - prefix.length + word.length,
+        pos - prefix.length + word.length,
+      );
+    });
+  }
+  function addExample(line: string, example: string) {
+    const body = code.trim() ? code : example;
+    const next = body.split("\n").some((s) => s.trim() === line)
+      ? body
+      : line + "\n" + body;
+    onChangeCode(next);
+    setPrefix("");
+    requestAnimationFrame(() => {
+      textareaRef.current?.focus();
+      textareaRef.current?.setSelectionRange(next.length, next.length);
+    });
+  }
   // Ajuste automatiquement la hauteur de la zone de code sans barre de scroll interne
   useEffect(() => {
     const el = textareaRef.current;
@@ -71,7 +106,7 @@ export function PythonCellBlock({
       className="my-7 border border-rule-strong bg-paper kinetik-appear"
     >
       {/* Barre d'en-tête technique 1px (style ALGOSPACE : DSA PRACTICE / ACTIVE | STEP 03) */}
-      <div className="flex items-center justify-between border-b border-rule-strong bg-subtle px-4 py-2 font-mono text-[11px] tracking-[0.08em] uppercase">
+      <div className="flex flex-wrap gap-2 items-center justify-between border-b border-rule-strong bg-subtle px-4 py-2 font-mono text-[11px] tracking-[0.08em] uppercase">
         <div className="flex items-center gap-2.5">
           <span
             aria-hidden="true"
@@ -115,12 +150,26 @@ export function PythonCellBlock({
                   : "bg-paper hover:bg-volt active:translate-y-px"
               }`}
             >
-              {isRunning ? "RUNNING…" : "RUN →"}
+              {isRunning ? "Calcul…" : "Exécuter →"}
             </button>
           </div>
         )}
       </div>
 
+      {!readOnlyMode && (
+        <div className="python-tools kinetik-no-print">
+          <span>{code.trim() ? "Imports" : "Exemples"}</span>
+          {libraries.map(([label, line, example]) => (
+            <button
+              key={line}
+              title={line}
+              onClick={() => addExample(line, example)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       {/* Compartiment Code Python */}
       {!readOnlyMode ? (
         <div className="flex bg-paper">
@@ -141,11 +190,35 @@ export function PythonCellBlock({
             id={`py-editor-${blockId}`}
             value={code}
             spellCheck={false}
-            onChange={(e) => onChangeCode(e.target.value)}
+            onChange={(e) => {
+              const value = e.target.value;
+              onChangeCode(value);
+              const left = value.slice(0, e.target.selectionStart);
+              setPrefix(
+                left.match(
+                  /(?:import [a-z.]*|[a-zA-Z_]+\.[a-zA-Z_]*|imp\w*)$/,
+                )?.[0] ?? "",
+              );
+            }}
+            onBlur={() => setPrefix("")}
+            onClick={() => setPrefix("")}
             onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
+              if (e.key === "Tab" && !e.shiftKey && suggestions[0]) {
+                e.preventDefault();
+                complete(suggestions[0]);
+                return;
+              }
+              if (
+                e.key.startsWith("Arrow") ||
+                e.key === "Escape" ||
+                e.key === "Home" ||
+                e.key === "End"
+              )
+                setPrefix("");
               if (e.key === "Enter" && e.shiftKey) {
                 e.preventDefault();
-                onRun();
+                if (!isRunning) onRun();
                 return;
               }
               if (e.key === "Tab") {
@@ -177,6 +250,20 @@ export function PythonCellBlock({
       )}
 
       {/* Compartiment Résultats / Trace (séparé par un filet 1px net) */}
+      {!readOnlyMode && suggestions.length > 0 && (
+        <div className="python-tools kinetik-no-print">
+          <span>Tab ↹</span>
+          {suggestions.map((word) => (
+            <button
+              key={word}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => complete(word)}
+            >
+              {word}
+            </button>
+          ))}
+        </div>
+      )}
       {hasOutput && (
         <div
           role="region"

@@ -27,7 +27,7 @@
 
 ## Prise en main de l’éditeur
 
-[Découvrir les 20 propositions et le plan en quatre étapes](ROADMAP.md)
+[Voir les deux étapes réalisées et les dix propositions suivantes](ROADMAP.md)
 
 En mode édition, tapez directement dans la feuille. **Ctrl ou Cmd + ↑ / ↓** change de bloc et **Maj + F10** ouvre ses options. Les boutons de marge apparaissent au survol ou au toucher sur écran tactile.
 
@@ -37,6 +37,32 @@ En mode édition, tapez directement dans la feuille. **Ctrl ou Cmd + ↑ / ↓**
 - Ouvrez une couverture pour prévisualiser son contenu. **Utiliser ce modèle** crée une copie modifiable. Depuis une feuille, **Exporter → Enregistrer comme modèle** conserve une copie personnelle dans la galerie de cet appareil.
 - **Focus** lance 25 minutes de rédaction. Vous pouvez suspendre le minuteur, terminer avec Échap et consulter la variation du nombre de mots.
 - Les réglages, favoris et modèles personnels restent dans le stockage local du navigateur. Les vider efface également les documents uniquement enregistrés en local. Exportez les documents importants au préalable.
+
+### Python dans une feuille
+
+Dans **Insérer → Cellule Python**, cliquez sur **Matplotlib**, **Turtle**, **Math**, **NumPy**, **Pandas**, **Statistiques** ou **Hasard**. Une cellule vide reçoit un exemple exécutable. Dans une cellule déjà remplie, le bouton ajoute uniquement l’import. Appuyez sur **Maj + Entrée** pour exécuter. Les propositions sous le code se valident par **Tab**.
+
+- La compilation intègre Python 3.12.7 avec Pyodide 0.27.7 et les paquets scientifiques. Le premier démarrage depuis les sources nécessite Internet pour préparer les fichiers, puis le calcul fonctionne hors connexion. Le moteur démarre dans un worker à la première exécution.
+- Les cellules de la feuille partagent leurs variables jusqu’au rechargement, à l’exécution dans une autre feuille ou à l’arrêt automatique après 60 secondes de calcul. Les résultats restent dans la sauvegarde. Relancez les cellules pour reconstruire les variables.
+- Matplotlib utilise Agg. La couche de compatibilité Turtle prend en charge les tracés usuels, les couleurs, les remplissages et les boucles. Les dessins sont statiques dans la feuille. Les fenêtres Tk, les événements clavier ou souris et les animations interactives de Turtle ne sont pas pris en charge.
+- Pour employer les bibliothèques de votre installation Python, démarrez le serveur avec `npm run dev:engine`, puis l’interface avec `VITE_KINETIK_PYTHON=native npm run dev`. Les paquets disponibles dépendent alors de cet environnement. Le serveur reste nécessaire pour l’import et l’export Jupyter.
+
+### Écriture et classement
+
+| Action | Accès |
+|---|---|
+| Ouvrir la palette de commandes | Ctrl ou Cmd + K en édition |
+| Annuler ou rétablir | Ctrl ou Cmd + Z, puis Maj + Ctrl ou Cmd + Z pour rétablir. Jusqu’à 100 modifications de la feuille ouverte |
+| Rechercher et remplacer | Ctrl ou Cmd + F. Le texte des cellules Python et les formules ne sont pas modifiés |
+| Déplacer, dupliquer ou supprimer plusieurs blocs | Commandes → Sélection. Utilisez Tab puis Espace pour cocher |
+| Comparer et restaurer une version | Commandes → Versions. Les 20 dernières sauvegardes sont conservées dans IndexedDB |
+| Créer un lien entre feuilles | Tapez `[[` dans un paragraphe ou ouvrez Commandes → Liens. Le lien est attaché à la feuille. Les références inverses utilisent les feuilles disponibles localement |
+| Ranger une feuille | Docs → Classer. Saisissez un chemin comme `Cours/Maths` et des étiquettes séparées par une virgule |
+| Déplacer ou renommer un dossier | Sélectionnez le dossier puis Modifier le dossier |
+| Mémoriser une recherche avec ses filtres | Docs → Vues |
+| Récupérer une feuille | Docs → Corbeille → Restaurer |
+
+La position du curseur, les dossiers, les vues, les étiquettes, les versions et la corbeille restent sur cet appareil. La corbeille masque le document sans effacer sa copie sur disque. Un code PIN verrouille l’ouverture dans l’interface, sans chiffrement des fichiers ni des versions.
 
 ## 1. La Vision : Le « Document Vivant Hybride »
 
@@ -237,18 +263,20 @@ kinetik/
 ### Lancement rapide (Linux & macOS)
 
 ```bash
-# 1. Lancer le Sidecar Python + Interface Kinetik :
-./scripts/start_kinetik.sh
+# Depuis les sources
+npm install
+npm run dev          # Interface et Python intégré sur http://localhost:1420
 
-# Ou dans deux terminaux séparés :
-npm run dev:engine   # Sidecar Python sur http://127.0.0.1:8765
-npm run dev          # Interface Kinetik sur http://localhost:1420
+# Facultatif dans un second terminal pour le stockage .kntk et Jupyter
+npm run dev:engine
 
 # Lancer les tests & la vérification complète :
 npm run test:engine
 npm run typecheck
 npm run build
 ```
+
+Après compilation, les tests Chromium se lancent avec `node scripts/test-caret.cjs` et `node scripts/test-workspace.cjs`. Installez `playwright-core` pour ces tests et indiquez le chemin de Chromium dans la variable `CHROMIUM_PATH`.
 
 ### Prérequis techniques
 

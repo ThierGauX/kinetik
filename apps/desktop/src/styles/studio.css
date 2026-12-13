@@ -903,3 +903,76 @@ dialog:not(.launch)::backdrop {
     z-index: 2;
   }
 }
+.python-tools {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  padding: 10px 15px;
+  border-bottom: 1px solid var(--border-rule);
+}
+.python-tools span {
+  color: var(--text-muted);
+}
+.python-tools button {
+  border: 1px solid var(--border-rule);
+  border-radius: 16px;
+  padding: 3px 9px;
+}
+.python-tools button:hover {
+  background: var(--accent);
+  color: #111;
+}
+.library,
+.linked-pages {
+  margin: 16px auto;
+}
+.linked-pages {
+  max-width: 860px;
+  justify-content: end;
+}
+.library select,
+.desk-tools select,
+.desk-tools input:not([type="checkbox"]) {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-rule);
+  border-radius: 12px;
+  padding: 10px 12px;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+.desk-tools select,
+.desk-tools input:not([type="checkbox"]) {
+  display: block;
+  width: 100%;
+  margin: 7px 0 16px;
+}
+.desk-tools .tools {
+  margin-block: 12px;
+}
+.desk-tools label,
+.desk-tools summary {
+  font-size: 14px;
+  cursor: pointer;
+}
+.desk-tools summary {
+  padding: 10px 0;
+}
+.desk-tools pre {
+  max-height: 29vh;
+  overflow: auto;
+}
+.desk-tools .select-line {
+  display: flex;
+  gap: 14px;
+  padding: 12px;
+  border-bottom: 1px solid var(--border-rule);
+}
+.desk-tools .select-line:has(:checked) {
+  background: var(--surface-subtle);
+}
+.desk-tools button:disabled {
+  opacity: 0.45;
+}

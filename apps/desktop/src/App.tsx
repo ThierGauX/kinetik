@@ -15,6 +15,7 @@ import {
 } from "./components/BlockPicker";
 import { FocusSession } from "./components/FocusSession";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import {
   createEmptyDocument,
   SAMPLE_WELCOME_DOCUMENT,
@@ -129,6 +130,27 @@ export function App() {
   const saveNumber = useRef(0);
   const [showGreetingSplash, setShowGreetingSplash] = useState(true);
   const [showDocumentHub, setShowDocumentHub] = useState(true);
+
+  const runViewTransition = useCallback(
+    (kind: "intro-exit" | "to-sheet" | "to-hub", update: () => void) => {
+      const reduced = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      const motion = document.documentElement.dataset.motion;
+      if (!document.startViewTransition || reduced || motion === "Minimal") {
+        update();
+        return;
+      }
+      document.documentElement.dataset.vt = kind;
+      const transition = document.startViewTransition(() => {
+        flushSync(update);
+      });
+      void transition.finished.finally(() => {
+        delete document.documentElement.dataset.vt;
+      });
+    },
+    [],
+  );
   const [readMode, setReadMode] = useState(false);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [workspaceDocsState, setWorkspaceDocsState] = useState<
@@ -309,10 +331,12 @@ export function App() {
       const notebook = JSON.parse(text) as Record<string, unknown>;
       const titleHint = file.name.replace(/\.ipynb$/i, "");
       const imported = await engineClient.importIpynb(notebook, titleHint);
-      setDocumentState({ status: "success", data: imported });
-      setReadMode(false);
-      setActiveBlockId(imported.blocks[0]?.id ?? null);
-      setShowDocumentHub(false);
+      runViewTransition("to-sheet", () => {
+        setDocumentState({ status: "success", data: imported });
+        setReadMode(false);
+        setActiveBlockId(imported.blocks[0]?.id ?? null);
+        setShowDocumentHub(false);
+      });
     } catch {
       setNotice("Import impossible. Vérifie le fichier et le moteur Python.");
     }
@@ -348,21 +372,24 @@ export function App() {
           ...doc,
           blocks: expandPath(doc.blocks, target),
         };
-      setDocumentState({ status: "success", data: doc });
-      setSaveStatus("idle");
-      setReadMode(print);
-      const point = savedCaret(doc.id);
-      setActiveBlockId(
-        print
-          ? null
-          : (target ??
-              doc.blocks.find((b) => b.id === point?.block)?.id ??
-              doc.blocks[0]?.id ??
-              null),
-      );
-      setShowDocumentHub(false);
-      if (print) setPrintId(id);
-      if (target) revealBlock(target);
+      runViewTransition(showGreetingSplash ? "intro-exit" : "to-sheet", () => {
+        setDocumentState({ status: "success", data: doc });
+        setSaveStatus("idle");
+        setReadMode(print);
+        const point = savedCaret(doc.id);
+        setActiveBlockId(
+          print
+            ? null
+            : (target ??
+                doc.blocks.find((b) => b.id === point?.block)?.id ??
+                doc.blocks[0]?.id ??
+                null),
+        );
+        setShowGreetingSplash(false);
+        setShowDocumentHub(false);
+        if (print) setPrintId(id);
+        if (target) revealBlock(target);
+      });
     });
   }
 
@@ -857,14 +884,17 @@ export function App() {
 
   function openHub() {
     if (pending.current) void saveDocumentNow(pending.current);
-    if (currentDoc?.pinCode) {
-      setDocumentState({
-        status: "success",
-        data: createEmptyDocument("editorial-paper"),
-      });
-      setActiveBlockId(null);
-    }
-    setShowDocumentHub(true);
+    runViewTransition(showGreetingSplash ? "intro-exit" : "to-hub", () => {
+      if (currentDoc?.pinCode) {
+        setDocumentState({
+          status: "success",
+          data: createEmptyDocument("editorial-paper"),
+        });
+        setActiveBlockId(null);
+      }
+      setShowGreetingSplash(false);
+      setShowDocumentHub(true);
+    });
     void refreshWorkspaceDocs();
   }
 
@@ -1107,15 +1137,18 @@ export function App() {
               ? storage.cached(preference("last") ?? "")
               : currentDoc
           }
-          onDismiss={() => setShowGreetingSplash(false)}
-          onDocuments={() => {
-            setShowGreetingSplash(false);
-            openHub();
-          }}
+          onDismiss={() =>
+            runViewTransition("intro-exit", () => setShowGreetingSplash(false))
+          }
+          onDocuments={() => openHub()}
           onResume={(id) => {
-            setShowGreetingSplash(false);
-            if (showDocumentHub || id !== currentDoc?.id)
+            if (showDocumentHub || id !== currentDoc?.id) {
               handleOpenWorkspaceDoc(id);
+            } else {
+              runViewTransition("intro-exit", () =>
+                setShowGreetingSplash(false),
+              );
+            }
           }}
         />
       )}
@@ -1213,20 +1246,22 @@ export function App() {
           });
         }}
         onNewBlankDocument={() => {
-          setShowDocumentHub(false);
-          setReadMode(false);
           const empty = createEmptyDocument("editorial-paper");
           const firstParaId = makeBlockId("blk-p");
-          setDocumentState({
-            status: "success",
-            data: {
-              ...empty,
-              title: "",
-              subtitle: "",
-              blocks: [{ id: firstParaId, type: "paragraph", content: "" }],
-            },
+          runViewTransition("to-sheet", () => {
+            setShowDocumentHub(false);
+            setReadMode(false);
+            setDocumentState({
+              status: "success",
+              data: {
+                ...empty,
+                title: "",
+                subtitle: "",
+                blocks: [{ id: firstParaId, type: "paragraph", content: "" }],
+              },
+            });
+            setActiveBlockId(firstParaId);
           });
-          setActiveBlockId(firstParaId);
         }}
         onOpenHub={openHub}
         onRunAllCells={() => {
@@ -1243,7 +1278,11 @@ export function App() {
       />
 
       {showDocumentHub ? (
-        <DocumentHub
+        <div
+          key={showGreetingSplash ? "hub-behind" : "hub-stage"}
+          className="view-stage view-stage-hub"
+        >
+          <DocumentHub
           isOpen={showDocumentHub}
           workspaceDocsState={workspaceDocsState}
           onExportDocPdf={(id) => handleOpenWorkspaceDoc(id, true)}
@@ -1266,11 +1305,13 @@ export function App() {
             void handleOpenWorkspaceDoc(docId);
           }}
           onSelectTemplate={(tplDoc) => {
-            setDocumentState({ status: "success", data: tplDoc });
-            setReadMode(false);
-            setSaveStatus("idle");
-            setActiveBlockId(tplDoc.blocks[0]?.id ?? null);
-            setShowDocumentHub(false);
+            runViewTransition("to-sheet", () => {
+              setDocumentState({ status: "success", data: tplDoc });
+              setReadMode(false);
+              setSaveStatus("idle");
+              setActiveBlockId(tplDoc.blocks[0]?.id ?? null);
+              setShowDocumentHub(false);
+            });
           }}
           onImportIpynb={(file) => {
             void handleImportIpynb(file);
@@ -1278,8 +1319,11 @@ export function App() {
           onRefreshDocs={() => {
             void refreshWorkspaceDocs();
           }}
-          onClose={() => setShowDocumentHub(false)}
+          onClose={() =>
+            runViewTransition("to-sheet", () => setShowDocumentHub(false))
+          }
         />
+        </div>
       ) : (
         <div
           ref={sheet}
@@ -1321,8 +1365,8 @@ export function App() {
               })
               .catch((error) => setNotice(String(error)));
           }}
-          className="sheet-enter"
-          key={currentDoc?.id}
+          className="sheet-enter view-stage view-stage-sheet"
+          key={currentDoc?.id ?? "sheet-stage"}
           onInputCapture={(event) => typingFeedback(event, sound)}
           onKeyDownCapture={(event) => {
             if (event.key === "Enter" && !event.nativeEvent.isComposing)

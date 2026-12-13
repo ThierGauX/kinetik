@@ -4,7 +4,10 @@ set -euo pipefail
 APP_NAME="Kinetik.app"
 ZIP_NAME="Kinetik-Mac.zip"
 RELEASE_URL="https://github.com/ThierGauX/kinetik/releases/latest/download/${ZIP_NAME}"
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR=""
+if [ -n "${BASH_SOURCE[0]:-}" ]; then
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+fi
 
 if [ -d "/Applications" ] && [ -w "/Applications" ]; then
   TARGET_DIR="/Applications"
@@ -18,13 +21,10 @@ cleanup() { rm -rf "$TMP_DIR"; }
 trap cleanup EXIT
 
 SOURCE_APP=""
-if [ -d "${SCRIPT_DIR}/${APP_NAME}" ]; then
+if [ -n "$SCRIPT_DIR" ] && [ -d "${SCRIPT_DIR}/${APP_NAME}" ]; then
   SOURCE_APP="${SCRIPT_DIR}/${APP_NAME}"
-elif [ -f "${SCRIPT_DIR}/${ZIP_NAME}" ]; then
+elif [ -n "$SCRIPT_DIR" ] && [ -f "${SCRIPT_DIR}/${ZIP_NAME}" ]; then
   ditto -xk "${SCRIPT_DIR}/${ZIP_NAME}" "$TMP_DIR"
-  SOURCE_APP="${TMP_DIR}/${APP_NAME}"
-elif [ -f "$HOME/Downloads/${ZIP_NAME}" ]; then
-  ditto -xk "$HOME/Downloads/${ZIP_NAME}" "$TMP_DIR"
   SOURCE_APP="${TMP_DIR}/${APP_NAME}"
 else
   echo "Téléchargement de Kinetik pour macOS..."
@@ -44,5 +44,5 @@ rm -rf "$DEST_APP"
 ditto "$SOURCE_APP" "$DEST_APP"
 xattr -dr com.apple.quarantine "$DEST_APP" 2>/dev/null || true
 
-echo "Kinetik est installé. Ouverture en cours..."
+echo "Kinetik est installé dans ${DEST_APP}. Ouverture en cours..."
 open "$DEST_APP"

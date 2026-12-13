@@ -1,21 +1,20 @@
 import { useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { playKey, profiles, recordedProfile } from "../services/typing";
-import { preference, remember } from "../services/preferences";
+import {
+  DEFAULT_THEME,
+  LANGUAGES,
+  THEMES,
+  getLanguage,
+  preference,
+  remember,
+} from "../services/preferences";
 
-const themes = [
-  "Volt",
-  "Obsidian",
-  "Paper",
-  "Matcha",
-  "Lavender",
-  "Midnight",
-  "Sunset",
-  "Monochrome",
-];
+const themes = THEMES.map((t) => t.id);
 const root = document.documentElement;
 root.dataset.motion = preference("motion") ?? "Fluide";
-root.dataset.theme = preference("theme") ?? "Volt";
+root.dataset.theme = preference("theme") ?? DEFAULT_THEME;
+root.lang = getLanguage();
 
 export function Studio({
   sound,
@@ -31,13 +30,18 @@ export function Studio({
   );
   const [motion, setMotion] = useState(root.dataset.motion);
   const [theme, setTheme] = useState(root.dataset.theme);
+  const [lang, setLang] = useState(getLanguage);
   return (
     <>
       <button
         className="studio-toggle"
         aria-label="Kinetik Studio"
         title="Kinetik Studio"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setTheme(root.dataset.theme ?? DEFAULT_THEME);
+          setLang(getLanguage());
+          setOpen(true);
+        }}
       >
         <SlidersHorizontal size={17} />
       </button>
@@ -163,6 +167,22 @@ export function Studio({
                 }}
               >
                 {t}
+              </button>
+            ))}
+          </div>
+          <h3>Langue / Language / Sprache</h3>
+          <div className="tools">
+            {LANGUAGES.map((l) => (
+              <button
+                key={l.id}
+                aria-pressed={lang === l.id}
+                onClick={() => {
+                  remember("lang", l.id);
+                  root.lang = l.id;
+                  setLang(l.id);
+                }}
+              >
+                {l.label}
               </button>
             ))}
           </div>

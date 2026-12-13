@@ -5,6 +5,10 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST_DIR="$ROOT_DIR/apps/desktop/dist"
 URL="http://127.0.0.1:17420/"
 
+if [ "${1:-}" = "--reset" ]; then
+  URL="http://127.0.0.1:17420/?reset=1"
+fi
+
 if [ ! -f "$DIST_DIR/index.html" ]; then
   cd "$ROOT_DIR"
   npm run build

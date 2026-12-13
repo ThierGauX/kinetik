@@ -7,6 +7,20 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      if (new URLSearchParams(location.search).get("reset") === "1") {
+        try {
+          localStorage.clear();
+          sessionStorage.clear();
+          if (window.indexedDB && indexedDB.databases) {
+            indexedDB.databases().then((dbs) =>
+              dbs.forEach((db) => db.name && indexedDB.deleteDatabase(db.name))
+            );
+          }
+        } catch {}
+        history.replaceState(null, "", location.pathname + location.hash);
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

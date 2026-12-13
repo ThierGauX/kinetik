@@ -32,6 +32,9 @@ import { workspaceStorage as storage } from "./services/workspaceStorage";
 import { typingFeedback } from "./services/typing";
 import { preference, remember } from "./services/preferences";
 import { HiGauthierSplash } from "./components/HiGauthierSplash";
+import { DocumentationModal } from "./components/DocumentationModal";
+import { WhatsNewModal } from "./components/WhatsNewModal";
+import { PresentationSlidesModal } from "./components/PresentationSlidesModal";
 import {
   TopBar,
   type ExportFormat,
@@ -130,6 +133,9 @@ export function App() {
   const saveNumber = useRef(0);
   const [showGreetingSplash, setShowGreetingSplash] = useState(true);
   const [showDocumentHub, setShowDocumentHub] = useState(true);
+  const [showDocsModal, setShowDocsModal] = useState(false);
+  const [showNewsModal, setShowNewsModal] = useState(false);
+  const [showPresentModal, setShowPresentModal] = useState(false);
 
   const runViewTransition = useCallback(
     (kind: "intro-exit" | "to-sheet" | "to-hub", update: () => void) => {
@@ -1076,6 +1082,21 @@ export function App() {
               setTool(null);
               setFocus(true);
             },
+            "Mode Présentation": () => {
+              setTool(null);
+              setShowPresentModal(true);
+            },
+            "Saisie vocale": () => {
+              setTool("Dictée");
+            },
+            Documentation: () => {
+              setTool(null);
+              setShowDocsModal(true);
+            },
+            Nouveautés: () => {
+              setTool(null);
+              setShowNewsModal(true);
+            },
             "Exporter en PDF": () => {
               setTool(null);
               setPrintId(currentDoc.id);
@@ -1130,6 +1151,23 @@ export function App() {
       {focus && currentDoc && (
         <FocusSession doc={currentDoc} exit={() => setFocus(false)} />
       )}
+      {currentDoc && (
+        <PresentationSlidesModal
+          isOpen={showPresentModal}
+          onClose={() => setShowPresentModal(false)}
+          document={currentDoc}
+          variables={variables}
+        />
+      )}
+      <DocumentationModal
+        isOpen={showDocsModal}
+        onClose={() => setShowDocsModal(false)}
+      />
+      <WhatsNewModal
+        isOpen={showNewsModal}
+        onClose={() => setShowNewsModal(false)}
+        onOpenDocs={() => setShowDocsModal(true)}
+      />
       {showGreetingSplash && (
         <HiGauthierSplash
           last={
@@ -1204,6 +1242,10 @@ export function App() {
       )}
       <TopBar
         onCommands={() => setTool("Commandes")}
+        onPresent={() => setShowPresentModal(true)}
+        onVoice={() => setTool("Dictée")}
+        onOpenDocs={() => setShowDocsModal(true)}
+        onOpenNews={() => setShowNewsModal(true)}
         onFocusMode={() => {
           setReadMode(false);
           setFocus(true);

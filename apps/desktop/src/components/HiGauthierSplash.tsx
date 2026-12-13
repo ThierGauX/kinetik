@@ -6,10 +6,10 @@ import {
   DEFAULT_THEME,
   LANGUAGES,
   THEMES,
-  getLanguage,
   preference,
   remember,
 } from "../services/preferences";
+import { useLanguage } from "../services/i18n";
 
 type Phase = "name" | "theme" | "tour" | "hi" | "summary";
 
@@ -56,6 +56,7 @@ const COPY: Record<
     reviewTour: string;
     editName: string;
     storageWarn: string;
+    wordsLabel: (w: number, b: number) => string;
     slides: TourSlide[];
   }
 > = {
@@ -92,9 +93,11 @@ const COPY: Record<
     reviewTour: "Thème & visite guidée",
     editName: "Modifier mon prénom",
     storageWarn: "Prénom non enregistré · stockage indisponible",
+    wordsLabel: (w, b) =>
+      `${w} mot${w !== 1 ? "s" : ""} · ${b} bloc${b !== 1 ? "s" : ""}`,
     slides: [
       {
-        badge: "01 / 05 · Édition clavier",
+        badge: "01 / 06 · Édition clavier",
         title: "Écris vite avec / et Ctrl/Cmd + K",
         summary:
           "Tape / sur n’importe quelle ligne pour insérer un titre, une formule LaTeX, un schéma ou un bloc. Ouvre la palette Ctrl/Cmd + K pour tout piloter sans quitter le clavier.",
@@ -114,7 +117,7 @@ const COPY: Record<
         ),
       },
       {
-        badge: "02 / 05 · Python hors-ligne",
+        badge: "02 / 06 · Python hors-ligne",
         title: "Exécute du Python scientifique sans connexion",
         summary:
           "Insère une cellule Python (/python) avec NumPy, Matplotlib, Pandas ou Turtle. Tout s’exécute localement dans ton navigateur ou sur le moteur du PC.",
@@ -139,7 +142,7 @@ plt.plot(x, y)`}</pre>
         ),
       },
       {
-        badge: "03 / 05 · Tableur & données liées",
+        badge: "03 / 06 · Tableur & données liées",
         title: "Tableaux CSV, formules et texte dynamique",
         summary:
           "Importe un fichier CSV, calcule des totaux avec des formules (=SOMME), génère un graphique lié et insère la valeur d’une cellule dans un paragraphe.",
@@ -176,7 +179,7 @@ plt.plot(x, y)`}</pre>
         ),
       },
       {
-        badge: "04 / 05 · Organisation & révisions",
+        badge: "04 / 06 · Organisation & révisions",
         title: "Kanban, agenda et cartes de révision",
         summary:
           "Range tes feuilles par dossiers et étiquettes, relie tes pages avec [[Lien]], gère tes tâches en Kanban et transforme tes notes en cartes de révision espacées.",
@@ -207,24 +210,47 @@ plt.plot(x, y)`}</pre>
         ),
       },
       {
-        badge: "05 / 05 · Dictée, recherche & export",
-        title: "Dicte hors-ligne, retrouve et exporte partout",
+        badge: "05 / 06 · Mode Présentation",
+        title: "Transforme tes notes en diaporama plein écran",
         summary:
-          "Dicte tes idées au micro sans internet, pose une question à l’assistant local qui cite la source exacte, puis exporte en PDF, HTML autonome ou notebook .ipynb.",
-        tip: "Tu peux changer de thème ou rouvrir ce guide à tout moment depuis Studio.",
-        exampleTitle: "Exemple · Recherche sourcée & exports",
+          "Un clic sur « Présenter » découpe ton document par titres H1/H2 en diapositives fluides avec minuteur, barre de progression, plein écran (F) et vue plan (G).",
+        tip: "Tes équations LaTeX, courbes Python et tableaux s’affichent en grand format.",
+        exampleTitle: "Exemple · Diaporama instantané",
+        example: (
+          <div className="tour-demo tour-demo-split">
+            <div className="tour-flashcard">
+              <span className="tour-pill">Slide 02 / 05 · 01:24</span>
+              <strong>Théorème fondamental</strong>
+              <small>← → naviguer · F plein écran · G plan</small>
+            </div>
+            <div className="tour-exports">
+              <span>Plein écran</span>
+              <span>Chrono intégré</span>
+              <span>Vue grille</span>
+              <span>Transitions</span>
+            </div>
+          </div>
+        ),
+      },
+      {
+        badge: "06 / 06 · Voix, Documentation & Nouveautés",
+        title: "Dicte à la voix et retrouve toute la documentation",
+        summary:
+          "Dicte directement depuis le bouton « Voix » (Vosk hors-ligne ou reconnaissance navigateur FR/EN), explore le menu Documentation bien rangé et suis les Nouveautés.",
+        tip: "Tu peux aussi basculer toute l’interface en Français ou English à tout moment.",
+        exampleTitle: "Exemple · Saisie vocale & menus dédiés",
         example: (
           <div className="tour-demo">
             <div className="tour-demo-cmd">
-              <span className="tour-kbd">?</span>
-              <span>« Théorème fondamental » → </span>
-              <strong>Cours Intégrales · §2</strong>
+              <span className="tour-kbd">Voix</span>
+              <span>« L’intégrale mesure l’aire sous la courbe » →</span>
+              <strong>Inséré au curseur</strong>
             </div>
             <div className="tour-exports">
-              <span>PDF imprimable</span>
-              <span>Notebook .ipynb</span>
-              <span>HTML autonome</span>
-              <span>Dictée locale</span>
+              <span>Voix FR / EN</span>
+              <span>Documentation complète</span>
+              <span>Menu Nouveautés</span>
+              <span>PDF · .ipynb · HTML</span>
             </div>
           </div>
         ),
@@ -264,9 +290,11 @@ plt.plot(x, y)`}</pre>
     reviewTour: "Theme & guided tour",
     editName: "Change my name",
     storageWarn: "Name not saved · storage unavailable",
+    wordsLabel: (w, b) =>
+      `${w} word${w !== 1 ? "s" : ""} · ${b} block${b !== 1 ? "s" : ""}`,
     slides: [
       {
-        badge: "01 / 05 · Keyboard-first",
+        badge: "01 / 06 · Keyboard-first",
         title: "Write fast with / and Ctrl/Cmd + K",
         summary:
           "Type / on any line to insert headings, LaTeX math, diagrams, or blocks. Open the Ctrl/Cmd + K palette to control everything without leaving your keyboard.",
@@ -286,7 +314,7 @@ plt.plot(x, y)`}</pre>
         ),
       },
       {
-        badge: "02 / 05 · Offline Python",
+        badge: "02 / 06 · Offline Python",
         title: "Run scientific Python with zero internet",
         summary:
           "Insert a Python cell (/python) powered by NumPy, Matplotlib, Pandas, or Turtle. Everything executes locally in your browser or on the local engine.",
@@ -311,7 +339,7 @@ plt.plot(x, y)`}</pre>
         ),
       },
       {
-        badge: "03 / 05 · Spreadsheets & linked text",
+        badge: "03 / 06 · Spreadsheets & linked text",
         title: "CSV tables, formulas, and live cell references",
         summary:
           "Import a CSV file, compute totals with formulas (=SUM), build a linked chart, and embed any cell value directly inside a sentence.",
@@ -348,7 +376,7 @@ plt.plot(x, y)`}</pre>
         ),
       },
       {
-        badge: "04 / 05 · Study & planning",
+        badge: "04 / 06 · Study & planning",
         title: "Kanban, task agenda, and spaced flashcards",
         summary:
           "Organize sheets in folders and tags, link pages with [[Link]], track tasks on a Kanban board, and turn notes into spaced-repetition flashcards.",
@@ -379,196 +407,47 @@ plt.plot(x, y)`}</pre>
         ),
       },
       {
-        badge: "05 / 05 · Voice, search & export",
-        title: "Offline dictation, sourced Q&A, and exports",
+        badge: "05 / 06 · Presentation Mode",
+        title: "Turn any document into a fullscreen slide deck",
         summary:
-          "Dictate notes offline, ask the local assistant questions with exact source citations, and export to PDF, standalone HTML, or .ipynb notebooks.",
-        tip: "You can switch themes or replay this tour anytime from Studio.",
-        exampleTitle: "Example · Sourced search & exports",
-        example: (
-          <div className="tour-demo">
-            <div className="tour-demo-cmd">
-              <span className="tour-kbd">?</span>
-              <span>“Fundamental theorem” → </span>
-              <strong>Integrals Course · §2</strong>
-            </div>
-            <div className="tour-exports">
-              <span>Printable PDF</span>
-              <span>.ipynb Notebook</span>
-              <span>Standalone HTML</span>
-              <span>Offline voice</span>
-            </div>
-          </div>
-        ),
-      },
-    ],
-  },
-  de: {
-    skip: "Überspringen ↗",
-    askName: "Wie heißt du?",
-    namePlaceholder: "Dein Vorname",
-    nameHint: "Dein Name bleibt lokal auf diesem Gerät.",
-    continueBtn: "Weiter →",
-    hiWord: "Hallo",
-    helloStep: (n) => `Hallo ${n} · Schritt 2 von 3`,
-    chooseTheme: "Wähle dein Design",
-    themeHint:
-      "Obsidian ist standardmäßig aktiv. Klicke auf ein Design für die Live-Vorschau einer Seite.",
-    backName: "← Name",
-    discoverBtn: "Kinetik entdecken →",
-    prevBtn: "← Zurück",
-    nextBtn: "Weiter →",
-    startBtn: "Loslegen →",
-    previewBadge: "Live-Vorschau",
-    previewTitle: "Integrale & Python",
-    previewBodyA: "Die Fläche unter der Kurve auf [a, b] lautet",
-    previewBodyB: "und wird mit einem Klick geprüft.",
-    previewRun: "▶ Ausführen",
-    previewFooterA: "3 Blöcke · Gespeichert",
-    previewFooterB: "100% offline",
-    lastSession: "Letzte Sitzung · ",
-    welcome: (n) => `Willkommen bei Kinetik, ${n}`,
-    untitled: "Ohne Titel",
-    firstPage: "Deine erste Seite.",
-    resumeBtn: "Fortsetzen →",
-    emptyHint: "Wähle eine Vorlage oder starte mit einem leeren Blatt.",
-    myDocsBtn: "Meine Dokumente ↗",
-    reviewTour: "Design & Einführung",
-    editName: "Namen ändern",
-    storageWarn: "Name nicht gespeichert · Speicher nicht verfügbar",
-    slides: [
-      {
-        badge: "01 / 05 · Tastatur-Fokus",
-        title: "Schnell schreiben mit / und Strg/Cmd + K",
-        summary:
-          "Tippe / in beliebiger Zeile für Überschriften, LaTeX-Formeln oder Blöcke. Öffne mit Strg/Cmd + K die Befehlspalette ohne die Maus zu nutzen.",
-        tip: "Dein Cursor springt beim Öffnen exakt zum letzten Wort zurück.",
-        exampleTitle: "Beispiel · Befehl /maths",
-        example: (
-          <div className="tour-demo">
-            <div className="tour-demo-cmd">
-              <span className="tour-kbd">/maths</span>
-              <span>→</span>
-              <code>\int_a^b f(x)\,dx = F(b) - F(a)</code>
-            </div>
-            <div className="tour-demo-result">
-              ∫<sub>a</sub><sup>b</sup> f(x) dx = F(b) − F(a)
-            </div>
-          </div>
-        ),
-      },
-      {
-        badge: "02 / 05 · Offline-Python",
-        title: "Wissenschaftliches Python ganz ohne Internet",
-        summary:
-          "Füge Python-Zellen (/python) mit NumPy, Matplotlib, Pandas oder Turtle ein. Alles läuft lokal im Browser oder auf dem lokalen Motor.",
-        tip: "Ideal, um Berechnungen und Kurven direkt im Kurs zu testen.",
-        exampleTitle: "Beispiel · Sinuskurve",
-        example: (
-          <div className="tour-demo tour-demo-split">
-            <pre className="tour-code">{`import numpy as np
-x = np.linspace(0, 6.28, 80)
-y = np.sin(x)
-plt.plot(x, y)`}</pre>
-            <svg viewBox="0 0 160 64" className="tour-svg" aria-hidden="true">
-              <line x1="8" y1="32" x2="152" y2="32" stroke="currentColor" strokeOpacity="0.25" />
-              <path
-                d="M 10 32 Q 28 6, 46 32 T 82 32 T 118 32 T 150 32"
-                fill="none"
-                stroke="var(--accent)"
-                strokeWidth="2.5"
-              />
-            </svg>
-          </div>
-        ),
-      },
-      {
-        badge: "03 / 05 · Tabellen & verknüpfter Text",
-        title: "CSV-Tabellen, Formeln und dynamische Werte",
-        summary:
-          "Importiere CSV-Dateien, berechne Summen (=SUMME), erstelle verknüpfte Diagramme und füge Zellwerte direkt in deinen Text ein.",
-        tip: "Ändere eine Zelle: Diagramm und Text aktualisieren sich sofort.",
-        exampleTitle: "Beispiel · Verknüpftes Budget",
-        example: (
-          <div className="tour-demo">
-            <table className="tour-table">
-              <thead>
-                <tr>
-                  <th>Posten</th>
-                  <th>Betrag</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>Sensoren</td>
-                  <td>85 €</td>
-                </tr>
-                <tr>
-                  <td>Akku</td>
-                  <td>60 €</td>
-                </tr>
-                <tr className="tour-table-total">
-                  <td>Summe (=SUMME)</td>
-                  <td>145 €</td>
-                </tr>
-              </tbody>
-            </table>
-            <div className="tour-demo-note">
-              Im Text: „Geschätzte Gesamtkosten: <strong>145 €</strong>“
-            </div>
-          </div>
-        ),
-      },
-      {
-        badge: "04 / 05 · Organisation & Lernen",
-        title: "Kanban, Aufgabenplaner und Lernkarten",
-        summary:
-          "Ordne Blätter in Ordnern und Tags, verknüpfe Seiten mit [[Link]], plane Aufgaben im Kanban-Board und lerne mit Karteikarten.",
-        tip: "Vergessene Karten erscheinen beim nächsten Mal zuerst.",
-        exampleTitle: "Beispiel · Lernkarte & Kanban",
+          "Click “Present” to split your sheet by H1/H2 headings into smooth slides with a live timer, progress bar, fullscreen (F), and overview grid (G).",
+        tip: "LaTeX math, Python plots, and tables scale cleanly for presenting.",
+        exampleTitle: "Example · Instant slide deck",
         example: (
           <div className="tour-demo tour-demo-split">
             <div className="tour-flashcard">
-              <span className="tour-pill">Frage</span>
-              <strong>Stammfunktion von cos(x)?</strong>
-              <small>Antwort: sin(x) + C</small>
+              <span className="tour-pill">Slide 02 / 05 · 01:24</span>
+              <strong>Fundamental Theorem</strong>
+              <small>← → navigate · F fullscreen · G grid</small>
             </div>
-            <div className="tour-kanban">
-              <div>
-                <span>Offen</span>
-                <em>Kap. 3</em>
-              </div>
-              <div>
-                <span>Läuft</span>
-                <em>Python-Labor</em>
-              </div>
-              <div>
-                <span>Erledigt ✓</span>
-                <em>Integrale</em>
-              </div>
+            <div className="tour-exports">
+              <span>Fullscreen</span>
+              <span>Live timer</span>
+              <span>Grid view</span>
+              <span>Transitions</span>
             </div>
           </div>
         ),
       },
       {
-        badge: "05 / 05 · Diktat, Suche & Export",
-        title: "Offline-Diktat, Quellensuche und Export",
+        badge: "06 / 06 · Voice, Docs & What’s New",
+        title: "Dictate by voice and explore built-in docs",
         summary:
-          "Diktiere Notizen ohne Internet, stelle dem lokalen Assistenten Fragen mit Quellenangabe und exportiere als PDF, HTML oder .ipynb.",
-        tip: "Design und Einführung kannst du jederzeit in Studio erneut öffnen.",
-        exampleTitle: "Beispiel · Quellensuche & Exporte",
+          "Dictate straight from the “Voice” button (offline Vosk or browser speech in FR/EN), browse the structured Documentation menu, and check What’s New.",
+        tip: "Switch the entire interface between Français and English anytime.",
+        exampleTitle: "Example · Voice input & built-in menus",
         example: (
           <div className="tour-demo">
             <div className="tour-demo-cmd">
-              <span className="tour-kbd">?</span>
-              <span>„Hauptsatz“ → </span>
-              <strong>Kurs Integrale · §2</strong>
+              <span className="tour-kbd">Voice</span>
+              <span>“The integral measures the area under the curve” →</span>
+              <strong>Inserted at cursor</strong>
             </div>
             <div className="tour-exports">
-              <span>Druck-PDF</span>
-              <span>.ipynb Notebook</span>
-              <span>Eigenständiges HTML</span>
-              <span>Offline-Sprache</span>
+              <span>Voice FR / EN</span>
+              <span>Full Documentation</span>
+              <span>What’s New menu</span>
+              <span>PDF · .ipynb · HTML</span>
             </div>
           </div>
         ),
@@ -592,7 +471,7 @@ export function HiGauthierSplash({
   const nameInputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(() => preference("name") ?? "");
   const [draft, setDraft] = useState(name);
-  const [lang, setLang] = useState<AppLanguage>(getLanguage);
+  const [lang, setLang] = useLanguage();
   const [selectedTheme, setSelectedTheme] = useState(
     () => preference("theme") ?? DEFAULT_THEME,
   );
@@ -670,22 +549,14 @@ export function HiGauthierSplash({
     remember("theme", themeId);
   };
 
-  const applyLang = (nextLang: AppLanguage) => {
-    setLang(nextLang);
-    document.documentElement.lang = nextLang;
-    remember("lang", nextLang);
-  };
-
   const finishOnboarding = () => {
     remember("theme", selectedTheme);
-    remember("lang", lang);
     remember("onboarded", "1");
     setPhase("summary");
   };
 
   const skipAll = () => {
     remember("theme", selectedTheme);
-    remember("lang", lang);
     if (name) remember("onboarded", "1");
     onDismiss();
   };
@@ -723,7 +594,7 @@ export function HiGauthierSplash({
                 type="button"
                 aria-pressed={lang === l.id}
                 className={lang === l.id ? "is-active" : ""}
-                onClick={() => applyLang(l.id)}
+                onClick={() => setLang(l.id)}
               >
                 {l.short}
               </button>
@@ -795,7 +666,9 @@ export function HiGauthierSplash({
                       </span>
                       <span className="theme-meta">
                         <strong>{themeItem.label}</strong>
-                        <small>{themeItem.desc}</small>
+                        <small>
+                          {lang === "en" ? themeItem.descEn : themeItem.desc}
+                        </small>
                       </span>
                     </button>
                   );
@@ -917,7 +790,7 @@ export function HiGauthierSplash({
               {last
                 ? t.lastSession +
                   new Date(last.updatedAtIso).toLocaleString(
-                    lang === "en" ? "en-US" : lang === "de" ? "de-DE" : "fr-FR",
+                    lang === "en" ? "en-US" : "fr-FR",
                     {
                       dateStyle: "medium",
                       timeStyle: "short",
@@ -928,10 +801,7 @@ export function HiGauthierSplash({
             <h1>{last ? last.title || t.untitled : t.firstPage}</h1>
             {last ? (
               <>
-                <p>
-                  {words} mot{words !== 1 && "s"} · {last.blocks.length} bloc
-                  {last.blocks.length !== 1 && "s"}
-                </p>
+                <p>{t.wordsLabel(words, last.blocks.length)}</p>
                 <button
                   autoFocus
                   className="launch-action"

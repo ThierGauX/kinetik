@@ -6,6 +6,7 @@ import { library } from "../services/library";
 import { FileText, Lock, RefreshCw, Search, Star } from "lucide-react";
 import { gallery } from "../services/templates";
 import { preference, remember } from "../services/preferences";
+import { tr, useLanguage } from "../services/i18n";
 import { useEffect, useRef, useState } from "react";
 import {
   createEmptyDocument,
@@ -212,6 +213,7 @@ export function DocumentHub({
       return [];
     }
   });
+  const [lang] = useLanguage();
   const [onlyStars, setOnlyStars] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [personal, setPersonal] = useState(readTemplates);
@@ -306,14 +308,14 @@ export function DocumentHub({
       <section className="welcome">
         <div>
           <small>
-            {new Date().toLocaleDateString("fr-FR", {
+            {new Date().toLocaleDateString(lang === "en" ? "en-US" : "fr-FR", {
               weekday: "long",
               day: "numeric",
               month: "long",
             })}
           </small>
           <h1>
-            Bonjour <em>{preference("name")}</em>
+            {tr(lang, "Bonjour", "Hello")} <em>{preference("name")}</em>
             <b>.</b>
           </h1>
           <div className="tools">
@@ -321,17 +323,17 @@ export function DocumentHub({
               className="primary"
               onClick={() => onSelectTemplate(DOCUMENT_TEMPLATES[0]!.build())}
             >
-              + Nouveau document
+              {tr(lang, "+ Nouveau document", "+ New document")}
             </button>
             <button
               onClick={() =>
                 document.getElementById("gallery")?.scrollIntoView()
               }
             >
-              Explorer les modèles ↓
+              {tr(lang, "Explorer les modèles ↓", "Browse templates ↓")}
             </button>
             <button onClick={() => fileInputRef.current?.click()}>
-              Importer .ipynb
+              {tr(lang, "Importer .ipynb", "Import .ipynb")}
             </button>
             <input
               type="file"
@@ -365,28 +367,31 @@ export function DocumentHub({
           <input
             ref={search}
             type="search"
-            placeholder="Documents et modèles…"
-            aria-label="Rechercher"
+            placeholder={tr(lang, "Documents et modèles…", "Documents & templates…")}
+            aria-label={tr(lang, "Rechercher", "Search")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
           <kbd>Ctrl K</kbd>
         </label>
-        <button onClick={onClose}>Feuille active ↗</button>
-        <button aria-label="Actualiser" onClick={onRefreshDocs}>
+        <button onClick={onClose}>{tr(lang, "Feuille active ↗", "Active sheet ↗")}</button>
+        <button aria-label={tr(lang, "Actualiser", "Refresh")} onClick={onRefreshDocs}>
           <RefreshCw size={16} />
         </button>
       </div>
       <div className="tools">
-        <h2>Mes documents</h2>
+        <h2>{tr(lang, "Mes documents", "My documents")}</h2>
         <button
           aria-pressed={onlyStars}
           onClick={() => setOnlyStars(!onlyStars)}
         >
-          ★ Favoris
+          {tr(lang, "★ Favoris", "★ Favorites")}
         </button>
         <button onClick={() => setExpanded(!expanded)}>
-          {expanded ? "Réduire" : "Gérer tout"} ({filteredDocs.length})
+          {expanded
+            ? tr(lang, "Réduire", "Collapse")
+            : tr(lang, "Gérer tout", "Manage all")}{" "}
+          ({filteredDocs.length})
         </button>
       </div>
       <LibraryTools

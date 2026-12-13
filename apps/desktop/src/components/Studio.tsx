@@ -9,6 +9,7 @@ import {
   preference,
   remember,
 } from "../services/preferences";
+import { tr, useLanguage } from "../services/i18n";
 
 const themes = THEMES.map((t) => t.id);
 const root = document.documentElement;
@@ -30,7 +31,7 @@ export function Studio({
   );
   const [motion, setMotion] = useState(root.dataset.motion);
   const [theme, setTheme] = useState(root.dataset.theme);
-  const [lang, setLang] = useState(getLanguage);
+  const [lang, setLang] = useLanguage();
   return (
     <>
       <button
@@ -39,7 +40,6 @@ export function Studio({
         title="Kinetik Studio"
         onClick={() => {
           setTheme(root.dataset.theme ?? DEFAULT_THEME);
-          setLang(getLanguage());
           setOpen(true);
         }}
       >
@@ -170,17 +170,13 @@ export function Studio({
               </button>
             ))}
           </div>
-          <h3>Langue / Language / Sprache</h3>
+          <h3>{tr(lang, "Langue", "Language")}</h3>
           <div className="tools">
             {LANGUAGES.map((l) => (
               <button
                 key={l.id}
                 aria-pressed={lang === l.id}
-                onClick={() => {
-                  remember("lang", l.id);
-                  root.lang = l.id;
-                  setLang(l.id);
-                }}
+                onClick={() => setLang(l.id)}
               >
                 {l.label}
               </button>

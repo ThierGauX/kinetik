@@ -1,3 +1,5 @@
+import { Plus, Ellipsis } from "lucide-react";
+import { labels, type PickerTarget } from "./BlockPicker";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   parseRichInlineTokens,
@@ -12,6 +14,7 @@ import {
 import { LatexRenderer } from "./LatexRenderer";
 import { MermaidRenderer } from "./MermaidRenderer";
 import { PythonCellBlock } from "./PythonCellBlock";
+import { SpreadsheetBlock } from "./SpreadsheetBlock";
 import {
   getFilteredSlashItems,
   SlashMenuPopover,
@@ -30,26 +33,37 @@ interface DocumentSheetProps {
   readonly activeBlockId: string | null;
   readonly executingBlockId: string | null;
   readonly readMode: boolean;
+  readonly onStartWriting: (content: string) => void;
   readonly onFocusBlock: (blockId: string | null) => void;
   readonly onUpdateTitle: (title: string) => void;
   readonly onUpdateSubtitle: (subtitle: string) => void;
   readonly onChangeTextBlock: (
     blockId: string,
     nextContent: string,
-    convertTo?: BlockConversion
+    convertTo?: BlockConversion,
   ) => void;
+  readonly onUpdateBlock: (blockId: string, updated: KinetikBlock) => void;
   readonly onToggleTodo: (blockId: string) => void;
   readonly onSplitParagraphAtCursor: (
     blockId: string,
     beforeText: string,
-    afterText: string
+    afterText: string,
   ) => void;
   readonly onMergeWithPreviousBlock: (blockId: string) => void;
   readonly onFocusAdjacentBlock: (blockId: string, delta: -1 | 1) => void;
   readonly onInsertBlockAfter: (
     afterBlockId: string | null,
-    kind: "paragraph" | "python" | "heading" | "listitem" | "quote" | "divider"
+    kind:
+      | "paragraph"
+      | "python"
+      | "heading"
+      | "listitem"
+      | "quote"
+      | "divider"
+      | "table",
   ) => void;
+  readonly onMoveBlock: (id: string, targetId: string, before: boolean) => void;
+  readonly onOpenPicker: (target: PickerTarget) => void;
   readonly onDeleteBlock: (blockId: string) => void;
   readonly onRunPythonBlock: (blockId: string, code: string) => void;
   readonly onRetryEngine: () => void;
@@ -81,7 +95,7 @@ function getTypographyClass(block: ProseEditableBlock): string {
 
 function renderRichTokens(
   content: string,
-  variables: Record<string, VariableSummary>
+  variables: Record<string, VariableSummary>,
 ) {
   const tokens = parseRichInlineTokens(content, variables);
   return tokens.map((tok, idx) => {
@@ -185,7 +199,7 @@ function wrapSelectionWithSyntax(
   content: string,
   prefix: string,
   suffix: string,
-  onChange: (nextContent: string) => void
+  onChange: (nextContent: string) => void,
 ) {
   const start = el.selectionStart;
   const end = el.selectionEnd;
@@ -211,13 +225,11 @@ interface InlineProseBlockProps {
   readonly readMode: boolean;
   readonly variables: Record<string, VariableSummary>;
   readonly onFocus: () => void;
-  readonly onBlur: () => void;
   readonly onChange: (nextContent: string, convertTo?: BlockConversion) => void;
   readonly onToggleTodo?: () => void;
   readonly onSplitAtCursor: (before: string, after: string) => void;
   readonly onMergePrevious: () => void;
   readonly onMoveFocus: (delta: -1 | 1) => void;
-  readonly onInsertPythonBelow: () => void;
 }
 
 function InlineProseBlock({
@@ -227,13 +239,11 @@ function InlineProseBlock({
   readMode,
   variables,
   onFocus,
-  onBlur,
   onChange,
   onToggleTodo,
   onSplitAtCursor,
   onMergePrevious,
   onMoveFocus,
-  onInsertPythonBelow,
 }: InlineProseBlockProps) {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const [slashIndex, setSlashIndex] = useState(0);
@@ -249,7 +259,7 @@ function InlineProseBlock({
 
   const filteredSlashItems = useMemo(
     () => (showSlashMenu ? getFilteredSlashItems(block.content) : []),
-    [showSlashMenu, block.content]
+    [showSlashMenu, block.content],
   );
 
   useEffect(() => {
@@ -267,7 +277,7 @@ function InlineProseBlock({
   }, [block.content, isFocused, block.type]);
 
   useEffect(() => {
-    if (isFocused && textareaRef.current) {
+    if (!readMode && isFocused && textareaRef.current) {
       const el = textareaRef.current;
       if (document.activeElement !== el) {
         el.focus();
@@ -275,7 +285,7 @@ function InlineProseBlock({
         el.setSelectionRange(len, len);
       }
     }
-  }, [isFocused]);
+  }, [isFocused, readMode]);
 
   const typographyClass = getTypographyClass(block);
 
@@ -389,21 +399,7 @@ function InlineProseBlock({
       );
 
     return (
-      <div className="group relative">
-        {!readMode && (
-          <div className="kinetik-no-print absolute top-1 -left-14 hidden w-12 items-center justify-end gap-1 pr-2 font-mono text-[10px] text-ink-muted opacity-0 transition group-hover:opacity-100 sm:flex">
-            <button
-              type="button"
-              onClick={onInsertPythonBelow}
-              title="Insérer une cellule Python juste en dessous"
-              className="border border-rule bg-subtle px-1 py-0.5 hover:border-rule-strong hover:bg-volt hover:text-ink"
-            >
-              +PY
-            </button>
-          </div>
-        )}
-        {wrapBlockContainer(renderedText)}
-      </div>
+      <div className="group relative">{wrapBlockContainer(renderedText)}</div>
     );
   }
 
@@ -424,7 +420,7 @@ function InlineProseBlock({
     const el = textareaRef.current;
     if (!el) return;
     wrapSelectionWithSyntax(el, block.content, prefix, suffix, (next) =>
-      onChange(next)
+      onChange(next),
     );
   };
 
@@ -649,20 +645,6 @@ function InlineProseBlock({
           ❝
         </button>
       </div>
-      <div className="kinetik-no-print absolute top-1.5 -left-14 hidden w-12 items-center justify-end pr-2 font-mono text-[10px] text-ink-muted sm:flex">
-        <button
-          type="button"
-          onMouseDown={(e) => {
-            e.preventDefault();
-            onInsertPythonBelow();
-          }}
-          title="Insérer une cellule Python en dessous"
-          className="border border-rule bg-subtle px-1 py-0.5 hover:border-rule-strong hover:bg-volt hover:text-ink"
-        >
-          +PY
-        </button>
-      </div>
-
       {wrapBlockContainer(
         <>
           <label htmlFor={`prose-${block.id}`} className="sr-only">
@@ -680,7 +662,6 @@ function InlineProseBlock({
             rows={1}
             value={block.content}
             onFocus={onFocus}
-            onBlur={onBlur}
             placeholder={placeholderText}
             onChange={(e) => {
               const val = e.target.value;
@@ -744,6 +725,7 @@ function InlineProseBlock({
             onKeyDown={(e) => {
               const el = e.currentTarget;
 
+              if (e.nativeEvent.isComposing) return;
               if (showSlashMenu) {
                 if (e.key === "Escape") {
                   e.preventDefault();
@@ -760,7 +742,7 @@ function InlineProseBlock({
                   setSlashIndex(
                     (i) =>
                       (i - 1 + filteredSlashItems.length) %
-                      filteredSlashItems.length
+                      filteredSlashItems.length,
                   );
                   return;
                 }
@@ -784,29 +766,37 @@ function InlineProseBlock({
                 const lower = e.key.toLowerCase();
                 if (lower === "b") {
                   e.preventDefault();
-                  wrapSelectionWithSyntax(el, block.content, "**", "**", (next) =>
-                    onChange(next)
+                  wrapSelectionWithSyntax(
+                    el,
+                    block.content,
+                    "**",
+                    "**",
+                    (next) => onChange(next),
                   );
                   return;
                 }
                 if (lower === "i") {
                   e.preventDefault();
                   wrapSelectionWithSyntax(el, block.content, "*", "*", (next) =>
-                    onChange(next)
+                    onChange(next),
                   );
                   return;
                 }
                 if (lower === "u") {
                   e.preventDefault();
-                  wrapSelectionWithSyntax(el, block.content, "__", "__", (next) =>
-                    onChange(next)
+                  wrapSelectionWithSyntax(
+                    el,
+                    block.content,
+                    "__",
+                    "__",
+                    (next) => onChange(next),
                   );
                   return;
                 }
                 if (lower === "e") {
                   e.preventDefault();
                   wrapSelectionWithSyntax(el, block.content, "`", "`", (next) =>
-                    onChange(next)
+                    onChange(next),
                   );
                   return;
                 }
@@ -817,28 +807,36 @@ function InlineProseBlock({
                     block.content,
                     "[",
                     "](https://)",
-                    (next) => onChange(next)
+                    (next) => onChange(next),
                   );
                   return;
                 }
                 if (lower === "m") {
                   e.preventDefault();
                   wrapSelectionWithSyntax(el, block.content, "$", "$", (next) =>
-                    onChange(next)
+                    onChange(next),
                   );
                   return;
                 }
                 if (e.shiftKey && lower === "x") {
                   e.preventDefault();
-                  wrapSelectionWithSyntax(el, block.content, "~~", "~~", (next) =>
-                    onChange(next)
+                  wrapSelectionWithSyntax(
+                    el,
+                    block.content,
+                    "~~",
+                    "~~",
+                    (next) => onChange(next),
                   );
                   return;
                 }
                 if (e.shiftKey && lower === "h") {
                   e.preventDefault();
-                  wrapSelectionWithSyntax(el, block.content, "==", "==", (next) =>
-                    onChange(next)
+                  wrapSelectionWithSyntax(
+                    el,
+                    block.content,
+                    "==",
+                    "==",
+                    (next) => onChange(next),
                   );
                   return;
                 }
@@ -885,7 +883,7 @@ function InlineProseBlock({
               onSelect={applySlashItem}
             />
           )}
-        </>
+        </>,
       )}
     </div>
   );
@@ -899,19 +897,27 @@ export function DocumentSheet({
   executingBlockId,
   readMode,
   onFocusBlock,
+  onStartWriting,
   onUpdateTitle,
   onUpdateSubtitle,
   onChangeTextBlock,
+  onUpdateBlock,
   onToggleTodo,
   onSplitParagraphAtCursor,
   onMergeWithPreviousBlock,
   onFocusAdjacentBlock,
   onInsertBlockAfter,
+  onMoveBlock,
+  onOpenPicker,
   onDeleteBlock,
   onRunPythonBlock,
   onRetryEngine,
   onLoadStarterDocument,
 }: DocumentSheetProps) {
+  const dragSource = useRef<string | null>(null);
+  const [drop, setDrop] = useState<{ id: string; before: boolean } | null>(
+    null,
+  );
   const titleRef = useRef<HTMLTextAreaElement | null>(null);
 
   const doc =
@@ -943,7 +949,7 @@ export function DocumentSheet({
     if (!doc) return [];
     return doc.blocks.filter(
       (b): b is Extract<KinetikBlock, { type: "heading" }> =>
-        b.type === "heading" && b.content.trim().length > 0
+        b.type === "heading" && b.content.trim().length > 0,
     );
   }, [doc]);
 
@@ -993,9 +999,269 @@ export function DocumentSheet({
   let numberListCounter = 0;
   const lastBlockId = doc.blocks[doc.blocks.length - 1]?.id ?? null;
 
+  const renderBlock = (block: KinetikBlock) => {
+    if (block.type === "python") {
+      pythonCounter += 1;
+      return (
+        <PythonCellBlock
+          key={block.id}
+          blockId={block.id}
+          cellNumber={pythonCounter}
+          code={block.code}
+          executionCount={block.executionCount}
+          stdout={block.lastStdout}
+          result={block.lastResult}
+          error={block.lastError}
+          figures={block.lastFigures}
+          table={block.lastTable}
+          durationMs={block.lastDurationMs}
+          isRunning={executingBlockId === block.id}
+          readOnlyMode={readMode}
+          autoFocus={activeBlockId === block.id}
+          onChangeCode={(nextCode) => onChangeTextBlock(block.id, nextCode)}
+          onRun={() => onRunPythonBlock(block.id, block.code)}
+          onDelete={() => onDeleteBlock(block.id)}
+          onInsertParagraphBelow={() =>
+            onInsertBlockAfter(block.id, "paragraph")
+          }
+        />
+      );
+    }
+
+    if (block.type === "divider") {
+      return (
+        <div key={block.id} className="group relative my-7 flex items-center">
+          <hr className="w-full border-0 border-t border-rule" />
+          {!readMode && (
+            <button
+              type="button"
+              onClick={() => onDeleteBlock(block.id)}
+              title="Supprimer le séparateur"
+              className="kinetik-no-print absolute right-0 border border-rule bg-paper px-1.5 py-0.5 font-mono text-[10px] text-ink-muted opacity-0 transition group-hover:opacity-100 hover:border-rule-strong hover:text-danger"
+            >
+              ×
+            </button>
+          )}
+        </div>
+      );
+    }
+
+    if (
+      block.type === "paragraph" ||
+      block.type === "heading" ||
+      block.type === "listitem" ||
+      block.type === "quote"
+    ) {
+      return (
+        <div key={block.id} id={`block-${block.id}`}>
+          <InlineProseBlock
+            block={block}
+            listIndex={
+              block.type === "listitem" && block.listKind === "number"
+                ? numberListCounter
+                : undefined
+            }
+            isFocused={activeBlockId === block.id}
+            readMode={readMode}
+            variables={variables}
+            onFocus={() => onFocusBlock(block.id)}
+            onChange={(next, convertTo) =>
+              onChangeTextBlock(block.id, next, convertTo)
+            }
+            onToggleTodo={() => onToggleTodo(block.id)}
+            onSplitAtCursor={(before, after) =>
+              onSplitParagraphAtCursor(block.id, before, after)
+            }
+            onMergePrevious={() => onMergeWithPreviousBlock(block.id)}
+            onMoveFocus={(delta) => onFocusAdjacentBlock(block.id, delta)}
+          />
+        </div>
+      );
+    }
+
+    if (block.type === "callout") {
+      return (
+        <aside
+          key={block.id}
+          className="my-5 border border-rule-strong bg-subtle p-5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            {readMode ? (
+              <p className="font-mono text-[11px] font-semibold tracking-[0.08em] text-ink uppercase">
+                {block.title}
+              </p>
+            ) : (
+              <input
+                type="text"
+                value={block.title}
+                onChange={(e) =>
+                  onUpdateBlock(block.id, {
+                    ...block,
+                    title: e.target.value,
+                  })
+                }
+                className="w-full border-0 bg-transparent p-0 font-mono text-[11px] font-semibold tracking-[0.08em] text-ink uppercase focus:outline-none"
+              />
+            )}
+            {!readMode && (
+              <button
+                type="button"
+                onClick={() => onDeleteBlock(block.id)}
+                className="kinetik-no-print font-mono text-[10px] text-ink-muted hover:text-danger"
+              >
+                SUPPRIMER
+              </button>
+            )}
+          </div>
+          {readMode ? (
+            <p className="mt-1.5 text-[15.5px] leading-[1.68] text-ink-secondary">
+              {renderRichTokens(block.content, variables)}
+            </p>
+          ) : (
+            <textarea
+              rows={2}
+              value={block.content}
+              onChange={(e) =>
+                onUpdateBlock(block.id, {
+                  ...block,
+                  content: e.target.value,
+                })
+              }
+              placeholder="Contenu de l'encadré…"
+              className="mt-2 w-full resize-none border-0 bg-transparent p-0 text-[15.5px] leading-[1.68] text-ink-secondary focus:outline-none"
+            />
+          )}
+        </aside>
+      );
+    }
+
+    if (block.type === "latex") {
+      return (
+        <figure key={block.id} className="my-5 border border-rule bg-paper p-4">
+          {!readMode && (
+            <div className="kinetik-no-print mb-3 flex items-center justify-between gap-2 border-b border-rule pb-2">
+              <input
+                type="text"
+                value={block.expression}
+                onChange={(e) =>
+                  onUpdateBlock(block.id, {
+                    ...block,
+                    expression: e.target.value,
+                  })
+                }
+                placeholder="Expression LaTeX (ex: \int_0^1 x^2 dx)"
+                className="w-full border-0 bg-transparent p-0 font-mono text-xs text-ink focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => onDeleteBlock(block.id)}
+                className="font-mono text-[10px] text-ink-muted hover:text-danger"
+              >
+                SUPPRIMER
+              </button>
+            </div>
+          )}
+          <LatexRenderer expression={block.expression} displayMode />
+          {block.caption && (
+            <figcaption className="mt-1.5 font-mono text-[11px] text-ink-muted">
+              {block.caption}
+            </figcaption>
+          )}
+        </figure>
+      );
+    }
+
+    if (block.type === "mermaid") {
+      return (
+        <figure key={block.id} className="my-5 border border-rule bg-paper p-4">
+          {!readMode && (
+            <div className="kinetik-no-print mb-3 border-b border-rule pb-2">
+              <div className="mb-1 flex items-center justify-between font-mono text-[10px] text-ink-muted uppercase">
+                <span>DIAGRAMME MERMAID</span>
+                <button
+                  type="button"
+                  onClick={() => onDeleteBlock(block.id)}
+                  className="hover:text-danger"
+                >
+                  SUPPRIMER
+                </button>
+              </div>
+              <textarea
+                rows={3}
+                value={block.diagram}
+                onChange={(e) =>
+                  onUpdateBlock(block.id, {
+                    ...block,
+                    diagram: e.target.value,
+                  })
+                }
+                className="w-full resize-y border-0 bg-subtle p-2 font-mono text-xs text-ink focus:outline-none"
+              />
+            </div>
+          )}
+          <MermaidRenderer diagram={block.diagram} />
+          {block.caption && (
+            <figcaption className="mt-1.5 font-mono text-[11px] text-ink-muted">
+              {block.caption}
+            </figcaption>
+          )}
+        </figure>
+      );
+    }
+
+    if (block.type === "table") {
+      return (
+        <SpreadsheetBlock
+          key={block.id}
+          headers={block.headers}
+          rows={block.rows}
+          readMode={readMode}
+          onChange={(nextHeaders, nextRows) =>
+            onUpdateBlock(block.id, {
+              ...block,
+              headers: nextHeaders,
+              rows: nextRows,
+            })
+          }
+          onDelete={() => onDeleteBlock(block.id)}
+        />
+      );
+    }
+
+    if (block.type === "checklist") {
+      return (
+        <ul key={block.id} className="my-4 space-y-1.5">
+          {block.items.map((item) => (
+            <li key={item.id} className="flex items-start gap-2.5 text-[16px]">
+              <span
+                aria-hidden="true"
+                className={`mt-1 flex h-4 w-4 shrink-0 items-center justify-center border border-rule-strong font-mono text-[10px] font-bold ${
+                  item.checked
+                    ? "bg-volt text-volt-ink"
+                    : "bg-paper text-transparent"
+                }`}
+              >
+                ✓
+              </span>
+              <span
+                className={
+                  item.checked ? "text-ink-muted line-through" : "text-ink"
+                }
+              >
+                {renderRichTokens(item.text, variables)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      );
+    }
+
+    return null;
+  };
   return (
     <main className="mx-auto w-full max-w-[900px] px-3 pb-20 sm:px-6 print:max-w-none print:p-0">
       <article
+        data-collection={doc.collection}
         aria-label={doc.title || "Document Kinetik"}
         className="min-h-[calc(100vh-7.5rem)] border border-rule-strong bg-paper px-7 py-10 sm:px-20 sm:py-16 print:min-h-0 print:border-0 print:p-0"
       >
@@ -1011,27 +1277,28 @@ export function DocumentSheet({
           <div className="h-px w-full bg-rule-strong" />
 
           {/* Bandeau discret si le kernel Python n'est pas lancé */}
-          {engineState.status === "error" && (
-            <div
-              role="alert"
-              className="kinetik-no-print mt-4 flex flex-wrap items-center justify-between gap-2 border border-rule-strong bg-subtle px-4 py-2.5 font-mono text-xs"
-            >
-              <span className="text-ink">
-                KERNEL PYTHON HORS-LIGNE — lancez{" "}
-                <code className="bg-paper px-1.5 py-0.5 font-semibold">
-                  npm run dev:engine
-                </code>{" "}
-                pour exécuter les cellules.
-              </span>
-              <button
-                type="button"
-                onClick={onRetryEngine}
-                className="border border-rule-strong bg-volt px-2.5 py-1 text-[11px] font-semibold text-volt-ink uppercase"
+          {engineState.status === "error" &&
+            doc.blocks.some((block) => block.type === "python") && (
+              <div
+                role="alert"
+                className="kinetik-no-print mt-4 flex flex-wrap items-center justify-between gap-2 border border-rule-strong bg-subtle px-4 py-2.5 font-mono text-xs"
               >
-                RÉESSAYER →
-              </button>
-            </div>
-          )}
+                <span className="text-ink">
+                  KERNEL PYTHON HORS-LIGNE — lancez{" "}
+                  <code className="bg-paper px-1.5 py-0.5 font-semibold">
+                    npm run dev:engine
+                  </code>{" "}
+                  pour exécuter les cellules.
+                </span>
+                <button
+                  type="button"
+                  onClick={onRetryEngine}
+                  className="border border-rule-strong bg-volt px-2.5 py-1 text-[11px] font-semibold text-volt-ink uppercase"
+                >
+                  RÉESSAYER →
+                </button>
+              </div>
+            )}
 
           {/* Grand Titre Éditorial directement sur la feuille */}
           <div className="mt-9">
@@ -1133,9 +1400,21 @@ export function DocumentSheet({
             <p className="font-mono text-[11px] tracking-[0.1em] text-ink-muted uppercase">
               FEUILLE VIERGE
             </p>
+            {!readMode && (
+              <textarea
+                data-empty-sheet
+                aria-label="Commencer à écrire"
+                className="kinetik-prose-input w-full resize-none mt-4"
+                rows={1}
+                placeholder="Écrivez ici…"
+                onChange={(event) => {
+                  if (event.target.value) onStartWriting(event.target.value);
+                }}
+              />
+            )}
             <p className="mt-2 text-base text-ink-secondary">
-              Commencez à rédiger votre document ou insérez directement une
-              cellule Python exécutable.
+              Commencez par du texte, un tableau, un schéma ou une cellule
+              Python.
             </p>
             <div className="mt-6 flex flex-wrap gap-3 font-mono text-xs">
               <button
@@ -1147,10 +1426,10 @@ export function DocumentSheet({
               </button>
               <button
                 type="button"
-                onClick={() => onInsertBlockAfter(null, "python")}
+                onClick={() => onOpenPicker({ id: null, manage: false })}
                 className="border border-rule-strong bg-paper px-4 py-2.5 font-semibold text-ink uppercase transition hover:bg-subtle"
               >
-                + CELLULE PYTHON
+                + INSÉRER UN ÉLÉMENT
               </button>
               <button
                 type="button"
@@ -1164,208 +1443,121 @@ export function DocumentSheet({
         ) : (
           /* 4. Corps continu du Document : Texte fluide + Cellules Python */
           <div>
-            {doc.blocks.map((block) => {
+            {doc.blocks.map((block, blockIndex) => {
               if (block.type === "listitem" && block.listKind === "number") {
                 numberListCounter += 1;
               } else {
                 numberListCounter = 0;
               }
 
-              if (block.type === "python") {
-                pythonCounter += 1;
-                return (
-                  <PythonCellBlock
-                    key={block.id}
-                    blockId={block.id}
-                    cellNumber={pythonCounter}
-                    code={block.code}
-                    executionCount={block.executionCount}
-                    stdout={block.lastStdout}
-                    result={block.lastResult}
-                    error={block.lastError}
-                    figures={block.lastFigures}
-                    table={block.lastTable}
-                    durationMs={block.lastDurationMs}
-                    isRunning={executingBlockId === block.id}
-                    readOnlyMode={readMode}
-                    autoFocus={activeBlockId === block.id}
-                    onChangeCode={(nextCode) =>
-                      onChangeTextBlock(block.id, nextCode)
-                    }
-                    onRun={() => onRunPythonBlock(block.id, block.code)}
-                    onDelete={() => onDeleteBlock(block.id)}
-                    onInsertParagraphBelow={() =>
-                      onInsertBlockAfter(block.id, "paragraph")
-                    }
-                  />
-                );
-              }
+              const content = renderBlock(block);
 
-              if (block.type === "divider") {
-                return (
-                  <div
-                    key={block.id}
-                    className="group relative my-7 flex items-center"
-                  >
-                    <hr className="w-full border-0 border-t border-rule" />
-                    {!readMode && (
+              return (
+                <div
+                  key={block.id}
+                  className="element-row"
+                  data-element={block.id}
+                  data-drop={
+                    drop?.id === block.id
+                      ? drop.before
+                        ? "before"
+                        : "after"
+                      : undefined
+                  }
+                  onDragOver={(e) => {
+                    if (!dragSource.current || readMode) return;
+                    e.preventDefault();
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const before = e.clientY < rect.top + rect.height / 2;
+                    if (dragSource.current === block.id) setDrop(null);
+                    else if (drop?.id !== block.id || drop.before !== before)
+                      setDrop({ id: block.id, before });
+                  }}
+                  onDrop={(e) => {
+                    const source = dragSource.current;
+                    if (!source || readMode) return;
+                    e.preventDefault();
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    onMoveBlock(
+                      source,
+                      block.id,
+                      e.clientY < rect.top + rect.height / 2,
+                    );
+                    dragSource.current = null;
+                    setDrop(null);
+                  }}
+                  onKeyDownCapture={(e) => {
+                    if (
+                      !readMode &&
+                      !e.nativeEvent.isComposing &&
+                      (e.ctrlKey || e.metaKey) &&
+                      !e.shiftKey &&
+                      ["ArrowUp", "ArrowDown"].includes(e.key)
+                    ) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onFocusAdjacentBlock(
+                        block.id,
+                        e.key === "ArrowUp" ? -1 : 1,
+                      );
+                      return;
+                    }
+                    if (
+                      readMode ||
+                      !e.altKey ||
+                      !["ArrowUp", "ArrowDown"].includes(e.key)
+                    )
+                      return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const up = e.key === "ArrowUp";
+                    const next = doc.blocks[blockIndex + (up ? -1 : 1)];
+                    if (next) onMoveBlock(block.id, next.id, up);
+                  }}
+                >
+                  {!readMode && (
+                    <div className="element-controls kinetik-no-print">
                       <button
                         type="button"
-                        onClick={() => onDeleteBlock(block.id)}
-                        title="Supprimer le séparateur"
-                        className="kinetik-no-print absolute right-0 border border-rule bg-paper px-1.5 py-0.5 font-mono text-[10px] text-ink-muted opacity-0 transition group-hover:opacity-100 hover:border-rule-strong hover:text-danger"
-                      >
-                        ×
-                      </button>
-                    )}
-                  </div>
-                );
-              }
-
-              if (
-                block.type === "paragraph" ||
-                block.type === "heading" ||
-                block.type === "listitem" ||
-                block.type === "quote"
-              ) {
-                return (
-                  <div key={block.id} id={`block-${block.id}`}>
-                    <InlineProseBlock
-                      block={block}
-                      listIndex={
-                        block.type === "listitem" && block.listKind === "number"
-                          ? numberListCounter
-                          : undefined
-                      }
-                      isFocused={activeBlockId === block.id}
-                      readMode={readMode}
-                      variables={variables}
-                      onFocus={() => onFocusBlock(block.id)}
-                      onBlur={() => {
-                        if (activeBlockId === block.id) {
-                          onFocusBlock(null);
+                        onMouseDown={(e) => e.preventDefault()}
+                        tabIndex={-1}
+                        aria-label={"Ajouter après · " + labels[block.type]}
+                        title="Ajouter un élément ici"
+                        onClick={() =>
+                          onOpenPicker({ id: block.id, manage: false })
                         }
-                      }}
-                      onChange={(next, convertTo) =>
-                        onChangeTextBlock(block.id, next, convertTo)
-                      }
-                      onToggleTodo={() => onToggleTodo(block.id)}
-                      onSplitAtCursor={(before, after) =>
-                        onSplitParagraphAtCursor(block.id, before, after)
-                      }
-                      onMergePrevious={() => onMergeWithPreviousBlock(block.id)}
-                      onMoveFocus={(delta) =>
-                        onFocusAdjacentBlock(block.id, delta)
-                      }
-                      onInsertPythonBelow={() =>
-                        onInsertBlockAfter(block.id, "python")
-                      }
-                    />
-                  </div>
-                );
-              }
-
-              if (block.type === "callout") {
-                return (
-                  <aside
-                    key={block.id}
-                    className="my-5 border border-rule-strong bg-subtle p-5"
-                  >
-                    <p className="font-mono text-[11px] font-semibold tracking-[0.08em] text-ink uppercase">
-                      {block.title}
-                    </p>
-                    <p className="mt-1.5 text-[15.5px] leading-[1.68] text-ink-secondary">
-                      {renderRichTokens(block.content, variables)}
-                    </p>
-                  </aside>
-                );
-              }
-
-              if (block.type === "latex") {
-                return (
-                  <figure key={block.id} className="my-5">
-                    <LatexRenderer expression={block.expression} displayMode />
-                    {block.caption && (
-                      <figcaption className="mt-1.5 font-mono text-[11px] text-ink-muted">
-                        {block.caption}
-                      </figcaption>
-                    )}
-                  </figure>
-                );
-              }
-
-              if (block.type === "mermaid") {
-                return (
-                  <figure key={block.id} className="my-5">
-                    <MermaidRenderer diagram={block.diagram} />
-                    {block.caption && (
-                      <figcaption className="mt-1.5 font-mono text-[11px] text-ink-muted">
-                        {block.caption}
-                      </figcaption>
-                    )}
-                  </figure>
-                );
-              }
-
-              if (block.type === "table") {
-                return (
-                  <div
-                    key={block.id}
-                    className="my-5 overflow-x-auto border border-rule-strong"
-                  >
-                    <table className="w-full border-collapse text-left text-sm">
-                      <thead className="border-b border-rule-strong bg-subtle font-mono text-[11px] uppercase">
-                        <tr>
-                          {block.headers.map((h, i) => (
-                            <th key={i} className="px-3.5 py-2 font-semibold text-ink">
-                              {h}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {block.rows.map((row, rIdx) => (
-                          <tr key={rIdx} className="border-b border-rule last:border-b-0">
-                            {row.map((cell, cIdx) => (
-                              <td key={cIdx} className="px-3.5 py-2 text-ink-secondary">
-                                {cell}
-                              </td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                );
-              }
-
-              if (block.type === "checklist") {
-                return (
-                  <ul key={block.id} className="my-4 space-y-1.5">
-                    {block.items.map((item) => (
-                      <li key={item.id} className="flex items-start gap-2.5 text-[16px]">
-                        <span
-                          aria-hidden="true"
-                          className={`mt-1 flex h-4 w-4 shrink-0 items-center justify-center border border-rule-strong font-mono text-[10px] font-bold ${
-                            item.checked ? "bg-volt text-volt-ink" : "bg-paper text-transparent"
-                          }`}
-                        >
-                          ✓
-                        </span>
-                        <span
-                          className={
-                            item.checked ? "text-ink-muted line-through" : "text-ink"
-                          }
-                        >
-                          {renderRichTokens(item.text, variables)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                );
-              }
-
-              return null;
+                      >
+                        <Plus size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        draggable
+                        onDragStart={(e) => {
+                          dragSource.current = block.id;
+                          e.dataTransfer.effectAllowed = "move";
+                          e.dataTransfer.setData(
+                            "application/x-kinetik-block",
+                            block.id,
+                          );
+                        }}
+                        onDragEnd={() => {
+                          dragSource.current = null;
+                          setDrop(null);
+                        }}
+                        tabIndex={-1}
+                        aria-label={"Options · " + labels[block.type]}
+                        title="Glisser pour déplacer · Cliquer pour gérer"
+                        onClick={() =>
+                          onOpenPicker({ id: block.id, manage: true })
+                        }
+                      >
+                        <Ellipsis size={17} />
+                      </button>
+                    </div>
+                  )}
+                  {content}
+                </div>
+              );
             })}
 
             {/* Zone blanche bas de feuille : cliquer ajoute/focalise naturellement la suite */}
@@ -1373,7 +1565,11 @@ export function DocumentSheet({
               <div
                 onClick={() => {
                   const last = doc.blocks[doc.blocks.length - 1];
-                  if (last && last.type === "paragraph" && last.content === "") {
+                  if (
+                    last &&
+                    last.type === "paragraph" &&
+                    last.content === ""
+                  ) {
                     onFocusBlock(last.id);
                   } else {
                     onInsertBlockAfter(lastBlockId, "paragraph");
@@ -1391,34 +1587,12 @@ export function DocumentSheet({
           <footer className="kinetik-no-print mt-8 border-t border-rule pt-4">
             <div className="flex flex-wrap items-center justify-between gap-3 font-mono text-[11px] tracking-[0.08em] uppercase">
               <span className="text-ink-muted">// KINETIK DOCUMENT</span>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="tools">
                 <button
-                  type="button"
-                  onClick={() => onInsertBlockAfter(lastBlockId, "paragraph")}
-                  className="border border-rule-strong bg-paper px-3 py-1 font-medium text-ink transition hover:bg-subtle"
+                  className="primary"
+                  onClick={() => onOpenPicker({ id: null, manage: false })}
                 >
-                  + TEXTE
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onInsertBlockAfter(lastBlockId, "heading")}
-                  className="border border-rule-strong bg-paper px-3 py-1 font-medium text-ink transition hover:bg-subtle"
-                >
-                  + TITRE
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onInsertBlockAfter(lastBlockId, "listitem")}
-                  className="border border-rule-strong bg-paper px-3 py-1 font-medium text-ink transition hover:bg-subtle"
-                >
-                  + LISTE
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onInsertBlockAfter(lastBlockId, "python")}
-                  className="border border-rule-strong bg-paper px-3 py-1 font-semibold text-ink transition hover:bg-volt"
-                >
-                  + CELLULE PYTHON
+                  + Ajouter un élément
                 </button>
               </div>
             </div>

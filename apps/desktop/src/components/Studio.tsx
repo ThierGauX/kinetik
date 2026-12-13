@@ -1,0 +1,173 @@
+import { useState } from "react";
+import { SlidersHorizontal } from "lucide-react";
+import { playKey, profiles, recordedProfile } from "../services/typing";
+import { preference, remember } from "../services/preferences";
+
+const themes = [
+  "Volt",
+  "Obsidian",
+  "Paper",
+  "Matcha",
+  "Lavender",
+  "Midnight",
+  "Sunset",
+  "Monochrome",
+];
+const root = document.documentElement;
+root.dataset.motion = preference("motion") ?? "Fluide";
+root.dataset.theme = preference("theme") ?? "Volt";
+
+export function Studio({
+  sound,
+  toggleSound,
+}: {
+  sound: boolean;
+  toggleSound: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [volume, setVolume] = useState(Number(preference("volume") ?? 45));
+  const [profile, setProfile] = useState(
+    preference("profile") ?? recordedProfile,
+  );
+  const [motion, setMotion] = useState(root.dataset.motion);
+  const [theme, setTheme] = useState(root.dataset.theme);
+  return (
+    <>
+      <button
+        className="studio-toggle"
+        aria-label="Kinetik Studio"
+        title="Kinetik Studio"
+        onClick={() => setOpen(true)}
+      >
+        <SlidersHorizontal size={17} />
+      </button>
+      {open && (
+        <dialog
+          className="inspector studio"
+          onCancel={() => setOpen(false)}
+          ref={(el) => {
+            if (el && !el.open) el.showModal();
+          }}
+        >
+          <div className="tools">
+            <h2>
+              Kinetik <em>Studio.</em>
+            </h2>
+            <button onClick={() => setOpen(false)}>Fermer ×</button>
+          </div>
+          <h3>Clavier mécanique</h3>
+          <div className="tools">
+            {[recordedProfile, ...Object.keys(profiles)].map((p) => (
+              <button
+                key={p}
+                aria-pressed={sound && profile === p}
+                onClick={() => {
+                  remember("profile", p);
+                  setProfile(p);
+                  if (!sound) toggleSound();
+                  playKey();
+                }}
+              >
+                {p}
+              </button>
+            ))}
+            <button
+              aria-pressed={!sound}
+              onClick={() => {
+                if (sound) toggleSound();
+              }}
+            >
+              Silence
+            </button>
+          </div>
+          {profile === recordedProfile && (
+            <p className="text-xs text-ink-muted">
+              Clavier enregistré par Foxfire- · appui et relâchement · CC0
+            </p>
+          )}
+          <label>
+            Volume · {volume} %
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={volume}
+              onChange={(e) => {
+                remember("volume", e.target.value);
+                setVolume(+e.target.value);
+              }}
+              onPointerUp={() => {
+                if (sound) playKey();
+              }}
+            />
+          </label>
+          <textarea
+            placeholder="Essaie le clavier ici…"
+            aria-label="Essai du clavier"
+            onKeyDown={(e) => {
+              if (
+                sound &&
+                !e.nativeEvent.isComposing &&
+                (e.key.length === 1 || ["Backspace", "Enter"].includes(e.key))
+              )
+                playKey(
+                  e.key === "Enter"
+                    ? "enter"
+                    : e.key === "Backspace"
+                      ? "delete"
+                      : e.key === " "
+                        ? "space"
+                        : "letter",
+                );
+            }}
+          />
+          <h3>Animations</h3>
+          <div className="tools">
+            {["Minimal", "Fluide", "Expressif"].map((m) => (
+              <button
+                key={m}
+                aria-pressed={motion === m}
+                onClick={() => {
+                  remember("motion", m);
+                  root.dataset.motion = m;
+                  setMotion(m);
+                }}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+          <h3>Ambiance</h3>
+          <div className="tools">
+            {themes.map((t) => (
+              <button
+                key={t}
+                aria-pressed={theme === t}
+                onClick={(e) => {
+                  const apply = () => {
+                    remember("theme", t);
+                    root.dataset.theme = t;
+                    setTheme(t);
+                  };
+                  root.style.setProperty(
+                    "--origin",
+                    e.clientX + "px " + e.clientY + "px",
+                  );
+                  if (
+                    document.startViewTransition &&
+                    motion !== "Minimal" &&
+                    !matchMedia("(prefers-reduced-motion: reduce)").matches
+                  )
+                    document.startViewTransition(apply);
+                  else apply();
+                }}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        </dialog>
+      )}
+    </>
+  );
+}

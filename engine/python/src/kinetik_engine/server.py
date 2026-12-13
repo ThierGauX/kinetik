@@ -201,6 +201,11 @@ def create_fastapi_app(service: EngineService | None = None) -> Any:
             raise HTTPException(status_code=404, detail="Document introuvable")
         return {"document": loaded}
 
+    @app.delete("/api/v1/workspace/documents/{doc_id}")
+    def delete_doc_by_id(doc_id: str) -> dict[str, Any]:
+        deleted = svc.workspace.delete_document(doc_id)
+        return {"ok": deleted, "id": doc_id}
+
     @app.post("/api/v1/ipynb/export")
     def post_export_ipynb(payload: dict[str, Any]) -> dict[str, Any]:
         return svc.export_ipynb(payload)

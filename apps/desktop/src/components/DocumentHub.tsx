@@ -1,4 +1,7 @@
-import { useMemo, useRef, useState } from "react";
+import { FileText, Lock, RefreshCw, Search, Star } from "lucide-react";
+import { gallery } from "../services/templates";
+import { preference, remember } from "../services/preferences";
+import { useEffect, useRef, useState } from "react";
 import {
   createEmptyDocument,
   SAMPLE_WELCOME_DOCUMENT,
@@ -7,12 +10,25 @@ import {
   type WorkspaceDocumentMeta,
 } from "@kinetik/shared";
 
+export function readTemplates(): KinetikDocument[] {
+  try {
+    const items = JSON.parse(preference("templates") || "[]");
+    return Array.isArray(items) ? items : [];
+  } catch {
+    return [];
+  }
+}
+
 interface DocumentTemplate {
   readonly id: string;
   readonly tag: string;
   readonly title: string;
   readonly description: string;
   readonly build: () => KinetikDocument;
+}
+
+function makeFreshId(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
 const DOCUMENT_TEMPLATES: readonly DocumentTemplate[] = [
@@ -25,11 +41,12 @@ const DOCUMENT_TEMPLATES: readonly DocumentTemplate[] = [
       const doc = createEmptyDocument("editorial-paper");
       return {
         ...doc,
-        title: "",
+        id: makeFreshId("doc"),
+        title: "Nouveau document",
         subtitle: "",
         blocks: [
           {
-            id: `blk-p-${Date.now()}`,
+            id: makeFreshId("blk-p"),
             type: "paragraph",
             content: "",
           },
@@ -38,20 +55,61 @@ const DOCUMENT_TEMPLATES: readonly DocumentTemplate[] = [
     },
   },
   {
+    id: "tpl-excel",
+    tag: "02 / TABLEUR",
+    title: "Budget & Tableur Excel",
+    description:
+      "Feuille de calcul interactive avec formules =SUM(), =AVG() et totaux.",
+    build: () => {
+      const base = createEmptyDocument("editorial-paper");
+      return {
+        ...base,
+        id: makeFreshId("doc"),
+        title: "Suivi Budget & Dépenses",
+        subtitle: "Tableur interactif avec formules Excel en direct",
+        blocks: [
+          {
+            id: makeFreshId("blk-h"),
+            type: "heading",
+            level: 2,
+            content: "Tableau de calcul",
+          },
+          {
+            id: makeFreshId("blk-t"),
+            type: "table",
+            headers: ["Poste", "Quantité", "Prix unitaire (€)", "Total (€)"],
+            rows: [
+              ["Serveur / Cloud", "1", "24", "=B1*C1"],
+              ["Matériel Labo", "3", "45", "=B2*C2"],
+              ["Licences", "2", "18", "=B3*C3"],
+              ["TOTAL GÉNÉRAL", "=SUM(B1:B3)", "=AVG(C1:C3)", "=SUM(D1:D3)"],
+            ],
+          },
+          {
+            id: makeFreshId("blk-p"),
+            type: "paragraph",
+            content:
+              "Cliquez sur n'importe quelle cellule pour modifier sa valeur ou sa formule (`=SUM(D1:D3)`).",
+          },
+        ],
+      };
+    },
+  },
+  {
     id: "tpl-welcome",
-    tag: "02 / GUIDE",
+    tag: "03 / GUIDE",
     title: "Document d'accueil Kinetik",
     description:
       "Exemple complet avec texte riche, cellule Python et variable {{moyenne}}.",
     build: () => ({
       ...SAMPLE_WELCOME_DOCUMENT,
-      id: `doc-${Date.now()}`,
+      id: makeFreshId("doc"),
       updatedAtIso: new Date().toISOString(),
     }),
   },
   {
     id: "tpl-tp-python",
-    tag: "03 / LABO",
+    tag: "04 / LABO",
     title: "Note de cours / TP Python",
     description:
       "Objectifs en checklist, bloc de calcul scientifique et interprétation.",
@@ -59,79 +117,40 @@ const DOCUMENT_TEMPLATES: readonly DocumentTemplate[] = [
       const base = createEmptyDocument("editorial-paper");
       return {
         ...base,
+        id: makeFreshId("doc"),
         title: "TP — Simulation numérique",
         subtitle: "Méthodes numériques & visualisation Python",
         blocks: [
           {
-            id: "tpl-tp-h1",
+            id: makeFreshId("blk-h"),
             type: "heading",
             level: 2,
             content: "Objectifs de la séance",
           },
           {
-            id: "tpl-tp-t1",
+            id: makeFreshId("blk-t1"),
             type: "listitem",
             listKind: "todo",
             checked: false,
             content: "Définir les paramètres initiaux du système",
           },
           {
-            id: "tpl-tp-t2",
+            id: makeFreshId("blk-t2"),
             type: "listitem",
             listKind: "todo",
             checked: false,
             content: "Exécuter la cellule Python et vérifier la convergence",
           },
           {
-            id: "tpl-tp-py",
+            id: makeFreshId("blk-py"),
             type: "python",
             code: "import math\n\nn = 100\nsomme = sum(1 / (k * k) for k in range(1, n + 1))\nerreur = abs(somme - math.pi**2 / 6)\nprint(f'Approximation : {somme:.6f} (erreur = {erreur:.2e})')",
           },
           {
-            id: "tpl-tp-p",
+            id: makeFreshId("blk-p"),
             type: "paragraph",
             content:
               "La somme partielle donne {{somme}} avec une erreur de {{erreur}}.",
-          },
-        ],
-      };
-    },
-  },
-  {
-    id: "tpl-report",
-    tag: "04 / RAPPORT",
-    title: "Rapport d'analyse",
-    description:
-      "Structure éditoriale : résumé, jeu de données Python et conclusion.",
-    build: () => {
-      const base = createEmptyDocument("editorial-paper");
-      return {
-        ...base,
-        title: "Rapport d'analyse",
-        subtitle: "Synthèse expérimentale & indicateurs clés",
-        blocks: [
-          {
-            id: "tpl-rep-q",
-            type: "quote",
-            content:
-              "Résumé exécutif : renseignez ici la conclusion principale de l'étude.",
-          },
-          {
-            id: "tpl-rep-h2",
-            type: "heading",
-            level: 2,
-            content: "1. Données & calculs",
-          },
-          {
-            id: "tpl-rep-py",
-            type: "python",
-            code: "mesures = [12.4, 13.1, 12.8, 13.5, 12.9]\nmoyenne = round(sum(mesures) / len(mesures), 2)\nmoyenne",
-          },
-          {
-            id: "tpl-rep-p",
-            type: "paragraph",
-            content:
-              "La moyenne observée sur l'échantillon est de =={{moyenne}}==.",
           },
         ],
       };
@@ -143,6 +162,11 @@ interface DocumentHubProps {
   readonly isOpen: boolean;
   readonly workspaceDocsState: AsyncState<readonly WorkspaceDocumentMeta[]>;
   readonly onSelectWorkspaceDoc: (docId: string) => void;
+  readonly onExportDocPdf: (docId: string) => void;
+  readonly onRenameDoc: (docId: string, newTitle: string) => void;
+  readonly onDeleteDoc: (docId: string) => void;
+  readonly onDuplicateDoc: (docId: string) => void;
+  readonly onSetDocPin: (docId: string, pinCode?: string) => void;
   readonly onSelectTemplate: (doc: KinetikDocument) => void;
   readonly onImportIpynb: (file: File) => void;
   readonly onRefreshDocs: () => void;
@@ -153,202 +177,654 @@ export function DocumentHub({
   isOpen,
   workspaceDocsState,
   onSelectWorkspaceDoc,
+  onExportDocPdf,
+  onRenameDoc,
+  onDeleteDoc,
+  onDuplicateDoc,
+  onSetDocPin,
   onSelectTemplate,
   onImportIpynb,
   onRefreshDocs,
   onClose,
 }: DocumentHubProps) {
   const [query, setQuery] = useState("");
+  const [editingDocId, setEditingDocId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [pinModalDoc, setPinModalDoc] = useState<WorkspaceDocumentMeta | null>(
+    null,
+  );
+  const [pinInput, setPinInput] = useState("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const normalizedQuery = query.trim().toLowerCase();
-
-  const filteredTemplates = useMemo(() => {
-    if (!normalizedQuery) return DOCUMENT_TEMPLATES;
-    return DOCUMENT_TEMPLATES.filter(
-      (tpl) =>
-        tpl.title.toLowerCase().includes(normalizedQuery) ||
-        tpl.description.toLowerCase().includes(normalizedQuery) ||
-        tpl.tag.toLowerCase().includes(normalizedQuery)
+  const [category, setCategory] = useState("Tout");
+  const [preview, setPreview] = useState<KinetikDocument | null>(null);
+  const [favorites, setFavorites] = useState<string[]>(() => {
+    try {
+      const ids = JSON.parse(preference("favorites") || "[]");
+      return Array.isArray(ids) ? ids : [];
+    } catch {
+      return [];
+    }
+  });
+  const [onlyStars, setOnlyStars] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [personal, setPersonal] = useState(readTemplates);
+  const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "k" &&
+        !document.querySelector("dialog[open]") &&
+        !pinModalDoc
+      ) {
+        e.preventDefault();
+        search.current?.focus();
+        search.current?.select();
+      }
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [pinModalDoc]);
+  const matches = (value: string) =>
+    value.toLowerCase().includes(query.trim().toLowerCase());
+  const templates = [
+    ...personal.map((doc, index) => ({
+      id: doc.id,
+      group: Math.max(
+        0,
+        [
+          "Études",
+          "Code",
+          "Organisation",
+          "Finance",
+          "Création",
+          "Travail",
+        ].indexOf(doc.collection ?? "Création"),
+      ),
+      index,
+      title: doc.title,
+      description: doc.subtitle,
+      tag: "Mes modèles",
+      build: () => ({
+        ...doc,
+        id: makeFreshId("doc"),
+        updatedAtIso: new Date().toISOString(),
+      }),
+    })),
+    ...gallery,
+    ...DOCUMENT_TEMPLATES.slice(1).map((tpl, index) => ({
+      ...tpl,
+      group: 1,
+      index,
+      tag: "Kinetik",
+    })),
+  ];
+  const selection = templates.filter(
+    (t) =>
+      (category === "Tout" || category === t.tag) &&
+      matches(t.title + " " + t.description + " " + t.tag),
+  );
+  const docs =
+    workspaceDocsState.status === "success" ? workspaceDocsState.data : [];
+  const filteredDocs = docs
+    .filter(
+      (d) =>
+        matches(d.title || "Sans titre") &&
+        (!onlyStars || favorites.includes(d.id)),
+    )
+    .sort(
+      (a, b) =>
+        Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)),
     );
-  }, [normalizedQuery]);
-
-  const filteredDocs = useMemo(() => {
-    if (workspaceDocsState.status !== "success") return [];
-    if (!normalizedQuery) return workspaceDocsState.data;
-    return workspaceDocsState.data.filter((doc) =>
-      (doc.title || "Sans titre").toLowerCase().includes(normalizedQuery)
-    );
-  }, [workspaceDocsState, normalizedQuery]);
-
+  const normalizedQuery = query.trim();
   if (!isOpen) return null;
-
+  const commitRename = (id: string) => {
+    if (editingTitle.trim()) onRenameDoc(id, editingTitle.trim());
+    setEditingDocId(null);
+  };
   return (
-    <main className="kinetik-appear mx-auto w-full max-w-[1040px] px-4 py-10 sm:px-8">
-      <div className="border border-rule-strong bg-paper p-7 sm:p-12">
-        {/* En-tête technique */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 font-mono text-[11px] tracking-[0.1em] text-ink-muted uppercase">
-          <span>01 / BIBLIOTHÈQUE &amp; TEMPLATES</span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="border border-rule-strong bg-paper px-3 py-1 text-ink transition hover:bg-volt"
-          >
-            RETOUR À LA FEUILLE →
-          </button>
-        </div>
-        <div className="h-px w-full bg-rule-strong" />
-
-        <div className="mt-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-3xl font-extrabold tracking-[-0.035em] text-ink sm:text-4xl">
-              Ouvrir un document ou démarrer un template
-            </h1>
-            <p className="mt-2 text-sm text-ink-muted">
-              Choisissez un document enregistré dans votre espace de travail ou
-              créez une nouvelle feuille à partir d&apos;un modèle.
-            </p>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
+    <main className="hub">
+      <section className="welcome">
+        <div>
+          <small>
+            {new Date().toLocaleDateString("fr-FR", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+            })}
+          </small>
+          <h1>
+            Bonjour <em>{preference("name")}</em>
+            <b>.</b>
+          </h1>
+          <div className="tools">
+            <button
+              className="primary"
+              onClick={() => onSelectTemplate(DOCUMENT_TEMPLATES[0]!.build())}
+            >
+              + Nouveau document
+            </button>
+            <button
+              onClick={() =>
+                document.getElementById("gallery")?.scrollIntoView()
+              }
+            >
+              Explorer les modèles ↓
+            </button>
+            <button onClick={() => fileInputRef.current?.click()}>
+              Importer .ipynb
+            </button>
             <input
-              ref={fileInputRef}
               type="file"
+              hidden
               accept=".ipynb"
-              className="hidden"
+              ref={fileInputRef}
               onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) {
-                  onImportIpynb(file);
-                  e.target.value = "";
-                }
+                const f = e.target.files?.[0];
+                if (f) onImportIpynb(f);
+                e.target.value = "";
               }}
             />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="border border-rule-strong bg-paper px-3.5 py-2 font-mono text-[11px] font-semibold text-ink uppercase transition hover:bg-volt"
-            >
-              IMPORTER .IPYNB
-            </button>
           </div>
         </div>
-
-        {/* Barre de recherche rapide */}
-        <div className="mt-6">
-          <label htmlFor="hub-search" className="sr-only">
-            Rechercher un document ou un template
-          </label>
+        <svg viewBox="-180 -150 360 300" aria-hidden="true">
+          {Array.from({ length: 26 }, (_, i) => (
+            <ellipse
+              key={i}
+              cx={i * 3 - 38}
+              cy={0}
+              rx="65"
+              ry="129"
+              transform={`rotate(${i * 5 - 60})`}
+            />
+          ))}
+        </svg>
+      </section>
+      <div className="tools toolbar">
+        <label>
+          <Search size={16} />
           <input
-            id="hub-search"
+            ref={search}
             type="search"
+            placeholder="Documents et modèles…"
+            aria-label="Rechercher"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Rechercher un document ou un template…"
-            className="w-full border border-rule-strong bg-subtle px-4 py-2.5 font-mono text-xs text-ink placeholder:text-ink-muted focus:bg-paper"
           />
-        </div>
-
-        {/* Section 1 : Mes documents */}
-        <section aria-label="Mes documents" className="mt-10">
-          <div className="flex items-center justify-between border-b border-rule pb-2">
-            <h2 className="font-mono text-xs font-semibold tracking-[0.08em] text-ink uppercase">
-              MES DOCUMENTS
-            </h2>
-            <button
-              type="button"
-              onClick={onRefreshDocs}
-              className="font-mono text-[11px] text-ink-muted uppercase hover:text-ink"
-            >
-              ACTUALISER ↻
-            </button>
-          </div>
-
-          {workspaceDocsState.status === "loading" ||
-          workspaceDocsState.status === "idle" ? (
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <div className="h-24 animate-pulse border border-rule bg-subtle" />
-              <div className="h-24 animate-pulse border border-rule bg-subtle" />
-            </div>
-          ) : workspaceDocsState.status === "error" ? (
-            <div className="mt-4 border border-dashed border-rule-strong bg-subtle p-5 font-mono text-xs text-ink-muted">
-              Sidecar Python hors-ligne — lancez{" "}
-              <code className="bg-paper px-1.5 py-0.5 font-semibold text-ink">
-                npm run dev:engine
-              </code>{" "}
-              pour accéder aux documents enregistrés sur disque.
-            </div>
-          ) : filteredDocs.length === 0 ? (
-            <div className="mt-4 border border-dashed border-rule p-5 text-sm text-ink-muted">
-              {normalizedQuery
-                ? `Aucun document ne correspond à « ${query} ».`
-                : "Aucun document enregistré pour l'instant. Sélectionnez un template ci-dessous pour commencer."}
-            </div>
-          ) : (
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredDocs.map((doc) => (
-                <button
-                  key={doc.id}
-                  type="button"
-                  onClick={() => onSelectWorkspaceDoc(doc.id)}
-                  className="group flex flex-col justify-between border border-rule-strong bg-paper p-4 text-left transition hover:bg-volt"
-                >
-                  <div>
-                    <p className="font-mono text-[10px] tracking-[0.08em] text-ink-muted uppercase">
-                      {doc.blockCount} BLOC(S)
-                    </p>
-                    <p className="mt-1.5 line-clamp-2 text-base font-bold text-ink">
-                      {doc.title || "Sans titre"}
-                    </p>
-                  </div>
-                  <p className="mt-4 font-mono text-[10px] text-ink-muted">
-                    {new Date(doc.updatedAtIso).toLocaleDateString("fr-FR", {
-                      day: "2-digit",
-                      month: "short",
-                      year: "numeric",
-                    })}
-                  </p>
-                </button>
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* Section 2 : Templates */}
-        <section aria-label="Templates" className="mt-12">
-          <div className="border-b border-rule pb-2">
-            <h2 className="font-mono text-xs font-semibold tracking-[0.08em] text-ink uppercase">
-              TEMPLATES
-            </h2>
-          </div>
-
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {filteredTemplates.map((tpl) => (
+          <kbd>Ctrl K</kbd>
+        </label>
+        <button onClick={onClose}>Feuille active ↗</button>
+        <button aria-label="Actualiser" onClick={onRefreshDocs}>
+          <RefreshCw size={16} />
+        </button>
+      </div>
+      <div className="tools">
+        <h2>Mes documents</h2>
+        <button
+          aria-pressed={onlyStars}
+          onClick={() => setOnlyStars(!onlyStars)}
+        >
+          ★ Favoris
+        </button>
+        <button onClick={() => setExpanded(!expanded)}>
+          {expanded ? "Réduire" : "Gérer tout"} ({filteredDocs.length})
+        </button>
+      </div>
+      {!expanded && (
+        <div className="recent">
+          {filteredDocs.slice(0, query ? undefined : 4).map((doc) => (
+            <div key={doc.id}>
               <button
-                key={tpl.id}
-                type="button"
-                onClick={() => onSelectTemplate(tpl.build())}
-                className="group flex flex-col justify-between border border-rule-strong bg-subtle p-5 text-left transition hover:bg-volt"
+                className="doc-open"
+                onClick={() => onSelectWorkspaceDoc(doc.id)}
               >
-                <div>
-                  <span className="font-mono text-[10px] tracking-[0.08em] text-ink-muted uppercase">
-                    {tpl.tag}
-                  </span>
-                  <h3 className="mt-1.5 text-lg font-bold text-ink">
-                    {tpl.title}
-                  </h3>
-                  <p className="mt-1 text-sm text-ink-secondary">
-                    {tpl.description}
-                  </p>
-                </div>
-                <span className="mt-4 font-mono text-[11px] font-semibold text-ink uppercase">
-                  UTILISER CE TEMPLATE →
+                {doc.hasPin ? <Lock size={19} /> : <FileText size={19} />}
+                <strong>{doc.title || "Sans titre"}</strong>
+                <span>
+                  {new Date(doc.updatedAtIso).toLocaleDateString("fr-FR")} ·{" "}
+                  {doc.blockCount} blocs
                 </span>
               </button>
-            ))}
+              <button
+                aria-label={"Favori " + doc.title}
+                aria-pressed={favorites.includes(doc.id)}
+                className="star"
+                onClick={() => {
+                  const next = favorites.includes(doc.id)
+                    ? favorites.filter((id) => id !== doc.id)
+                    : [doc.id, ...favorites];
+                  setFavorites(next);
+                  remember("favorites", JSON.stringify(next));
+                }}
+              >
+                <Star
+                  size={16}
+                  fill={favorites.includes(doc.id) ? "currentColor" : "none"}
+                />
+              </button>
+            </div>
+          ))}
+          {!filteredDocs.length && (
+            <p>
+              {workspaceDocsState.status === "loading"
+                ? "Chargement…"
+                : "Aucun document trouvé."}
+            </p>
+          )}
+        </div>
+      )}
+      {expanded && (
+        <div className="manage">
+          <section aria-label="Liste des documents" className="mt-8">
+            <div className="flex items-center justify-between border-b border-rule-strong pb-2">
+              <h2 className="font-mono text-xs font-semibold tracking-[0.08em] text-ink uppercase">
+                MES DOCUMENTS ({filteredDocs.length})
+              </h2>
+              <button
+                type="button"
+                onClick={onRefreshDocs}
+                className="font-mono text-[11px] text-ink-muted uppercase hover:text-ink"
+              >
+                ACTUALISER ↻
+              </button>
+            </div>
+
+            {workspaceDocsState.status === "loading" ||
+            workspaceDocsState.status === "idle" ? (
+              <div className="mt-3 space-y-2">
+                <div className="h-14 animate-pulse border border-rule bg-subtle" />
+                <div className="h-14 animate-pulse border border-rule bg-subtle" />
+              </div>
+            ) : filteredDocs.length === 0 ? (
+              <div className="mt-4 border border-dashed border-rule p-6 text-sm text-ink-muted">
+                {normalizedQuery
+                  ? `Aucun document ne correspond à « ${query} ».`
+                  : "Aucun document enregistré. Cliquez sur « + NOUVEAU DOCUMENT » ou choisissez un template ci-dessous."}
+              </div>
+            ) : (
+              <ul className="divide-y divide-rule border-b border-rule-strong">
+                {filteredDocs.map((doc) => {
+                  const isRenaming = editingDocId === doc.id;
+                  const isConfirmingDelete = confirmDeleteId === doc.id;
+
+                  return (
+                    <li
+                      key={doc.id}
+                      className="flex flex-col gap-3 py-3.5 transition hover:bg-subtle/60 sm:flex-row sm:items-center sm:justify-between sm:px-2"
+                    >
+                      <div className="min-w-0 flex-1">
+                        {isRenaming ? (
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              commitRename(doc.id);
+                            }}
+                            className="flex items-center gap-2"
+                          >
+                            <input
+                              type="text"
+                              autoFocus
+                              value={editingTitle}
+                              onChange={(e) => setEditingTitle(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Escape") {
+                                  setEditingDocId(null);
+                                }
+                              }}
+                              className="w-full max-w-md border border-rule-strong bg-paper px-2.5 py-1 text-sm font-semibold text-ink"
+                            />
+                            <button
+                              type="submit"
+                              className="border border-rule-strong bg-volt px-2.5 py-1 font-mono text-[11px] font-semibold text-volt-ink uppercase"
+                            >
+                              OK
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingDocId(null)}
+                              className="font-mono text-[11px] text-ink-muted uppercase hover:text-ink"
+                            >
+                              ANNULER
+                            </button>
+                          </form>
+                        ) : (
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <button
+                              type="button"
+                              onClick={() => onSelectWorkspaceDoc(doc.id)}
+                              className="truncate text-left text-base font-bold text-ink underline-offset-4 hover:underline"
+                            >
+                              {doc.title || "Sans titre"}
+                            </button>
+                            {doc.hasPin && (
+                              <span className="border border-rule-strong bg-volt px-1.5 py-0.5 font-mono text-[10px] font-semibold text-volt-ink uppercase">
+                                PIN
+                              </span>
+                            )}
+                            <span className="font-mono text-[11px] text-ink-muted">
+                              {doc.blockCount} bloc(s) ·{" "}
+                              {new Date(doc.updatedAtIso).toLocaleDateString(
+                                "fr-FR",
+                                {
+                                  day: "2-digit",
+                                  month: "short",
+                                  year: "numeric",
+                                },
+                              )}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Actions par ligne */}
+                      <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] uppercase">
+                        <button
+                          type="button"
+                          onClick={() => onSelectWorkspaceDoc(doc.id)}
+                          className="border border-rule-strong bg-ink px-2.5 py-1 font-semibold text-paper transition hover:bg-volt hover:text-ink"
+                        >
+                          OUVRIR
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingDocId(doc.id);
+                            setEditingTitle(doc.title || "Sans titre");
+                          }}
+                          className="border border-rule bg-paper px-2.5 py-1 text-ink transition hover:border-rule-strong hover:bg-subtle"
+                        >
+                          RENOMMER
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onExportDocPdf(doc.id)}
+                          className="border border-rule bg-paper px-2.5 py-1 text-ink transition hover:border-rule-strong hover:bg-volt"
+                        >
+                          PDF ↓
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPinModalDoc(doc);
+                            setPinInput("");
+                          }}
+                          className="border border-rule bg-paper px-2.5 py-1 text-ink transition hover:border-rule-strong hover:bg-subtle"
+                        >
+                          {doc.hasPin ? "MODIFIER PIN" : "CODE PIN"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDuplicateDoc(doc.id)}
+                          className="border border-rule bg-paper px-2.5 py-1 text-ink-muted transition hover:border-rule-strong hover:text-ink"
+                        >
+                          DUPLIQUER
+                        </button>
+                        {isConfirmingDelete ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setConfirmDeleteId(null);
+                              onDeleteDoc(doc.id);
+                            }}
+                            className="border border-rule-strong bg-danger px-2.5 py-1 font-semibold text-paper"
+                          >
+                            CONFIRMER ?
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(doc.id)}
+                            className="border border-rule bg-paper px-2.5 py-1 text-ink-muted transition hover:border-danger hover:text-danger"
+                          >
+                            SUPPRIMER
+                          </button>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </div>
+      )}
+      <section id="gallery">
+        <h2>
+          Galerie de modèles <sup>{selection.length}</sup>
+        </h2>
+        <div className="tools filters">
+          {["Tout", ...new Set(templates.map((t) => t.tag))].map((tag) => (
+            <button
+              key={tag}
+              aria-pressed={category === tag}
+              onClick={() => setCategory(tag)}
+            >
+              {tag}
+            </button>
+          ))}
+        </div>
+        <div className="covers">
+          {selection.map((tpl, i) => (
+            <div key={tpl.id}>
+              <button
+                className={"cover g" + tpl.group}
+                style={{ animationDelay: Math.min(i, 8) * 35 + "ms" }}
+                onClick={() => setPreview(tpl.build())}
+              >
+                <small>
+                  {tpl.tag} / {String(tpl.index + 1).padStart(2, "0")}{" "}
+                  <span>↗</span>
+                </small>
+                <strong>{tpl.title}</strong>
+                <svg viewBox="-120 -90 240 180" aria-hidden="true">
+                  {Array.from({ length: 15 }, (_, j) => {
+                    const r = 13 + j * 6;
+                    switch ((tpl.group + tpl.index) % 6) {
+                      case 0:
+                        return <circle key={j} cx={j * 4 - 30} cy={0} r={r} />;
+                      case 1:
+                        return (
+                          <path
+                            key={j}
+                            d={`M-120 ${j * 9 - 50} Q-60 ${-160 + j * 8} 0 ${j * 8 - 40} T120 ${j * 8 - 80}`}
+                          />
+                        );
+                      case 2:
+                        return (
+                          <rect
+                            key={j}
+                            x={-r}
+                            y={-r}
+                            width={2 * r}
+                            height={2 * r}
+                            transform={`rotate(${j * 4})`}
+                          />
+                        );
+                      case 3:
+                        return (
+                          <path
+                            key={j}
+                            d={`M-120 90 L${j * 14 - 115} -75 L120 90`}
+                          />
+                        );
+                      case 4:
+                        return (
+                          <ellipse
+                            key={j}
+                            rx="105"
+                            ry="32"
+                            transform={`rotate(${j * 12})`}
+                          />
+                        );
+                      default:
+                        return (
+                          <rect
+                            key={j}
+                            x={j * 12 - 95}
+                            y={-r + 20}
+                            width="6"
+                            height={r * 2}
+                            fill="currentColor"
+                          />
+                        );
+                    }
+                  })}
+                </svg>
+              </button>
+              <p>{tpl.description}</p>
+              {tpl.tag === "Mes modèles" && (
+                <button
+                  onClick={() => {
+                    if (!confirm("Retirer ce modèle de la galerie ?")) return;
+                    const next = personal.filter((doc) => doc.id !== tpl.id);
+                    if (remember("templates", JSON.stringify(next))) {
+                      setPersonal(next);
+                      setCategory("Tout");
+                    }
+                  }}
+                >
+                  Retirer le modèle
+                </button>
+              )}
+            </div>
+          ))}
+          {!selection.length && <p>Aucun modèle trouvé.</p>}
+        </div>
+      </section>
+      {preview && (
+        <dialog
+          className="inspector"
+          data-collection={preview.collection}
+          ref={(el) => {
+            if (el && !el.open) el.showModal();
+          }}
+          onCancel={() => setPreview(null)}
+        >
+          <div className="tools">
+            <button onClick={() => setPreview(null)}>← Retour</button>
+            <button
+              className="primary"
+              onClick={() => onSelectTemplate(preview)}
+            >
+              Utiliser ce modèle →
+            </button>
           </div>
-        </section>
-      </div>
+          <h2>{preview.title}</h2>
+          <em>{preview.subtitle}</em>
+          {preview.blocks.map((b) => {
+            if (b.type === "table")
+              return (
+                <div className="overflow-auto" key={b.id}>
+                  <table>
+                    {[b.headers, ...b.rows].map((row, i) => (
+                      <tbody key={i}>
+                        <tr>
+                          {row.map((v, k) => (
+                            <td key={k}>{v}</td>
+                          ))}
+                        </tr>
+                      </tbody>
+                    ))}
+                  </table>
+                </div>
+              );
+            if (b.type === "python") return <pre key={b.id}>{b.code}</pre>;
+            if (b.type === "heading") return <h3 key={b.id}>{b.content}</h3>;
+            if ("content" in b)
+              return (
+                <p key={b.id}>
+                  {b.type === "listitem"
+                    ? "☐ "
+                    : b.type === "quote"
+                      ? "❝ "
+                      : ""}
+                  {b.content}
+                </p>
+              );
+            return <hr key={b.id} />;
+          })}
+        </dialog>
+      )}
+      {/* Modale de configuration du Code PIN */}
+      {pinModalDoc && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Configurer le code PIN"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+        >
+          <div className="w-full max-w-sm border border-rule-strong bg-paper p-6 shadow-[6px_6px_0_0_#111111]">
+            <p className="font-mono text-[11px] tracking-[0.08em] text-ink-muted uppercase">
+              PROTECTION PAR CODE PIN
+            </p>
+            <h2 className="mt-1 text-lg font-bold text-ink">
+              {pinModalDoc.title || "Sans titre"}
+            </h2>
+            <p className="mt-1 text-xs text-ink-secondary">
+              Code de 4 à 8 caractères demandé à l’ouverture. Le fichier et le
+              code restent en clair sur cet appareil.
+            </p>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (pinInput.trim().length >= 4) {
+                  onSetDocPin(pinModalDoc.id, pinInput.trim());
+                  setPinModalDoc(null);
+                }
+              }}
+              className="mt-4 space-y-4"
+            >
+              <input
+                type="password"
+                autoFocus
+                minLength={4}
+                maxLength={8}
+                value={pinInput}
+                onChange={(e) => setPinInput(e.target.value)}
+                placeholder="Ex: 1234"
+                className="w-full border border-rule-strong bg-subtle px-3 py-2 font-mono text-sm tracking-widest text-ink focus:bg-paper"
+              />
+
+              <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] uppercase">
+                {pinModalDoc.hasPin ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSetDocPin(pinModalDoc.id, undefined);
+                      setPinModalDoc(null);
+                    }}
+                    className="border border-danger px-2.5 py-1.5 text-danger hover:bg-danger hover:text-paper"
+                  >
+                    RETIRER LE PIN
+                  </button>
+                ) : (
+                  <span />
+                )}
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPinModalDoc(null)}
+                    className="border border-rule px-3 py-1.5 text-ink-muted hover:border-rule-strong hover:text-ink"
+                  >
+                    ANNULER
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={pinInput.trim().length < 4}
+                    className="border border-rule-strong bg-volt px-3 py-1.5 font-semibold text-volt-ink disabled:opacity-40"
+                  >
+                    ENREGISTRER
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

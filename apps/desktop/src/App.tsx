@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useDocumentCaret } from "./services/useDocumentCaret";
+import {
+  BlockPicker,
+  labels,
+  type BlockAction,
+  type PickerTarget,
+} from "./components/BlockPicker";
+import { FocusSession } from "./components/FocusSession";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   createEmptyDocument,
   SAMPLE_WELCOME_DOCUMENT,
@@ -10,8 +18,11 @@ import {
   type VariableSummary,
   type WorkspaceDocumentMeta,
 } from "@kinetik/shared";
-import { DocumentHub } from "./components/DocumentHub";
+import { DocumentHub, readTemplates } from "./components/DocumentHub";
 import { DocumentSheet } from "./components/DocumentSheet";
+import { workspaceStorage as storage } from "./services/workspaceStorage";
+import { typingFeedback } from "./services/typing";
+import { preference, remember } from "./services/preferences";
 import { HiGauthierSplash } from "./components/HiGauthierSplash";
 import {
   TopBar,
@@ -25,12 +36,83 @@ import {
 } from "./services/documentExport";
 import { engineClient } from "./services/engineClient";
 
+function makeElement(
+  id: string,
+  kind: BlockConversion,
+  content = "",
+): KinetikBlock {
+  switch (kind.type) {
+    case "paragraph":
+    case "quote":
+    case "heading":
+      return { ...kind, id, content };
+    case "listitem":
+      return {
+        ...kind,
+        id,
+        content,
+        ...(kind.listKind === "todo" ? { checked: false } : {}),
+      };
+    case "checklist":
+      return {
+        id,
+        type: "listitem",
+        listKind: "todo",
+        checked: false,
+        content,
+      };
+    case "python":
+      return { id, type: "python", code: "" };
+    case "table":
+      return {
+        id,
+        type: "table",
+        headers: ["A", "B", "C"],
+        rows: [
+          ["", "", ""],
+          ["", "", ""],
+        ],
+      };
+    case "callout":
+      return { id, type: "callout", tone: "tip", title: "À retenir", content };
+    case "latex":
+      return { id, type: "latex", expression: "E = mc^2" };
+    case "mermaid":
+      return {
+        id,
+        type: "mermaid",
+        diagram: "flowchart LR\n  A[Départ] --> B[Arrivée]",
+      };
+    case "divider":
+      return { id, type: "divider" };
+  }
+}
+
 function makeBlockId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
 export function App() {
-  /* Écran d'accueil architectural "Hi Gauthier." au lancement -> révèle directement le Hub Documents & Templates */
+  const [picker, setPicker] = useState<PickerTarget | null>(null);
+  const [removed, setRemoved] = useState<
+    { block: KinetikBlock; index: number; next?: string; docId: string }[]
+  >([]);
+  const [focus, setFocus] = useState(false);
+  const [sound, setSound] = useState(() => preference("sound") !== "off");
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (!notice) return;
+    const timeout = setTimeout(() => setNotice(""), 6000);
+    return () => clearTimeout(timeout);
+  }, [notice]);
+  const [unlock, setUnlock] = useState<{
+    pin: string;
+    proceed: () => void;
+  } | null>(null);
+  const [printId, setPrintId] = useState("");
+  const pending = useRef<KinetikDocument | null>(null);
+  const editingId = useRef("");
+  const saveNumber = useRef(0);
   const [showGreetingSplash, setShowGreetingSplash] = useState(true);
   const [showDocumentHub, setShowDocumentHub] = useState(true);
   const [readMode, setReadMode] = useState(false);
@@ -39,16 +121,27 @@ export function App() {
     AsyncState<readonly WorkspaceDocumentMeta[]>
   >({ status: "idle" });
 
-  const [documentState, setDocumentState] = useState<AsyncState<KinetikDocument>>({
-    status: "success",
-    data: SAMPLE_WELCOME_DOCUMENT,
+  const [documentState, setDocumentState] = useState<
+    AsyncState<KinetikDocument>
+  >(() => {
+    const last = storage.cached(preference("last") ?? "");
+    return {
+      status: "success",
+      data: last?.pinCode
+        ? createEmptyDocument("editorial-paper")
+        : (last ?? SAMPLE_WELCOME_DOCUMENT),
+    };
   });
 
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
   const [executingBlockId, setExecutingBlockId] = useState<string | null>(null);
-  const [variables, setVariables] = useState<Record<string, VariableSummary>>({});
+  const [variables, setVariables] = useState<Record<string, VariableSummary>>(
+    {},
+  );
 
-  const [engineState, setEngineState] = useState<AsyncState<EngineHealthStatus>>({
+  const [engineState, setEngineState] = useState<
+    AsyncState<EngineHealthStatus>
+  >({
     status: "loading",
   });
 
@@ -77,7 +170,7 @@ export function App() {
   const refreshWorkspaceDocs = useCallback(async () => {
     setWorkspaceDocsState({ status: "loading" });
     try {
-      const docs = await engineClient.listWorkspaceDocs();
+      const docs = await storage.listDocuments();
       setWorkspaceDocsState({ status: "success", data: docs });
     } catch (err) {
       setWorkspaceDocsState({
@@ -97,34 +190,73 @@ export function App() {
   }, [refreshEngine, refreshWorkspaceDocs]);
 
   const saveDocumentNow = useCallback(async (doc: KinetikDocument) => {
+    if (pending.current === doc) pending.current = null;
+    const number = ++saveNumber.current;
     setSaveStatus("saving");
     try {
-      await engineClient.saveWorkspaceDoc(doc);
-      setSaveStatus("saved");
+      const result = await storage.saveDocument(doc);
+      if (number === saveNumber.current)
+        setSaveStatus(result.syncedRemote ? "saved" : "local");
     } catch {
-      setSaveStatus("local");
+      setSaveStatus("idle");
+      setNotice(
+        "Échec de l’enregistrement. Exporte une copie avant de fermer.",
+      );
     }
   }, []);
 
-  // Auto-save discret après 1.2s d'inactivité quand un document est ouvert
   const currentDoc =
     documentState.status === "success" ? documentState.data : null;
-  const currentRevision = currentDoc?.revision ?? 0;
+  const { sheet, position } = useDocumentCaret(
+    currentDoc,
+    activeBlockId,
+    !showDocumentHub && !readMode && !showGreetingSplash && !picker,
+    setActiveBlockId,
+  );
 
   useEffect(() => {
-    if (showDocumentHub || !currentDoc || currentRevision === 0) {
-      return undefined;
+    const flush = () => {
+      if (pending.current) void saveDocumentNow(pending.current);
+    };
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, [showDocumentHub, currentDoc?.id, saveDocumentNow]);
+
+  useEffect(() => {
+    if (showDocumentHub || !currentDoc) {
+      editingId.current = "";
+      return;
     }
-    const timer = window.setTimeout(() => {
-      void saveDocumentNow(currentDoc);
-    }, 1200);
-    return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentRevision, showDocumentHub, saveDocumentNow]);
+    if (editingId.current !== currentDoc.id) {
+      editingId.current = currentDoc.id;
+      remember("last", currentDoc.id);
+      if (storage.cached(currentDoc.id)?.revision === currentDoc.revision)
+        return;
+    }
+    pending.current = currentDoc;
+    setSaveStatus("idle");
+    const timer = setTimeout(() => {
+      if (pending.current === currentDoc) void saveDocumentNow(currentDoc);
+    }, 550);
+    return () => clearTimeout(timer);
+  }, [currentDoc, showDocumentHub, saveDocumentNow]);
+
+  useEffect(() => {
+    if (!printId || currentDoc?.id !== printId || showDocumentHub) return;
+    const timer = setTimeout(() => {
+      setPrintId("");
+      window.print();
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [printId, currentDoc, showDocumentHub]);
 
   // Raccourci Cmd/Ctrl+S pour enregistrer immédiatement
   useEffect(() => {
     const handleSaveShortcut = (event: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
         if (currentDoc && !showDocumentHub) {
@@ -161,7 +293,7 @@ export function App() {
           downloadTextFile(
             `${baseName}.html`,
             fallbackHtml,
-            "text/html;charset=utf-8"
+            "text/html;charset=utf-8",
           );
         }
         return;
@@ -172,14 +304,14 @@ export function App() {
           downloadTextFile(
             `${baseName}.ipynb`,
             JSON.stringify(nb, null, 2),
-            "application/x-ipynb+json;charset=utf-8"
+            "application/x-ipynb+json;charset=utf-8",
           );
         } catch {
-          // Sidecar requis pour l'export .ipynb complet
+          setNotice("Export impossible. Vérifie le moteur Python.");
         }
       }
     },
-    [documentState]
+    [documentState],
   );
 
   const handleImportIpynb = useCallback(async (file: File) => {
@@ -193,21 +325,60 @@ export function App() {
       setActiveBlockId(imported.blocks[0]?.id ?? null);
       setShowDocumentHub(false);
     } catch {
-      // Ignore si fichier invalide ou sidecar indisponible
+      setNotice("Import impossible. Vérifie le fichier et le moteur Python.");
     }
   }, []);
 
-  const handleOpenWorkspaceDoc = useCallback(async (docId: string) => {
-    try {
-      const loaded = await engineClient.loadWorkspaceDoc(docId);
-      setDocumentState({ status: "success", data: loaded });
-      setReadMode(false);
-      setActiveBlockId(loaded.blocks[0]?.id ?? null);
-      setShowDocumentHub(false);
-    } catch {
-      setShowDocumentHub(false);
+  async function withDocument(
+    id: string,
+    action: (doc: KinetikDocument) => Promise<void> | void,
+  ) {
+    const doc = await storage.loadDocument(id);
+    if (!doc) {
+      setNotice(
+        "Document indisponible. Vérifie le moteur ou choisis un autre document.",
+      );
+      return;
     }
-  }, []);
+    const proceed = async () => {
+      try {
+        await action(doc);
+      } catch {
+        setNotice("Opération impossible. Vérifie l’espace disponible.");
+      }
+    };
+    if (doc.pinCode) setUnlock({ pin: doc.pinCode, proceed });
+    else await proceed();
+  }
+
+  function handleOpenWorkspaceDoc(id: string, print = false) {
+    void withDocument(id, (doc) => {
+      setDocumentState({ status: "success", data: doc });
+      setSaveStatus("idle");
+      setReadMode(print);
+      setActiveBlockId(print ? null : (doc.blocks[0]?.id ?? null));
+      setShowDocumentHub(false);
+      if (print) setPrintId(id);
+    });
+  }
+
+  function manage(id: string, operation: () => Promise<unknown>) {
+    void withDocument(id, async () => {
+      await operation();
+      if (currentDoc?.id === id) {
+        const updated = storage.cached(id);
+        setDocumentState({
+          status: "success",
+          data:
+            updated && !updated.pinCode
+              ? updated
+              : createEmptyDocument("editorial-paper"),
+        });
+        setActiveBlockId(null);
+      }
+      await refreshWorkspaceDocs();
+    });
+  }
 
   const mutateDocument = useCallback(
     (mutator: (doc: KinetikDocument) => KinetikDocument) => {
@@ -224,25 +395,25 @@ export function App() {
         };
       });
     },
-    []
+    [],
   );
 
   /* Édition fluide du texte et conversion naturelle (#, ##, ###, -, 1., [], >, ---, /py) */
   const handleChangeTextBlock = useCallback(
     (blockId: string, nextContent: string, convertTo?: BlockConversion) => {
-      let postFocusId: string | null = null;
+      const postFocusId =
+        convertTo?.type === "divider" ? makeBlockId("blk-p") : null;
       mutateDocument((doc) => {
-        if (convertTo?.type === "divider") {
+        if (postFocusId) {
           const idx = doc.blocks.findIndex((b) => b.id === blockId);
           if (idx < 0) return doc;
-          const nextParaId = makeBlockId("blk-p");
-          postFocusId = nextParaId;
+          const nextParaId = postFocusId;
           const copy = [...doc.blocks];
           copy.splice(
             idx,
             1,
             { id: blockId, type: "divider" },
-            { id: nextParaId, type: "paragraph", content: "" }
+            { id: nextParaId, type: "paragraph", content: "" },
           );
           return { ...doc, blocks: copy };
         }
@@ -252,29 +423,7 @@ export function App() {
           blocks: doc.blocks.map((blk): KinetikBlock => {
             if (blk.id !== blockId) return blk;
             if (convertTo) {
-              switch (convertTo.type) {
-                case "paragraph":
-                  return { id: blk.id, type: "paragraph", content: nextContent };
-                case "heading":
-                  return {
-                    id: blk.id,
-                    type: "heading",
-                    level: convertTo.level,
-                    content: nextContent,
-                  };
-                case "listitem":
-                  return {
-                    id: blk.id,
-                    type: "listitem",
-                    listKind: convertTo.listKind,
-                    ...(convertTo.listKind === "todo" ? { checked: false } : {}),
-                    content: nextContent,
-                  };
-                case "quote":
-                  return { id: blk.id, type: "quote", content: nextContent };
-                case "python":
-                  return { id: blk.id, type: "python", code: "" };
-              }
+              return makeElement(blk.id, convertTo, nextContent);
             }
             if (blk.type === "python") {
               return { ...blk, code: nextContent };
@@ -294,7 +443,7 @@ export function App() {
         setActiveBlockId(postFocusId);
       }
     },
-    [mutateDocument]
+    [mutateDocument],
   );
 
   const handleToggleTodo = useCallback(
@@ -313,13 +462,19 @@ export function App() {
         }),
       }));
     },
-    [mutateDocument]
+    [mutateDocument],
   );
 
   /* Entrée au milieu d'un bloc : découpe ou sort d'une liste/citation vide */
   const handleSplitParagraph = useCallback(
     (blockId: string, beforeText: string, afterText: string) => {
-      let nextFocusId = makeBlockId("blk-p");
+      const source = currentDoc?.blocks.find((b) => b.id === blockId);
+      const exitsList =
+        (source?.type === "listitem" || source?.type === "quote") &&
+        !beforeText.trim() &&
+        !afterText.trim();
+      const nextFocusId = exitsList ? blockId : makeBlockId("blk-p");
+      if (!exitsList) position.current = 0;
       mutateDocument((doc) => {
         const idx = doc.blocks.findIndex((b) => b.id === blockId);
         if (idx < 0) return doc;
@@ -330,7 +485,6 @@ export function App() {
           beforeText.trim() === "" &&
           afterText.trim() === ""
         ) {
-          nextFocusId = current.id;
           const copy = [...doc.blocks];
           copy[idx] = { id: current.id, type: "paragraph", content: "" };
           return { ...doc, blocks: copy };
@@ -364,13 +518,26 @@ export function App() {
       });
       setActiveBlockId(nextFocusId);
     },
-    [mutateDocument]
+    [mutateDocument, currentDoc, position],
   );
 
   /* Backspace en début de bloc : rétrograde d'abord le format ou fusionne avec le précédent */
   const handleMergeWithPrevious = useCallback(
     (blockId: string) => {
-      let targetFocusId: string | null = null;
+      const index = currentDoc?.blocks.findIndex((b) => b.id === blockId) ?? -1;
+      const previous = currentDoc?.blocks[index - 1],
+        source = currentDoc?.blocks[index];
+      const merge =
+        source?.type === "paragraph" &&
+        previous &&
+        ["paragraph", "heading", "listitem", "quote"].includes(previous.type);
+      if (merge && "content" in previous)
+        position.current = previous.content.length;
+      const removeEmpty =
+        source?.type === "paragraph" &&
+        !source.content &&
+        previous?.type !== "divider";
+      const targetFocusId = merge || removeEmpty ? previous?.id : blockId;
       mutateDocument((doc) => {
         const idx = doc.blocks.findIndex((b) => b.id === blockId);
         if (idx < 0) return doc;
@@ -382,7 +549,6 @@ export function App() {
           current.type === "listitem" ||
           current.type === "quote"
         ) {
-          targetFocusId = current.id;
           const copy = [...doc.blocks];
           copy[idx] = {
             id: current.id,
@@ -403,7 +569,6 @@ export function App() {
           prev.type === "listitem" ||
           prev.type === "quote"
         ) {
-          targetFocusId = prev.id;
           const mergedContent = prev.content + currentText;
           const copy = [...doc.blocks];
           copy.splice(idx - 1, 2, { ...prev, content: mergedContent });
@@ -411,15 +576,13 @@ export function App() {
         }
 
         if (prev.type === "divider") {
-          targetFocusId = current.id;
           const copy = [...doc.blocks];
           copy.splice(idx - 1, 1);
           return { ...doc, blocks: copy };
         }
 
-        // Si le bloc précédent est une cellule Python et que ce paragraphe est vide
+        // Retirer le paragraphe vide sans modifier le bloc précédent.
         if (currentText.length === 0) {
-          targetFocusId = prev.id;
           return {
             ...doc,
             blocks: doc.blocks.filter((b) => b.id !== blockId),
@@ -431,7 +594,7 @@ export function App() {
         setActiveBlockId(targetFocusId);
       }
     },
-    [mutateDocument]
+    [mutateDocument, currentDoc, position],
   );
 
   const handleFocusAdjacentBlock = useCallback(
@@ -439,74 +602,168 @@ export function App() {
       if (documentState.status !== "success") return;
       const blocks = documentState.data.blocks;
       const idx = blocks.findIndex((b) => b.id === blockId);
-      const next = blocks[idx + delta];
-      if (next) {
+      for (let i = idx + delta; i >= 0 && i < blocks.length; i += delta) {
+        const next = blocks[i]!;
+        if (next.type === "divider" || next.type === "checklist") continue;
+        position.current = delta === 1 ? 0 : 2147483647;
         setActiveBlockId(next.id);
+        return;
       }
     },
-    [documentState]
+    [documentState, position],
   );
 
-  const handleInsertBlockAfter = useCallback(
-    (
-      afterBlockId: string | null,
-      kind: "paragraph" | "python" | "heading" | "listitem" | "quote" | "divider"
-    ) => {
-      const newId = makeBlockId(`blk-${kind}`);
-      const newBlock: KinetikBlock =
-        kind === "python"
-          ? { id: newId, type: "python", code: "" }
-          : kind === "heading"
-            ? { id: newId, type: "heading", level: 2, content: "" }
-            : kind === "listitem"
-              ? { id: newId, type: "listitem", listKind: "bullet", content: "" }
-              : kind === "quote"
-                ? { id: newId, type: "quote", content: "" }
-                : kind === "divider"
-                  ? { id: newId, type: "divider" }
-                  : { id: newId, type: "paragraph", content: "" };
+  function revealBlock(id: string) {
+    setReadMode(false);
+    setActiveBlockId(id);
+    requestAnimationFrame(() => {
+      const row = document.querySelector<HTMLElement>(
+        `[data-element="${CSS.escape(id)}"]`,
+      );
+      row?.scrollIntoView({ block: "nearest", behavior: "instant" });
+      if (
+        !row ||
+        document.documentElement.dataset.motion === "Minimal" ||
+        matchMedia("(prefers-reduced-motion: reduce)").matches
+      )
+        return;
+      row.animate(
+        [
+          { backgroundColor: "var(--accent)", opacity: 0.4 },
+          { backgroundColor: "transparent", opacity: 1 },
+        ],
+        { duration: 420 },
+      );
+    });
+  }
 
+  function insertBlock(
+    target: string | null,
+    conversion: BlockConversion,
+    before = false,
+  ) {
+    const block = makeElement(makeBlockId("blk"), conversion);
+    const following =
+      conversion.type === "divider"
+        ? makeElement(makeBlockId("blk"), { type: "paragraph" })
+        : null;
+    mutateDocument((doc) => {
+      const blocks = [...doc.blocks];
+      const index = blocks.findIndex((b) => b.id === target);
+      blocks.splice(
+        index < 0 ? blocks.length : index + (before ? 0 : 1),
+        0,
+        block,
+        ...(following ? [following] : []),
+      );
+      return { ...doc, blocks };
+    });
+    revealBlock(following?.id ?? block.id);
+  }
+
+  function handleInsertBlockAfter(
+    id: string | null,
+    kind:
+      | "paragraph"
+      | "python"
+      | "heading"
+      | "listitem"
+      | "quote"
+      | "divider"
+      | "table",
+  ) {
+    insertBlock(
+      id,
+      kind === "heading"
+        ? { type: kind, level: 2 }
+        : kind === "listitem"
+          ? { type: kind, listKind: "bullet" }
+          : { type: kind },
+    );
+  }
+
+  function handleDeleteBlock(id: string) {
+    if (!currentDoc) return;
+    const index = currentDoc.blocks.findIndex((b) => b.id === id);
+    const block = currentDoc.blocks[index];
+    if (!block) return;
+    setRemoved((history) => [
+      ...history.slice(-19),
+      {
+        block,
+        index,
+        next: currentDoc.blocks[index + 1]?.id,
+        docId: currentDoc.id,
+      },
+    ]);
+    mutateDocument((doc) => ({
+      ...doc,
+      blocks: doc.blocks.filter((b) => b.id !== id),
+    }));
+    const remaining = currentDoc.blocks.filter((b) => b.id !== id);
+    const editable = (b: KinetikBlock) =>
+      b.type !== "divider" && b.type !== "checklist";
+    setActiveBlockId(
+      remaining.slice(index).find(editable)?.id ??
+        remaining.slice(0, index).reverse().find(editable)?.id ??
+        null,
+    );
+  }
+
+  function undoRemoval() {
+    const entry = removed.at(-1);
+    if (!entry || currentDoc?.id !== entry.docId) return;
+    setRemoved((history) => history.slice(0, -1));
+    mutateDocument((doc) => {
+      const blocks = [...doc.blocks];
+      const next = blocks.findIndex((b) => b.id === entry.next);
+      blocks.splice(next < 0 ? entry.index : next, 0, entry.block);
+      return { ...doc, blocks };
+    });
+    revealBlock(entry.block.id);
+  }
+
+  function moveBlock(id: string, targetId: string, before: boolean) {
+    if (id === targetId) return;
+    mutateDocument((doc) => {
+      const source = doc.blocks.find((b) => b.id === id);
+      const blocks = doc.blocks.filter((b) => b.id !== id);
+      const to = blocks.findIndex((b) => b.id === targetId);
+      if (!source || to < 0) return doc;
+      blocks.splice(to + (before ? 0 : 1), 0, source);
+      return { ...doc, blocks };
+    });
+    revealBlock(id);
+  }
+
+  function actOnBlock(id: string, kind: BlockAction) {
+    if (kind === "delete") return handleDeleteBlock(id);
+    if (!currentDoc) return;
+    const index = currentDoc.blocks.findIndex((b) => b.id === id);
+    const block = currentDoc.blocks[index];
+    if (!block) return;
+    if (kind === "copy") {
+      const copy = { ...block, id: makeBlockId("copy") };
       mutateDocument((doc) => {
-        if (!afterBlockId) {
-          return { ...doc, blocks: [...doc.blocks, newBlock] };
-        }
-        const idx = doc.blocks.findIndex((b) => b.id === afterBlockId);
-        if (idx < 0) {
-          return { ...doc, blocks: [...doc.blocks, newBlock] };
-        }
-        const copy = [...doc.blocks];
-        copy.splice(idx + 1, 0, newBlock);
-        return { ...doc, blocks: copy };
+        const blocks = [...doc.blocks];
+        blocks.splice(index + 1, 0, copy);
+        return { ...doc, blocks };
       });
-      setReadMode(false);
-      setActiveBlockId(newId);
-    },
-    [mutateDocument]
-  );
-
-  const handleDeleteBlock = useCallback(
-    (blockId: string) => {
-      let fallbackFocus: string | null = null;
-      mutateDocument((doc) => {
-        const idx = doc.blocks.findIndex((b) => b.id === blockId);
-        const prev = idx > 0 ? doc.blocks[idx - 1] : doc.blocks[idx + 1];
-        fallbackFocus = prev?.id ?? null;
-        return {
-          ...doc,
-          blocks: doc.blocks.filter((b) => b.id !== blockId),
-        };
-      });
-      setActiveBlockId(fallbackFocus);
-    },
-    [mutateDocument]
-  );
+      revealBlock(copy.id);
+      return;
+    }
+    const adjacent = currentDoc.blocks[index + (kind === "up" ? -1 : 1)];
+    if (adjacent) moveBlock(id, adjacent.id, kind === "up");
+  }
 
   /* Exécution Python sur le kernel local */
   const handleRunPythonBlock = useCallback(
     async (blockId: string, code: string) => {
+      const documentId = editingId.current;
       setExecutingBlockId(blockId);
       try {
         const res = await engineClient.executePython(code);
+        if (documentId !== editingId.current) return;
         setVariables(res.variables);
         setEngineState((prev) =>
           prev.status === "success"
@@ -522,7 +779,7 @@ export function App() {
                   activeVariablesCount: Object.keys(res.variables).length,
                   uptimeSeconds: 0,
                 },
-              }
+              },
         );
 
         mutateDocument((doc) => ({
@@ -542,6 +799,7 @@ export function App() {
           }),
         }));
       } catch (err) {
+        if (documentId !== editingId.current) return;
         const msg =
           err instanceof Error
             ? err.message
@@ -562,18 +820,33 @@ export function App() {
         setExecutingBlockId(null);
       }
     },
-    [mutateDocument]
+    [mutateDocument],
   );
 
   const handleRunAllCells = useCallback(async () => {
     if (documentState.status !== "success") return;
     for (const blk of documentState.data.blocks) {
+      if (editingId.current !== documentState.data.id) break;
       if (blk.type === "python") {
         await handleRunPythonBlock(blk.id, blk.code);
       }
     }
   }, [documentState, handleRunPythonBlock]);
 
+  function openHub() {
+    if (pending.current) void saveDocumentNow(pending.current);
+    if (currentDoc?.pinCode) {
+      setDocumentState({
+        status: "success",
+        data: createEmptyDocument("editorial-paper"),
+      });
+      setActiveBlockId(null);
+    }
+    setShowDocumentHub(true);
+    void refreshWorkspaceDocs();
+  }
+
+  const lastRemoved = removed.at(-1);
   const insertTargetId =
     activeBlockId ??
     (documentState.status === "success"
@@ -581,31 +854,179 @@ export function App() {
         null)
       : null);
 
+  useEffect(() => {
+    setRemoved([]);
+    setPicker(null);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [showDocumentHub, currentDoc?.id]);
+  useEffect(() => {
+    function openPicker(e: KeyboardEvent) {
+      if (
+        showDocumentHub ||
+        document.querySelector("dialog[open]") ||
+        readMode ||
+        !(
+          ((e.ctrlKey || e.metaKey) && e.key === "/") ||
+          (e.shiftKey && e.key === "F10")
+        )
+      )
+        return;
+      e.preventDefault();
+      const id = (e.target as HTMLElement)?.closest?.<HTMLElement>(
+        "[data-element]",
+      )?.dataset.element;
+      setPicker({ id: id ?? insertTargetId, manage: e.key === "F10" });
+    }
+    window.addEventListener("keydown", openPicker);
+    return () => window.removeEventListener("keydown", openPicker);
+  }, [showDocumentHub, insertTargetId, readMode]);
   return (
-    <div className="min-h-screen bg-desk text-ink">
-      <HiGauthierSplash
-        isOpen={showGreetingSplash}
-        onDismiss={() => {
-          setShowGreetingSplash(false);
-        }}
-      />
-
+    <div className="min-h-screen bg-desk text-ink" data-focus={focus}>
+      {picker && currentDoc && (
+        <BlockPicker
+          target={picker}
+          blocks={currentDoc.blocks}
+          close={() => setPicker(null)}
+          insert={(kind, before) => {
+            setPicker(null);
+            insertBlock(picker.id, kind, before);
+          }}
+          action={(kind) => {
+            setPicker(null);
+            if (picker.id) actOnBlock(picker.id, kind);
+          }}
+        />
+      )}
+      {lastRemoved &&
+        lastRemoved.docId === currentDoc?.id &&
+        !showDocumentHub &&
+        !readMode && (
+          <div className="restore-element kinetik-no-print" role="status">
+            <span>Suppression · {labels[lastRemoved.block.type]}</span>
+            <button onClick={undoRemoval}>
+              Annuler{removed.length > 1 ? " (" + removed.length + ")" : ""}
+            </button>
+            <button
+              aria-label="Fermer la notification"
+              onClick={() => setRemoved([])}
+            >
+              ×
+            </button>
+          </div>
+        )}
+      {focus && currentDoc && (
+        <FocusSession doc={currentDoc} exit={() => setFocus(false)} />
+      )}
+      {showGreetingSplash && (
+        <HiGauthierSplash
+          last={
+            showDocumentHub
+              ? storage.cached(preference("last") ?? "")
+              : currentDoc
+          }
+          onDismiss={() => setShowGreetingSplash(false)}
+          onDocuments={() => {
+            setShowGreetingSplash(false);
+            openHub();
+          }}
+          onResume={(id) => {
+            setShowGreetingSplash(false);
+            if (showDocumentHub || id !== currentDoc?.id)
+              handleOpenWorkspaceDoc(id);
+          }}
+        />
+      )}
+      {notice && (
+        <button
+          role="alert"
+          className="fixed bottom-6 left-6 z-[999] bg-ink text-paper p-4"
+          onClick={() => setNotice("")}
+        >
+          {notice} ×
+        </button>
+      )}
+      {unlock && (
+        <dialog
+          ref={(el) => {
+            if (el && !el.open) el.showModal();
+          }}
+          className="m-auto p-6 backdrop:bg-black/50"
+          onCancel={() => setUnlock(null)}
+        >
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              const field = event.currentTarget.elements.namedItem(
+                "pin",
+              ) as HTMLInputElement;
+              if (field.value !== unlock.pin) {
+                field.setCustomValidity("Code incorrect");
+                field.reportValidity();
+                return;
+              }
+              setUnlock(null);
+              unlock.proceed();
+            }}
+          >
+            <label>
+              Code PIN
+              <input
+                autoFocus
+                required
+                name="pin"
+                type="password"
+                className="block border p-2 my-4"
+                onInput={(e) => e.currentTarget.setCustomValidity("")}
+              />
+            </label>
+            <button type="button" onClick={() => setUnlock(null)}>
+              Annuler
+            </button>
+            <button className="ml-6 bg-volt p-2">Valider</button>
+          </form>
+        </dialog>
+      )}
       <TopBar
+        onFocusMode={() => {
+          setReadMode(false);
+          setFocus(true);
+        }}
+        onSaveTemplate={() => {
+          if (!currentDoc) return;
+          if (currentDoc.pinCode) {
+            setNotice("Retire le code PIN avant de créer un modèle.");
+            return;
+          }
+          const copy = {
+            ...currentDoc,
+            id: makeBlockId("template"),
+            title: currentDoc.title || "Sans titre",
+          };
+          setNotice(
+            remember("templates", JSON.stringify([copy, ...readTemplates()]))
+              ? "Modèle ajouté à la galerie."
+              : "Stockage indisponible.",
+          );
+        }}
+        sound={sound}
+        toggleSound={() => {
+          remember("sound", sound ? "off" : "on");
+          setSound(!sound);
+        }}
         readMode={readMode}
         showHub={showDocumentHub}
         saveStatus={saveStatus}
         onSetReadMode={(read) => {
           setShowDocumentHub(false);
           setReadMode(read);
-          if (read) setActiveBlockId(null);
         }}
-        onAddParagraph={() => {
-          setShowDocumentHub(false);
-          handleInsertBlockAfter(insertTargetId, "paragraph");
-        }}
-        onAddPythonCell={() => {
-          setShowDocumentHub(false);
-          handleInsertBlockAfter(insertTargetId, "python");
+        onInsert={() => {
+          const selected =
+            document.activeElement?.closest<HTMLElement>("[data-element]");
+          setPicker({
+            id: selected?.dataset.element ?? insertTargetId,
+            manage: false,
+          });
         }}
         onNewBlankDocument={() => {
           setShowDocumentHub(false);
@@ -623,10 +1044,7 @@ export function App() {
           });
           setActiveBlockId(firstParaId);
         }}
-        onOpenHub={() => {
-          setShowDocumentHub(true);
-          void refreshWorkspaceDocs();
-        }}
+        onOpenHub={openHub}
         onRunAllCells={() => {
           setShowDocumentHub(false);
           void handleRunAllCells();
@@ -634,7 +1052,10 @@ export function App() {
         onExport={(format) => {
           void handleExport(format);
         }}
-        onReplayGreeting={() => setShowGreetingSplash(true)}
+        onReplayGreeting={() => {
+          if (pending.current) void saveDocumentNow(pending.current);
+          setShowGreetingSplash(true);
+        }}
         engineState={engineState}
         onRetryEngine={() => {
           void refreshEngine();
@@ -645,6 +1066,17 @@ export function App() {
         <DocumentHub
           isOpen={showDocumentHub}
           workspaceDocsState={workspaceDocsState}
+          onExportDocPdf={(id) => handleOpenWorkspaceDoc(id, true)}
+          onRenameDoc={(id, title) =>
+            manage(id, () => storage.renameDocument(id, title))
+          }
+          onDeleteDoc={(id) => manage(id, () => storage.deleteDocument(id))}
+          onDuplicateDoc={(id) =>
+            manage(id, () => storage.duplicateDocument(id))
+          }
+          onSetDocPin={(id, pin) =>
+            manage(id, () => storage.setDocumentPin(id, pin))
+          }
           onSelectWorkspaceDoc={(docId) => {
             void handleOpenWorkspaceDoc(docId);
           }}
@@ -664,35 +1096,74 @@ export function App() {
           onClose={() => setShowDocumentHub(false)}
         />
       ) : (
-        <DocumentSheet
-        documentState={documentState}
-        engineState={engineState}
-        variables={variables}
-        activeBlockId={activeBlockId}
-        executingBlockId={executingBlockId}
-        readMode={readMode}
-        onFocusBlock={setActiveBlockId}
-        onUpdateTitle={(title) => mutateDocument((doc) => ({ ...doc, title }))}
-        onUpdateSubtitle={(subtitle) =>
-          mutateDocument((doc) => ({ ...doc, subtitle }))
-        }
-        onChangeTextBlock={handleChangeTextBlock}
-        onToggleTodo={handleToggleTodo}
-        onSplitParagraphAtCursor={handleSplitParagraph}
-        onMergeWithPreviousBlock={handleMergeWithPrevious}
-        onFocusAdjacentBlock={handleFocusAdjacentBlock}
-        onInsertBlockAfter={handleInsertBlockAfter}
-        onDeleteBlock={handleDeleteBlock}
-        onRunPythonBlock={(blockId, code) => {
-          void handleRunPythonBlock(blockId, code);
-        }}
-        onRetryEngine={() => {
-          void refreshEngine();
-        }}
-        onLoadStarterDocument={() => {
-          setDocumentState({ status: "success", data: SAMPLE_WELCOME_DOCUMENT });
-        }}
-      />
+        <div
+          ref={sheet}
+          className="sheet-enter"
+          key={currentDoc?.id}
+          onInputCapture={(event) => typingFeedback(event, sound)}
+          onKeyDownCapture={(event) => {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing)
+              typingFeedback(event, sound);
+          }}
+        >
+          <DocumentSheet
+            key={currentDoc?.id}
+            onUpdateBlock={(id, updated) =>
+              mutateDocument((doc) => ({
+                ...doc,
+                blocks: doc.blocks.map((block) =>
+                  block.id === id ? updated : block,
+                ),
+              }))
+            }
+            documentState={documentState}
+            engineState={engineState}
+            variables={variables}
+            activeBlockId={activeBlockId}
+            executingBlockId={executingBlockId}
+            readMode={readMode}
+            onFocusBlock={setActiveBlockId}
+            onStartWriting={(content) => {
+              const block = makeElement(
+                makeBlockId("blk"),
+                { type: "paragraph" },
+                content,
+              );
+              mutateDocument((doc) => ({
+                ...doc,
+                blocks: [...doc.blocks, block],
+              }));
+              setActiveBlockId(block.id);
+            }}
+            onUpdateTitle={(title) =>
+              mutateDocument((doc) => ({ ...doc, title }))
+            }
+            onUpdateSubtitle={(subtitle) =>
+              mutateDocument((doc) => ({ ...doc, subtitle }))
+            }
+            onChangeTextBlock={handleChangeTextBlock}
+            onToggleTodo={handleToggleTodo}
+            onSplitParagraphAtCursor={handleSplitParagraph}
+            onMergeWithPreviousBlock={handleMergeWithPrevious}
+            onFocusAdjacentBlock={handleFocusAdjacentBlock}
+            onInsertBlockAfter={handleInsertBlockAfter}
+            onMoveBlock={moveBlock}
+            onOpenPicker={setPicker}
+            onDeleteBlock={handleDeleteBlock}
+            onRunPythonBlock={(blockId, code) => {
+              void handleRunPythonBlock(blockId, code);
+            }}
+            onRetryEngine={() => {
+              void refreshEngine();
+            }}
+            onLoadStarterDocument={() => {
+              setDocumentState({
+                status: "success",
+                data: SAMPLE_WELCOME_DOCUMENT,
+              });
+            }}
+          />
+        </div>
       )}
     </div>
   );

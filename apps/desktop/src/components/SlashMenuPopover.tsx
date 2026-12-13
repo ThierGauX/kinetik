@@ -19,6 +19,13 @@ export const SHEET_SLASH_ITEMS: readonly SheetSlashItem[] = [
     conversion: { type: "python" },
   },
   {
+    command: "/excel",
+    label: "Tableur Excel",
+    description: "Grille éditable avec formules =SUM(), =AVG(), =A1*B1",
+    blockType: "table",
+    conversion: { type: "table" },
+  },
+  {
     command: "/texte",
     label: "Paragraphe",
     description: "Texte courant avec Markdown, variables {{var}} et $math$",
@@ -78,6 +85,27 @@ export const SHEET_SLASH_ITEMS: readonly SheetSlashItem[] = [
     conversion: { type: "quote" },
   },
   {
+    command: "/callout",
+    label: "Encadré / Note",
+    description: "Bloc mis en valeur (Astuce, Définition, Alerte)",
+    blockType: "callout",
+    conversion: { type: "callout" },
+  },
+  {
+    command: "/math",
+    label: "Équation LaTeX",
+    description: "Bloc mathématique centré",
+    blockType: "latex",
+    conversion: { type: "latex" },
+  },
+  {
+    command: "/mermaid",
+    label: "Diagramme Mermaid",
+    description: "Organigramme ou schéma vectoriel",
+    blockType: "mermaid",
+    conversion: { type: "mermaid" },
+  },
+  {
     command: "/sep",
     label: "Séparateur",
     description: "Filet horizontal architectural (---)",
@@ -93,17 +121,21 @@ interface SlashMenuPopoverProps {
 }
 
 export function getFilteredSlashItems(
-  filterText: string
+  filterText: string,
 ): readonly SheetSlashItem[] {
-  const clean = filterText.trim().toLowerCase();
+  const normalize = (text: string) =>
+    text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const clean = normalize(filterText.trim());
   if (!clean || clean === "/") {
     return SHEET_SLASH_ITEMS;
   }
   return SHEET_SLASH_ITEMS.filter(
     (item) =>
-      item.command.toLowerCase().includes(clean) ||
-      item.label.toLowerCase().includes(clean) ||
-      item.description.toLowerCase().includes(clean)
+      normalize(item.command).includes(clean) ||
+      normalize(item.label).includes(clean.replace(/^\//, "")) ||
+      normalize(item.description).includes(clean) ||
+      (item.blockType === "table" &&
+        "tableau feuille de calcul".includes(clean.replace(/^\//, ""))),
   );
 }
 

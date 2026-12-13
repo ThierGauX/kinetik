@@ -1,137 +1,132 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { KinetikDocument } from "@kinetik/shared";
 
-interface HiGauthierSplashProps {
-  readonly isOpen: boolean;
-  readonly onDismiss: () => void;
-}
-
-/**
- * Écran d'ouverture architectural inspiré de forge® & ALGOSPACE :
- * Typographie suisse massive révélée par masque, bloc Volt #E4FF1A,
- * filet 1px précis, zéro artifice IA.
- */
-export function HiGauthierSplash({ isOpen, onDismiss }: HiGauthierSplashProps) {
-  const [exiting, setExiting] = useState(false);
-
-  const triggerClose = () => {
-    if (exiting) return;
-    setExiting(true);
-    window.setTimeout(() => {
-      onDismiss();
-    }, 560);
-  };
-
+import { preference, remember } from "../services/preferences";
+export function HiGauthierSplash({
+  last,
+  onDismiss,
+  onDocuments,
+  onResume,
+}: {
+  last: KinetikDocument | null;
+  onDismiss: () => void;
+  onDocuments: () => void;
+  onResume: (id: string) => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [name, setName] = useState(() => preference("name") ?? "");
+  const [draft, setDraft] = useState(name);
+  const [phase, setPhase] = useState(name ? "hi" : "name");
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
-    if (!isOpen) {
-      setExiting(false);
-      return undefined;
-    }
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.code === "Space" || event.key === " ") {
-        event.preventDefault();
-        triggerClose();
-      }
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen]);
-
-  if (!isOpen) return null;
-
+    const el = dialog.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  useEffect(() => {
+    if (phase !== "hi") return;
+    const timer = setTimeout(() => setPhase("summary"), 1750);
+    return () => clearTimeout(timer);
+  }, [phase]);
+  const words =
+    last?.blocks.reduce(
+      (sum, block) =>
+        sum +
+        ("content" in block ? (block.content.match(/\S+/gu)?.length ?? 0) : 0),
+      0,
+    ) ?? 0;
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Hi Gauthier."
-      className={`fixed inset-0 z-50 flex flex-col justify-between overflow-hidden bg-desk p-6 text-ink transition-all duration-[560ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[transform,opacity] sm:p-12 ${
-        exiting
-          ? "pointer-events-none -translate-y-8 scale-[0.985] opacity-0"
-          : "translate-y-0 scale-100 opacity-100"
-      }`}
+    <dialog
+      ref={dialog}
+      className="launch"
+      aria-label="Bienvenue dans Kinetik"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (name) onDismiss();
+      }}
     >
-      {/* Filigrane typographique géant en fond (façon forge®) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-10 left-6 text-[22vw] leading-none font-extrabold tracking-[-0.06em] text-black/[0.045] select-none"
-      >
-        kinetik
-      </div>
-
-      {/* En-tête technique filet 1px */}
-      <div className="relative z-10">
-        <div className="flex items-center justify-between pb-4 font-mono text-[11px] tracking-[0.12em] text-ink uppercase">
-          <span>KINETIK®</span>
-          <span className="text-ink-muted">DOCUMENT &amp; PYTHON // STEP 01</span>
-        </div>
-        <div className="h-px w-full bg-rule-strong kinetik-rule-draw" />
-      </div>
-
-      {/* Grille asymétrique : Carte Volt à gauche + "Hi Gauthier." géant à droite */}
-      <div className="relative z-10 my-auto grid grid-cols-1 items-end gap-10 lg:grid-cols-12">
-        <div
-          className={`hidden transition-all duration-[480ms] ease-[cubic-bezier(0.16,1,0.3,1)] lg:col-span-4 lg:block ${
-            exiting ? "-translate-y-4 opacity-0" : "translate-y-0 opacity-100"
-          }`}
-        >
-          <div className="flex h-64 w-60 flex-col justify-between bg-volt p-6 text-volt-ink">
-            <div className="space-y-3">
-              <span className="font-mono text-xs font-semibold tracking-wider uppercase">
-                kinetik®
-              </span>
-              <p className="text-sm leading-snug font-medium">
-                Écrire un document clair. Exécuter du Python directement au fil
-                du texte.
-              </p>
-            </div>
-            <span className="font-mono text-xs font-semibold">
-              Gauthier &amp; Aubin →
-            </span>
-          </div>
-        </div>
-
-        <div
-          className={`flex flex-col items-start transition-all duration-[520ms] ease-[cubic-bezier(0.16,1,0.3,1)] lg:col-span-8 lg:items-end lg:text-right ${
-            exiting ? "-translate-y-6 opacity-0" : "translate-y-0 opacity-100"
-          }`}
-        >
-          <h1
-            aria-label="Hi Gauthier."
-            className="text-[clamp(5.5rem,16vw,15rem)] leading-[0.86] font-extrabold tracking-[-0.06em] text-ink select-none"
+      <header>
+        <strong>kinetik®</strong>
+        {name && <button onClick={onDismiss}>Passer ↗</button>}
+      </header>
+      <main>
+        {phase === "name" ? (
+          <form
+            className="arrival"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!draft.trim()) return;
+              setFailed(!remember("name", draft.trim()));
+              setName(draft.trim());
+              setPhase("hi");
+            }}
           >
-            <span className="block overflow-hidden pb-2">
-              <span className="kinetik-mask-word">Hi</span>
-            </span>
-            <span className="block overflow-hidden pb-4">
-              <span
-                style={{ animationDelay: "95ms" }}
-                className="kinetik-mask-word"
-              >
-                Gauthier
-                <span className="ml-1.5 inline-block bg-volt px-3 leading-[0.82] text-ink">
-                  .
-                </span>
-              </span>
-            </span>
-          </h1>
-
-          <div className="mt-10 inline-flex items-center gap-3 font-mono text-xs tracking-[0.08em] text-ink uppercase">
-            <kbd className="border border-rule-strong bg-paper px-3 py-1.5 font-semibold text-ink shadow-[2px_2px_0_0_#111111]">
-              ESPACE
-            </kbd>
-            <span className="text-ink-muted">pour ouvrir</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Pied de page technique minimal */}
-      <div className="relative z-10">
-        <div className="mb-3 h-px w-full bg-rule" />
-        <div className="flex items-center justify-between font-mono text-[11px] tracking-[0.08em] text-ink-muted uppercase">
-          <span>01 / ÉDITEUR HYBRIDE</span>
-          <span>ESPACE POUR CONTINUER</span>
-        </div>
-      </div>
-    </div>
+            <label htmlFor="nickname">Comment t’appelles-tu ?</label>
+            <input
+              id="nickname"
+              autoFocus
+              maxLength={32}
+              autoComplete="given-name"
+              placeholder="Ton prénom"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+            />
+            <p>Ton prénom reste sur cet appareil.</p>
+            <button className="launch-action" disabled={!draft.trim()}>
+              Continuer →
+            </button>
+          </form>
+        ) : phase === "hi" ? (
+          <button className="hello" onClick={() => setPhase("summary")}>
+            Hi <em>{name}</em>
+            <span>.</span>
+          </button>
+        ) : (
+          <section className="arrival" aria-live="polite">
+            <small>
+              {last
+                ? "Dernière session · " +
+                  new Date(last.updatedAtIso).toLocaleString("fr-FR", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })
+                : "Bienvenue dans Kinetik"}
+            </small>
+            <h1>{last ? last.title || "Sans titre" : "Ta première page."}</h1>
+            {last ? (
+              <>
+                <p>
+                  {words} mot{words !== 1 && "s"} · {last.blocks.length} bloc
+                  {last.blocks.length !== 1 && "s"}
+                </p>
+                <button
+                  autoFocus
+                  className="launch-action"
+                  onClick={() => onResume(last.id)}
+                >
+                  Reprendre →
+                </button>
+              </>
+            ) : (
+              <p>Choisis un modèle ou commence sur une feuille vierge.</p>
+            )}
+            <button
+              className={last ? "" : "launch-action"}
+              onClick={onDocuments}
+            >
+              Mes documents ↗
+            </button>
+          </section>
+        )}
+      </main>
+      <footer>
+        {failed
+          ? "Prénom non enregistré · stockage indisponible"
+          : "KINETIK / STUDIO"}
+        {phase === "summary" && (
+          <button onClick={() => setPhase("name")}>Modifier mon prénom</button>
+        )}
+      </footer>
+    </dialog>
   );
 }

@@ -131,6 +131,14 @@ export const engineClient = {
     return res.document;
   },
 
+  async deleteWorkspaceDoc(docId: string): Promise<boolean> {
+    const res = await fetchJson<{ ok: boolean }>(
+      `/api/v1/workspace/documents/${encodeURIComponent(docId)}`,
+      { method: "DELETE" }
+    );
+    return res.ok;
+  },
+
   /* === Phase 2 : Jupyter (.ipynb) === */
   async exportIpynb(doc: KinetikDocument): Promise<Record<string, unknown>> {
     const res = await fetchJson<{ notebook: Record<string, unknown> }>(

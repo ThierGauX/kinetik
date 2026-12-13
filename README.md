@@ -25,6 +25,19 @@
 
 ---
 
+## Prise en main de l’éditeur
+
+[Découvrir les 20 propositions et le plan en quatre étapes](ROADMAP.md)
+
+En mode édition, tapez directement dans la feuille. **Ctrl ou Cmd + ↑ / ↓** change de bloc et **Maj + F10** ouvre ses options. Les boutons de marge apparaissent au survol ou au toucher sur écran tactile.
+
+- Ouvrez **Kinetik Studio** avec le bouton de réglage à côté du son. Essayez les six profils de frappe, le volume, les huit thèmes et les trois niveaux d’animation. Le profil initial Cherry MX Brown utilise deux [enregistrements de Foxfire-](apps/desktop/src/assets/CREDITS.md). Le mode Expressif anime aussi les lettres.
+- En édition, **+ Insérer** ou **Ctrl ou Cmd + /** ouvre la recherche de blocs. Le **+** en marge place un élément avant ou après le bloc choisi. Cliquez sur **⋯** pour dupliquer, déplacer ou supprimer le bloc. Faites glisser ce bouton ou utilisez **Alt + ↑ ou ↓** pour réorganiser la page. **Annuler** restaure les blocs supprimés dans la feuille ouverte, jusqu’à 20 suppressions. Fermer la notification ou quitter la feuille efface cet historique.
+- Dans **Docs**, utilisez **Ctrl ou Cmd + K** pour chercher un titre ou un modèle. L’étoile place un document en tête de liste. **Gérer tout** donne accès aux actions de renommage, duplication, impression et suppression.
+- Ouvrez une couverture pour prévisualiser son contenu. **Utiliser ce modèle** crée une copie modifiable. Depuis une feuille, **Exporter → Enregistrer comme modèle** conserve une copie personnelle dans la galerie de cet appareil.
+- **Focus** lance 25 minutes de rédaction. Vous pouvez suspendre le minuteur, terminer avec Échap et consulter la variation du nombre de mots.
+- Les réglages, favoris et modèles personnels restent dans le stockage local du navigateur. Les vider efface également les documents uniquement enregistrés en local. Exportez les documents importants au préalable.
+
 ## 1. La Vision : Le « Document Vivant Hybride »
 
 Aujourd'hui, pour travailler efficacement, on est souvent forcé de jongler entre 4 outils qui ne se parlent pas :

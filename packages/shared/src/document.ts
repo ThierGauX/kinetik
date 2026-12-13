@@ -16,6 +16,11 @@ export type BlockConversion =
   | { readonly type: "listitem"; readonly listKind: ListKind }
   | { readonly type: "quote" }
   | { readonly type: "divider" }
+  | { readonly type: "table" }
+  | { readonly type: "callout" }
+  | { readonly type: "latex" }
+  | { readonly type: "mermaid" }
+  | { readonly type: "checklist" }
   | { readonly type: "python" };
 
 /** N'autorise que les liens http(s) et mailto pour éviter tout lien javascript:. */
@@ -117,6 +122,7 @@ export type KinetikBlockType = KinetikBlock["type"];
 export type WorkspaceProfile = "writing" | "python-lab" | "lan-duo";
 
 export interface KinetikDocument {
+  readonly collection?: string;
   readonly schemaVersion: "0.3.0";
   readonly id: string;
   readonly title: string;
@@ -125,6 +131,7 @@ export interface KinetikDocument {
   readonly themeId: ThemeId;
   readonly profile: WorkspaceProfile;
   readonly revision: number;
+  readonly pinCode?: string;
   readonly blocks: readonly KinetikBlock[];
   readonly comments?: readonly BlockComment[];
 }
@@ -135,6 +142,7 @@ export interface WorkspaceDocumentMeta {
   readonly title: string;
   readonly updatedAtIso: string;
   readonly blockCount: number;
+  readonly hasPin?: boolean;
 }
 
 export interface SlashMenuItem {

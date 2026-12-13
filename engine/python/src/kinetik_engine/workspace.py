@@ -36,6 +36,7 @@ class WorkspaceStore:
                     {
                         "id": str(data.get("id", path.stem)),
                         "filename": path.name,
+                        "hasPin": bool(data.get("pinCode")),
                         "title": str(data.get("title", path.stem)),
                         "updatedAtIso": str(
                             data.get(

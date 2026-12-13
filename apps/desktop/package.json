@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "predev": "python3 ../../scripts/prepare_python.py",
-    "prebuild": "python3 ../../scripts/prepare_python.py",
+    "predev": "python3 ../../scripts/prepare_python.py && python3 ../../scripts/prepare_speech.py",
+    "prebuild": "python3 ../../scripts/prepare_python.py && python3 ../../scripts/prepare_speech.py",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "lint": "oxlint src",
@@ -15,11 +15,14 @@
   "dependencies": {
     "@kinetik/shared": "*",
     "@tailwindcss/vite": "^4.3.3",
+    "@types/papaparse": "5.5.3",
     "canvas-confetti": "^1.9.4",
     "lucide-react": "^1.52.0",
+    "papaparse": "5.7.1",
     "pyodide": "0.27.7",
     "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "react-dom": "^19.2.8",
+    "vosk-browser": "0.0.8"
   },
   "devDependencies": {
     "@types/canvas-confetti": "^1.9.0",

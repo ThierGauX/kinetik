@@ -40,6 +40,9 @@ function toMeta(doc: KinetikDocument): WorkspaceDocumentMeta {
 }
 
 export const workspaceStorage = {
+  localDocuments() {
+    return Object.values(readLocalMap());
+  },
   referringTo(id: string) {
     return new Set(
       Object.values(readLocalMap())

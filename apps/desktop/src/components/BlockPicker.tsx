@@ -1,5 +1,9 @@
 import { useState } from "react";
 import {
+  Image,
+  ChartColumn,
+  Columns3,
+  Layers,
   ArrowUp,
   ArrowDown,
   Copy,
@@ -22,6 +26,10 @@ import type { BlockConversion, KinetikBlock } from "@kinetik/shared";
 import { getFilteredSlashItems } from "./SlashMenuPopover";
 
 const icons = {
+  image: Image,
+  chart: ChartColumn,
+  kanban: Columns3,
+  flashcard: Layers,
   paragraph: Text,
   heading: Heading,
   listitem: List,
@@ -35,6 +43,10 @@ const icons = {
   callout: StickyNote,
 };
 export const labels = {
+  image: "Image",
+  chart: "Graphique",
+  kanban: "Kanban",
+  flashcard: "Carte de révision",
   paragraph: "Paragraphe",
   heading: "Titre",
   listitem: "Élément de liste",
@@ -47,7 +59,7 @@ export const labels = {
   mermaid: "Diagramme",
   callout: "Encadré",
 };
-export type BlockAction = "up" | "down" | "copy" | "delete";
+export type BlockAction = "card" | "up" | "down" | "copy" | "delete";
 export interface PickerTarget {
   id: string | null;
   manage: boolean;
@@ -113,6 +125,12 @@ export function BlockPicker({
             <ArrowDown />
             Descendre
           </button>
+          {block.type === "paragraph" && block.content.trim() && (
+            <button onClick={() => action("card")}>
+              <Layers />
+              Créer une carte
+            </button>
+          )}
           <button onClick={() => action("copy")}>
             <Copy />
             Dupliquer

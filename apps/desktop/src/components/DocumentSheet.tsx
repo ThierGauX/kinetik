@@ -1,3 +1,6 @@
+import { tablesOf, resolveCells, hiddenBlocks } from "../services/cells";
+import { PictureBlock, LinkedChart } from "./DataBlocks";
+import { BoardBlock, CardBlock } from "./StudyBlocks";
 import { Plus, Ellipsis } from "lucide-react";
 import { labels, type PickerTarget } from "./BlockPicker";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -797,17 +800,6 @@ function InlineProseBlock({
                   );
                   return;
                 }
-                if (lower === "k") {
-                  e.preventDefault();
-                  wrapSelectionWithSyntax(
-                    el,
-                    block.content,
-                    "[",
-                    "](https://)",
-                    (next) => onChange(next),
-                  );
-                  return;
-                }
                 if (lower === "m") {
                   e.preventDefault();
                   wrapSelectionWithSyntax(el, block.content, "$", "$", (next) =>
@@ -913,6 +905,7 @@ export function DocumentSheet({
   const [drop, setDrop] = useState<{ id: string; before: boolean } | null>(
     null,
   );
+  const [folds, setFolds] = useState<Record<string, boolean>>({});
   const titleRef = useRef<HTMLTextAreaElement | null>(null);
 
   const doc =
@@ -990,11 +983,36 @@ export function DocumentSheet({
     );
   }
 
+  const tables = tablesOf(doc.blocks);
+  const displayBlocks = readMode
+    ? doc.blocks.map((b) =>
+        b.type === "heading"
+          ? { ...b, folded: folds[doc.id + b.id] ?? b.folded }
+          : b,
+      )
+    : doc.blocks;
+  const hidden = hiddenBlocks(displayBlocks);
   let pythonCounter = 0;
   let numberListCounter = 0;
   const lastBlockId = doc.blocks[doc.blocks.length - 1]?.id ?? null;
 
   const renderBlock = (block: KinetikBlock) => {
+    const update = (next: KinetikBlock) => onUpdateBlock(block.id, next);
+    if (block.type === "image")
+      return <PictureBlock block={block} readMode={readMode} update={update} />;
+    if (block.type === "chart")
+      return (
+        <LinkedChart
+          block={block}
+          tables={tables}
+          readMode={readMode}
+          update={update}
+        />
+      );
+    if (block.type === "kanban")
+      return <BoardBlock block={block} readMode={readMode} update={update} />;
+    if (block.type === "flashcard")
+      return <CardBlock block={block} readMode={readMode} update={update} />;
     if (block.type === "python") {
       pythonCounter += 1;
       return (
@@ -1049,8 +1067,35 @@ export function DocumentSheet({
     ) {
       return (
         <div key={block.id} id={`block-${block.id}`}>
+          {block.type === "heading" && (
+            <button
+              type="button"
+              className="fold-section kinetik-no-print"
+              aria-label={
+                block.folded ? "Déplier la section" : "Replier la section"
+              }
+              aria-expanded={!block.folded}
+              onClick={() => {
+                if (readMode)
+                  setFolds((prev) => ({
+                    ...prev,
+                    [doc.id + block.id]: !block.folded,
+                  }));
+                else {
+                  onFocusBlock(block.id);
+                  update({ ...block, folded: !block.folded });
+                }
+              }}
+            >
+              {block.folded ? "▸ Déplier" : "▾ Replier"}
+            </button>
+          )}
           <InlineProseBlock
-            block={block}
+            block={
+              readMode || activeBlockId !== block.id
+                ? { ...block, content: resolveCells(block.content, tables) }
+                : block
+            }
             listIndex={
               block.type === "listitem" && block.listKind === "number"
                 ? numberListCounter
@@ -1070,6 +1115,27 @@ export function DocumentSheet({
             onMergePrevious={() => onMergeWithPreviousBlock(block.id)}
             onMoveFocus={(delta) => onFocusAdjacentBlock(block.id, delta)}
           />
+          {!readMode &&
+            activeBlockId === block.id &&
+            resolveCells(block.content, tables) !== block.content && (
+              <p className="ref-preview">
+                {resolveCells(block.content, tables)}
+              </p>
+            )}
+          {block.type === "listitem" &&
+            block.listKind === "todo" &&
+            (readMode ? (
+              <small>{block.due}</small>
+            ) : (
+              <label className="todo-date">
+                Échéance{" "}
+                <input
+                  type="date"
+                  value={block.due ?? ""}
+                  onChange={(e) => update({ ...block, due: e.target.value })}
+                />
+              </label>
+            ))}
         </div>
       );
     }
@@ -1110,7 +1176,7 @@ export function DocumentSheet({
           </div>
           {readMode ? (
             <p className="mt-1.5 text-[15.5px] leading-[1.68] text-ink-secondary">
-              {renderRichTokens(block.content, variables)}
+              {renderRichTokens(resolveCells(block.content, tables), variables)}
             </p>
           ) : (
             <textarea
@@ -1207,6 +1273,7 @@ export function DocumentSheet({
     if (block.type === "table") {
       return (
         <SpreadsheetBlock
+          name={tables.find((t) => t.id === block.id)!.reference}
           key={block.id}
           headers={block.headers}
           rows={block.rows}
@@ -1414,7 +1481,7 @@ export function DocumentSheet({
         ) : (
           /* 4. Corps continu du Document : Texte fluide + Cellules Python */
           <div>
-            {doc.blocks.map((block, blockIndex) => {
+            {displayBlocks.map((block, blockIndex) => {
               if (block.type === "listitem" && block.listKind === "number") {
                 numberListCounter += 1;
               } else {
@@ -1426,7 +1493,11 @@ export function DocumentSheet({
               return (
                 <div
                   key={block.id}
-                  className="element-row"
+                  className={
+                    hidden.has(block.id)
+                      ? "element-row folded-row"
+                      : "element-row"
+                  }
                   data-element={block.id}
                   data-drop={
                     drop?.id === block.id

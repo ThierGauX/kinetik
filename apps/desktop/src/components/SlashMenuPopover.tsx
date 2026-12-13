@@ -21,7 +21,7 @@ export const SHEET_SLASH_ITEMS: readonly SheetSlashItem[] = [
   {
     command: "/excel",
     label: "Tableur Excel",
-    description: "Grille éditable avec formules =SUM(), =AVG(), =A1*B1",
+    description: "Grille CSV éditable avec formules =SUM(), =AVG(), =A1*B1",
     blockType: "table",
     conversion: { type: "table" },
   },
@@ -104,6 +104,34 @@ export const SHEET_SLASH_ITEMS: readonly SheetSlashItem[] = [
     description: "Organigramme ou schéma vectoriel",
     blockType: "mermaid",
     conversion: { type: "mermaid" },
+  },
+  {
+    command: "/image",
+    label: "Image locale",
+    description: "Photo, capture et légende",
+    blockType: "image",
+    conversion: { type: "image" },
+  },
+  {
+    command: "/graphique",
+    label: "Graphique",
+    description: "Courbe ou barres liées au tableur",
+    blockType: "chart",
+    conversion: { type: "chart" },
+  },
+  {
+    command: "/kanban",
+    label: "Kanban",
+    description: "Tableau de tâches et échéances",
+    blockType: "kanban",
+    conversion: { type: "kanban" },
+  },
+  {
+    command: "/carte",
+    label: "Carte de révision",
+    description: "Question et réponse à réviser",
+    blockType: "flashcard",
+    conversion: { type: "flashcard" },
   },
   {
     command: "/sep",

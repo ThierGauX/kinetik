@@ -1,3 +1,6 @@
+import { pictureFile } from "./components/DataBlocks";
+import { expandPath, hiddenBlocks, normalizeTables } from "./services/cells";
+import { createBlockByType } from "@kinetik/shared";
 import { EditorTools, type Tool } from "./components/EditorTools";
 import { useEditHistory, versions } from "./services/history";
 import { organize, library } from "./services/library";
@@ -35,6 +38,7 @@ import {
 } from "./components/TopBar";
 import {
   downloadTextFile,
+  exportSnapshot,
   serializeDocumentToMarkdown,
   slugifyFilename,
 } from "./services/documentExport";
@@ -46,6 +50,11 @@ function makeElement(
   content = "",
 ): KinetikBlock {
   switch (kind.type) {
+    case "image":
+    case "chart":
+    case "kanban":
+    case "flashcard":
+      return { ...createBlockByType(kind.type), id };
     case "paragraph":
     case "quote":
     case "heading":
@@ -233,8 +242,8 @@ export function App() {
   useEffect(() => {
     if (!printId || currentDoc?.id !== printId || showDocumentHub) return;
     const timer = setTimeout(() => {
-      setPrintId("");
       window.print();
+      setPrintId("");
     }, 150);
     return () => clearTimeout(timer);
   }, [printId, currentDoc, showDocumentHub]);
@@ -261,7 +270,7 @@ export function App() {
       const baseName = slugifyFilename(doc.title);
 
       if (format === "pdf") {
-        window.print();
+        setPrintId(doc.id);
         return;
       }
       if (format === "markdown") {
@@ -270,23 +279,17 @@ export function App() {
         return;
       }
       if (format === "html") {
-        try {
-          const html = await engineClient.exportStandaloneHtml(doc, false);
-          downloadTextFile(`${baseName}.html`, html, "text/html;charset=utf-8");
-        } catch {
-          const md = serializeDocumentToMarkdown(doc);
-          const fallbackHtml = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${doc.title || "Kinetik"}</title></head><body><pre>${md.replace(/</g, "&lt;")}</pre></body></html>`;
-          downloadTextFile(
-            `${baseName}.html`,
-            fallbackHtml,
-            "text/html;charset=utf-8",
-          );
-        }
+        const { htmlDocument } = await import("./services/htmlDocument");
+        downloadTextFile(
+          baseName + ".html",
+          htmlDocument(doc),
+          "text/html;charset=utf-8",
+        );
         return;
       }
       if (format === "ipynb") {
         try {
-          const nb = await engineClient.exportIpynb(doc);
+          const nb = await engineClient.exportIpynb(exportSnapshot(doc));
           downloadTextFile(
             `${baseName}.ipynb`,
             JSON.stringify(nb, null, 2),
@@ -337,9 +340,14 @@ export function App() {
     else await proceed();
   }
 
-  function handleOpenWorkspaceDoc(id: string, print = false) {
+  function handleOpenWorkspaceDoc(id: string, print = false, target?: string) {
     if (library().items[id]?.trashed) return;
     void withDocument(id, (doc) => {
+      if (target)
+        doc = {
+          ...doc,
+          blocks: expandPath(doc.blocks, target),
+        };
       setDocumentState({ status: "success", data: doc });
       setSaveStatus("idle");
       setReadMode(print);
@@ -347,12 +355,14 @@ export function App() {
       setActiveBlockId(
         print
           ? null
-          : (doc.blocks.find((b) => b.id === point?.block)?.id ??
+          : (target ??
+              doc.blocks.find((b) => b.id === point?.block)?.id ??
               doc.blocks[0]?.id ??
               null),
       );
       setShowDocumentHub(false);
       if (print) setPrintId(id);
+      if (target) revealBlock(target);
     });
   }
 
@@ -378,7 +388,7 @@ export function App() {
     (mutator: (doc: KinetikDocument) => KinetikDocument) => {
       setDocumentState((prev) => {
         if (prev.status !== "success") return prev;
-        const next = mutator(prev.data);
+        const next = normalizeTables(mutator(prev.data), prev.data);
         return {
           status: "success",
           data: {
@@ -488,7 +498,11 @@ export function App() {
           current.type === "heading" ||
           current.type === "listitem" ||
           current.type === "quote"
-            ? { ...current, content: beforeText }
+            ? {
+                ...current,
+                ...(current.type === "heading" ? { folded: false } : {}),
+                content: beforeText,
+              }
             : { id: current.id, type: "paragraph", content: beforeText };
 
         const inserted: KinetikBlock =
@@ -596,9 +610,15 @@ export function App() {
       if (documentState.status !== "success") return;
       const blocks = documentState.data.blocks;
       const idx = blocks.findIndex((b) => b.id === blockId);
+      const hidden = hiddenBlocks(blocks);
       for (let i = idx + delta; i >= 0 && i < blocks.length; i += delta) {
         const next = blocks[i]!;
-        if (next.type === "divider" || next.type === "checklist") continue;
+        if (
+          hidden.has(next.id) ||
+          next.type === "divider" ||
+          next.type === "checklist"
+        )
+          continue;
         position.current = delta === 1 ? 0 : 2147483647;
         setActiveBlockId(next.id);
         return;
@@ -644,6 +664,9 @@ export function App() {
     mutateDocument((doc) => {
       const blocks = [...doc.blocks];
       const index = blocks.findIndex((b) => b.id === target);
+      const parent = blocks[index];
+      if (!before && parent?.type === "heading" && parent.folded)
+        blocks[index] = { ...parent, folded: false };
       blocks.splice(
         index < 0 ? blocks.length : index + (before ? 0 : 1),
         0,
@@ -736,6 +759,23 @@ export function App() {
     const index = currentDoc.blocks.findIndex((b) => b.id === id);
     const block = currentDoc.blocks[index];
     if (!block) return;
+    if (kind === "card") {
+      if (block.type !== "paragraph") return;
+      const split = block.content.search(/[?\n]/);
+      const end = split < 0 ? block.content.length : split + 1;
+      const card: KinetikBlock = {
+        type: "flashcard",
+        id,
+        question: block.content.slice(0, end).trim(),
+        answer: block.content.slice(end).trim(),
+      };
+      mutateDocument((doc) => ({
+        ...doc,
+        blocks: doc.blocks.map((b) => (b.id === id ? card : b)),
+      }));
+      revealBlock(id);
+      return;
+    }
     if (kind === "copy") {
       const copy = { ...block, id: makeBlockId("copy") };
       mutateDocument((doc) => {
@@ -921,6 +961,54 @@ export function App() {
       {tool && currentDoc && (
         <EditorTools
           key={tool}
+          source={(id, block) => {
+            setTool(null);
+            if (id === currentDoc.id) {
+              if (hiddenBlocks(currentDoc.blocks).has(block))
+                mutateDocument((d) => ({
+                  ...d,
+                  blocks: expandPath(d.blocks, block),
+                }));
+              revealBlock(block);
+            } else {
+              if (pending.current) void saveDocumentNow(pending.current);
+              handleOpenWorkspaceDoc(id, false, block);
+            }
+          }}
+          insertSpeech={(text) => {
+            const saved = savedCaret(currentDoc.id);
+            const block = currentDoc.blocks.find(
+              (b) => b.id === (activeBlockId ?? saved?.block),
+            );
+            setTool(null);
+            if (block && "content" in block) {
+              const at =
+                saved?.block === block.id ? saved.offset : block.content.length;
+              position.current = at + text.length;
+              mutateDocument((d) => ({
+                ...d,
+                blocks: d.blocks.map((b) =>
+                  b.id === block.id
+                    ? {
+                        ...block,
+                        content:
+                          block.content.slice(0, at) +
+                          text +
+                          block.content.slice(at),
+                      }
+                    : b,
+                ),
+              }));
+              revealBlock(block.id);
+            } else {
+              const id = makeBlockId("dictation");
+              mutateDocument((d) => ({
+                ...d,
+                blocks: [...d.blocks, { id, type: "paragraph", content: text }],
+              }));
+              revealBlock(id);
+            }
+          }}
           doc={currentDoc}
           tool={tool}
           setTool={setTool}
@@ -960,7 +1048,7 @@ export function App() {
             },
             "Exporter en PDF": () => {
               setTool(null);
-              requestAnimationFrame(() => window.print());
+              setPrintId(currentDoc.id);
             },
             "Exporter en Markdown": () => {
               setTool(null);
@@ -1195,6 +1283,44 @@ export function App() {
       ) : (
         <div
           ref={sheet}
+          onPaste={(e) => {
+            const file = Array.from(e.clipboardData.files).find((f) =>
+              f.type.startsWith("image/"),
+            );
+            if (!file || readMode || !currentDoc) return;
+            e.preventDefault();
+            const parent =
+              e.target instanceof Element
+                ? e.target.closest<HTMLElement>("[data-element]")?.dataset
+                    .element
+                : activeBlockId;
+            void pictureFile(file)
+              .then((src) => {
+                if (editingId.current !== currentDoc.id) return;
+                const existing = currentDoc.blocks.find((b) => b.id === parent);
+                const id =
+                  existing?.type === "image"
+                    ? existing.id
+                    : makeBlockId("image");
+                mutateDocument((doc) => {
+                  const blocks = [...doc.blocks];
+                  const idx = blocks.findIndex((b) => b.id === parent);
+                  if (existing?.type === "image" && idx >= 0)
+                    blocks[idx] = { ...existing, src };
+                  else
+                    blocks.splice(idx < 0 ? blocks.length : idx + 1, 0, {
+                      id,
+                      type: "image",
+                      src,
+                      caption: "",
+                      width: 85,
+                    });
+                  return { ...doc, blocks };
+                });
+                revealBlock(id);
+              })
+              .catch((error) => setNotice(String(error)));
+          }}
           className="sheet-enter"
           key={currentDoc?.id}
           onInputCapture={(event) => typingFeedback(event, sound)}
@@ -1224,7 +1350,7 @@ export function App() {
             variables={variables}
             activeBlockId={activeBlockId}
             executingBlockId={executingBlockId}
-            readMode={readMode}
+            readMode={readMode || !!printId}
             onFocusBlock={setActiveBlockId}
             onStartWriting={(content) => {
               const block = makeElement(

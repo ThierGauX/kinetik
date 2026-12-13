@@ -27,7 +27,26 @@
 
 ## Prise en main de l’éditeur
 
-[Voir les deux étapes réalisées et les dix propositions suivantes](ROADMAP.md)
+[Voir les quatre étapes et leurs critères de validation](ROADMAP.md)
+
+### Construire un rapport
+
+1. Insérez un tableur avec `/excel`. **Importer CSV** remplace la grille. Utilisez un fichier UTF-8 de 2 Mo et 20 000 cellules maximum, avec en-têtes et séparateur virgule, point-virgule ou tabulation. L’export CSV conserve les formules.
+2. Insérez `/graphique`, sélectionnez le tableur et une plage comme `A1:B3`. La première colonne donne les libellés, la dernière les valeurs. Choisissez des barres ou une courbe.
+3. Écrivez `Total {{T1.B3}}` dans un paragraphe. Remplacez T1 par le numéro affiché sur la grille. Le montant suit les calculs, y compris dans l’export HTML autonome.
+4. Collez une capture ou utilisez `/image` pour régler sa largeur et sa légende. Chaque image intégrée occupe une partie du stockage local partagé et doit peser moins de 2,2 Mo.
+5. Les titres `/h1`, `/h2` et `/h3` replient le contenu jusqu’au prochain titre de niveau égal ou supérieur. L’impression inclut les sections repliées.
+
+### Organiser et réviser
+
+- Insérez `/kanban` et déplacez une tâche avec **Alt + ← ou →**. Ajoutez une échéance sur une carte ou une tâche `/todo`. Ouvrez **Commandes → Agenda** pour cocher les tâches de la feuille.
+- Utilisez `/carte` ou **⋯ → Créer une carte** sur un paragraphe tel que « Capitale du Portugal ? Lisbonne ». **Commandes → Réviser** repropose les réponses oubliées après une minute, puis espace les réussites de 1 à 30 jours.
+- **Commandes → Assistant local** recherche des extraits par mots-clés dans les notes locales du dossier choisi. Cliquez sur **Source** pour ouvrir le passage. Les autres documents verrouillés et la corbeille sont exclus.
+- **Commandes → Dictée** utilise le micro avec votre autorisation. Arrêtez, corrigez la transcription française puis insérez-la en une seule action. Le traitement se fait sur l’appareil. Le micro nécessite un contexte compatible comme localhost ou HTTPS.
+
+Le premier démarrage depuis les sources ou la première compilation télécharge le [modèle français Vosk 0.22](https://alphacephei.com/vosk/models) (environ 42 Mo, [licence Apache 2.0](apps/desktop/public/Apache-2.0.txt)). Le script vérifie son empreinte et le reconditionne pour vosk-browser. Pour préparer le projet hors ligne, placez préalablement `vosk-model-small-fr-0.22.zip` dans `apps/desktop/public/speech/`. Le modèle préparé est inclus dans la compilation.
+
+### Raccourcis et réglages
 
 En mode édition, tapez directement dans la feuille. **Ctrl ou Cmd + ↑ / ↓** change de bloc et **Maj + F10** ouvre ses options. Les boutons de marge apparaissent au survol ou au toucher sur écran tactile.
 
@@ -98,7 +117,7 @@ Dans Kinetik, un document n'est plus un simple fichier texte statique : c'est un
 * **Écran d'ouverture & Bibliothèque de documents** : accueil typographique **« Hi Gauthier. »** (ouverture à la touche `Espace` avec transition fluide) menant au Hub **Mes documents & Templates** (recherche instantanée, modèles prêts à l'emploi et import `.ipynb`).
 * **Feuille de document continue** : édition directe sans cadre de formulaire superflu, avec modes **Édition** et **Lecture**.
 * **Markdown vivant & Barre de mise en forme** :
-  * Styles inline complets : **gras** (`**...**`, `Ctrl+B`), *italique* (`*...*`, `Ctrl+I`), <u>souligné</u> (`__...__`, `Ctrl+U`), ~~barré~~ (`~~...~~`, `Ctrl+Shift+X`), surlignage Volt (`==...==`, `Ctrl+Shift+H`), `code` (`` `...` ``, `Ctrl+E`), `$math$` (`Ctrl+M`) et `[lien](url)` (`Ctrl+K`).
+  * Styles inline complets : **gras** (`**...**`, `Ctrl+B`), *italique* (`*...*`, `Ctrl+I`), <u>souligné</u> (`__...__`, `Ctrl+U`), ~~barré~~ (`~~...~~`, `Ctrl+Shift+X`), surlignage Volt (`==...==`, `Ctrl+Shift+H`), `code` (`` `...` ``, `Ctrl+E`), `$math$` (`Ctrl+M`) et `[lien](url)` (barre de mise en forme).
   * Raccourcis de blocs en début de ligne : `# `, `## `, `### `, `- ` / `* ` (puces), `1. ` (numérotée), `[] ` / `[ ] ` (todo), `> ` (citation), `---` (séparateur), `/py`.
 * **Menu Slash (`/`)** : un appui sur `/` en début de ligne ouvre le sélecteur de type de bloc (`/py`, `/texte`, `/h1`, `/h2`, `/h3`, `/liste`, `/num`, `/todo`, `/citation`, `/sep`).
 * **Blocs riches intégrés** :

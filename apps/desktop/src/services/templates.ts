@@ -153,8 +153,8 @@ const collections: Record<string, string[][]> = {
     ],
     [
       "Kanban",
-      "Tableau de suivi manuel",
-      "@À faire|En cours|Terminé;Maquette|Recherche|Brief;Tests||;Publication||",
+      "Déplacez les cartes avec Alt + ← ou →",
+      "%Maquette|Tests|Publication|Recherche|Brief",
       "#À débloquer",
       "!Obtenir un retour sur la maquette",
       "#Rétrospective",
@@ -330,6 +330,18 @@ function block(line: string, i: number): KinetikBlock {
   const id = "part-" + i,
     content = line.slice(1);
   switch (line[0]) {
+    case "%":
+      return {
+        id,
+        type: "kanban",
+        cards: content
+          .split("|")
+          .map((text, index) => ({
+            id: id + "-" + index,
+            text,
+            stage: index < 3 ? 0 : index === 3 ? 1 : 2,
+          })),
+      };
     case "#":
       return { id, type: "heading", level: 2, content };
     case ">":

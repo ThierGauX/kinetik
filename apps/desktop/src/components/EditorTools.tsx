@@ -1,3 +1,6 @@
+import { Agenda, Review } from "./StudyBlocks";
+import { NoteSearch } from "./NoteSearch";
+import { Dictation } from "./Dictation";
 import { useEffect, useState } from "react";
 import type {
   KinetikDocument,
@@ -11,7 +14,15 @@ import { library } from "../services/library";
 import { serializeDocumentToMarkdown } from "../services/documentExport";
 
 export type Tool =
-  "Commandes" | "Rechercher" | "Sélection" | "Versions" | "Liens";
+  | "Agenda"
+  | "Réviser"
+  | "Dictée"
+  | "Assistant local"
+  | "Commandes"
+  | "Rechercher"
+  | "Sélection"
+  | "Versions"
+  | "Liens";
 export type Edit = (change: Partial<KinetikDocument>) => void;
 function summary(b: KinetikBlock) {
   return "content" in b
@@ -337,7 +348,11 @@ export function EditorTools({
   change,
   open,
   commands,
+  insertSpeech,
+  source,
 }: {
+  insertSpeech: (text: string) => void;
+  source: (id: string, block: string) => void;
   doc: KinetikDocument;
   tool: Tool;
   setTool: (t: Tool | null) => void;
@@ -348,7 +363,16 @@ export function EditorTools({
   const [query, setQuery] = useState("");
   const close = () => setTool(null);
   const actions: Record<string, () => void> = { ...commands };
-  for (const t of ["Rechercher", "Sélection", "Versions", "Liens"] as const)
+  for (const t of [
+    "Rechercher",
+    "Sélection",
+    "Versions",
+    "Liens",
+    "Agenda",
+    "Réviser",
+    "Dictée",
+    "Assistant local",
+  ] as const)
     actions[t] = () => setTool(t);
   const matches = Object.entries(actions).filter(([text]) =>
     text.toLowerCase().includes(query.toLowerCase()),
@@ -394,6 +418,10 @@ export function EditorTools({
         <Versions doc={doc} change={change} close={close} />
       )}
       {tool === "Rechercher" && <Find doc={doc} change={change} />}
+      {tool === "Agenda" && <Agenda doc={doc} change={change} />}
+      {tool === "Réviser" && <Review doc={doc} change={change} />}
+      {tool === "Dictée" && <Dictation insert={insertSpeech} />}
+      {tool === "Assistant local" && <NoteSearch doc={doc} open={source} />}
       {tool === "Liens" && <Links doc={doc} change={change} open={open} />}
     </dialog>
   );

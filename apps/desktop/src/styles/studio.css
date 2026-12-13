@@ -976,3 +976,137 @@ dialog:not(.launch)::backdrop {
 .desk-tools button:disabled {
   opacity: 0.45;
 }
+.rich-panel {
+  margin: 1.4rem 0;
+  padding: 1.3rem;
+  border: 1px solid var(--border-rule);
+  border-radius: 18px;
+  background: var(--surface-subtle);
+  break-inside: avoid;
+}
+.rich-panel :is(input[type="text"], textarea, select, input[type="date"]),
+.desk-tools textarea {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-rule);
+  background: var(--surface);
+  font-size: 14px;
+  width: 100%;
+  min-width: 0;
+}
+.rich-panel .tools :is(input, select) {
+  width: auto;
+  flex: 1;
+  min-width: 100px;
+}
+.rich-panel .tools,
+.rich-panel > small {
+  margin: 10px 0;
+  display: flex;
+}
+.rich-panel small,
+.todo-date,
+.fold-section,
+.ref-preview {
+  font: 12px var(--font-mono);
+  color: var(--text-muted);
+}
+.picture img {
+  display: block;
+  margin: auto;
+  max-width: 100%;
+  border-radius: 10px;
+}
+.picture figcaption {
+  text-align: center;
+  margin-top: 8px;
+}
+.csv-upload {
+  cursor: pointer;
+  border: 1px solid var(--border-rule);
+  border-radius: 20px;
+  padding: 5px 12px;
+}
+.csv-upload:is(:hover, :focus-within) {
+  background: var(--accent);
+  color: #111;
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.board h4 {
+  font-size: 13px;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+.board section {
+  min-height: 100px;
+  padding: 8px;
+}
+.board [data-card] {
+  border: 1px solid var(--border-rule);
+  padding: 8px;
+  background: var(--surface);
+  border-radius: 12px;
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+  animation: ink-in 0.3s;
+}
+.board [data-card] input {
+  padding: 6px;
+  border: none;
+}
+.board .tools button {
+  padding: 3px 10px;
+}
+.board .tools button:last-child {
+  margin-left: auto;
+}
+.board section:nth-child(2) {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  border-radius: 15px;
+}
+.todo-date {
+  display: flex;
+  gap: 12px;
+  margin: 6px 0 12px 25px;
+}
+.fold-section {
+  float: right;
+  margin-top: 1.1rem;
+  position: relative;
+  z-index: 2;
+  padding: 5px;
+}
+.ref-preview {
+  padding: 8px 12px;
+  background: var(--surface-subtle);
+}
+@media screen {
+  .element-row.folded-row {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .board {
+    grid-template-columns: 1fr;
+  }
+  .rich-panel {
+    padding: 12px;
+  }
+}
+@media print {
+  .element-row {
+    margin: 0;
+    padding: 0;
+  }
+  .rich-panel {
+    background: white;
+    color: black;
+  }
+  .board {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

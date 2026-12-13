@@ -11,6 +11,10 @@ export type ListKind = "bullet" | "number" | "todo";
 
 /** Conversion d'un bloc texte vers un autre type (barre d'outils, menu Slash, raccourcis Markdown). */
 export type BlockConversion =
+  | { readonly type: "image" }
+  | { readonly type: "chart" }
+  | { readonly type: "kanban" }
+  | { readonly type: "flashcard" }
   | { readonly type: "paragraph" }
   | { readonly type: "heading"; readonly level: 1 | 2 | 3 }
   | { readonly type: "listitem"; readonly listKind: ListKind }
@@ -45,8 +49,37 @@ export interface BlockComment {
 
 export type KinetikBlock =
   | {
+      readonly type: "image";
+      readonly id: string;
+      readonly src: string;
+      readonly caption: string;
+      readonly width: number;
+    }
+  | {
+      readonly type: "chart";
+      readonly id: string;
+      readonly source: string;
+      readonly range: string;
+      readonly style: "bars" | "line";
+      readonly title: string;
+    }
+  | {
+      readonly type: "kanban";
+      readonly id: string;
+      readonly cards: readonly BoardCard[];
+    }
+  | {
+      readonly type: "flashcard";
+      readonly id: string;
+      readonly question: string;
+      readonly answer: string;
+      readonly due?: number;
+      readonly streak?: number;
+    }
+  | {
       readonly id: string;
       readonly type: "heading";
+      readonly folded?: boolean;
       readonly level: 1 | 2 | 3;
       readonly content: string;
     }
@@ -88,6 +121,7 @@ export type KinetikBlock =
   | {
       readonly id: string;
       readonly type: "table";
+      readonly reference?: string;
       readonly headers: readonly string[];
       readonly rows: readonly (readonly string[])[];
     }
@@ -98,6 +132,7 @@ export type KinetikBlock =
   | {
       readonly id: string;
       readonly type: "listitem";
+      readonly due?: string;
       readonly listKind: ListKind;
       readonly checked?: boolean;
       readonly content: string;
@@ -117,11 +152,18 @@ export type KinetikBlock =
       readonly lastDurationMs?: number;
     };
 
+export interface BoardCard {
+  readonly id: string;
+  readonly text: string;
+  readonly stage: 0 | 1 | 2;
+  readonly due?: string;
+}
 export type KinetikBlockType = KinetikBlock["type"];
 
 export type WorkspaceProfile = "writing" | "python-lab" | "lan-duo";
 
 export interface KinetikDocument {
+  readonly nextTable?: number;
   readonly links?: readonly string[];
   readonly collection?: string;
   readonly schemaVersion: "0.3.0";
@@ -158,7 +200,8 @@ export const SLASH_MENU_ITEMS: readonly SlashMenuItem[] = [
   {
     command: "/py",
     label: "Cellule Python (Jupyter)",
-    description: "Code exécutable, graphes SVG/Matplotlib & tableaux interactifs",
+    description:
+      "Code exécutable, graphes SVG/Matplotlib & tableaux interactifs",
     blockType: "python",
   },
   {
@@ -191,7 +234,8 @@ export const SLASH_MENU_ITEMS: readonly SlashMenuItem[] = [
   {
     command: "/math",
     label: "Équation LaTeX",
-    description: "Bloc mathématique rendu en direct (fractions, intégrales, sommes)",
+    description:
+      "Bloc mathématique rendu en direct (fractions, intégrales, sommes)",
     blockType: "latex",
   },
   {
@@ -257,7 +301,7 @@ export type RichInlineToken =
  */
 export function parseRichInlineTokens(
   content: string,
-  variables: Record<string, VariableSummary>
+  variables: Record<string, VariableSummary>,
 ): RichInlineToken[] {
   const regex =
     /(\{\{\s*[a-zA-Z_][a-zA-Z0-9_]*\s*\}\}|\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|~~[^~]+~~|==[^=]+==|\[[^\]]+\]\([^)\s]+\)|\$[^$]+\$|\*[^*]+\*)/g;
@@ -280,24 +324,40 @@ export function parseRichInlineTokens(
         resolvedValue: entry?.preview,
         isResolved: Boolean(entry),
       });
-    } else if (token.startsWith("***") && token.endsWith("***") && token.length > 6) {
+    } else if (
+      token.startsWith("***") &&
+      token.endsWith("***") &&
+      token.length > 6
+    ) {
       tokens.push({ kind: "bolditalic", text: token.slice(3, -3) });
     } else if (token.startsWith("**") && token.endsWith("**")) {
       tokens.push({ kind: "bold", text: token.slice(2, -2) });
-    } else if (token.startsWith("__") && token.endsWith("__") && token.length > 4) {
+    } else if (
+      token.startsWith("__") &&
+      token.endsWith("__") &&
+      token.length > 4
+    ) {
       tokens.push({ kind: "underline", text: token.slice(2, -2) });
     } else if (token.startsWith("`") && token.endsWith("`")) {
       tokens.push({ kind: "code", text: token.slice(1, -1) });
-    } else if (token.startsWith("~~") && token.endsWith("~~") && token.length > 4) {
+    } else if (
+      token.startsWith("~~") &&
+      token.endsWith("~~") &&
+      token.length > 4
+    ) {
       tokens.push({ kind: "strike", text: token.slice(2, -2) });
-    } else if (token.startsWith("==") && token.endsWith("==") && token.length > 4) {
+    } else if (
+      token.startsWith("==") &&
+      token.endsWith("==") &&
+      token.length > 4
+    ) {
       tokens.push({ kind: "highlight", text: token.slice(2, -2) });
     } else if (token.startsWith("[")) {
       const linkMatch = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(token);
       tokens.push(
         linkMatch
           ? { kind: "link", text: linkMatch[1] ?? "", href: linkMatch[2] ?? "" }
-          : { kind: "text", text: token }
+          : { kind: "text", text: token },
       );
     } else if (token.startsWith("$") && token.endsWith("$")) {
       tokens.push({ kind: "math", expression: token.slice(1, -1) });
@@ -318,16 +378,32 @@ export function parseRichInlineTokens(
 
 export function createBlockByType(
   blockType: KinetikBlockType,
-  headingLevel: 1 | 2 | 3 = 2
+  headingLevel: 1 | 2 | 3 = 2,
 ): KinetikBlock {
   const id = `blk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   switch (blockType) {
+    case "image":
+      return { id, type: "image", src: "", caption: "", width: 85 };
+    case "chart":
+      return {
+        id,
+        type: "chart",
+        source: "",
+        range: "A1:B2",
+        style: "bars",
+        title: "Mon graphique",
+      };
+    case "kanban":
+      return { id, type: "kanban", cards: [] };
+    case "flashcard":
+      return { id, type: "flashcard", question: "", answer: "" };
     case "heading":
       return {
         id,
         type: "heading",
         level: headingLevel,
-        content: headingLevel === 1 ? "Nouveau Grand Titre" : "Nouvelle Section",
+        content:
+          headingLevel === 1 ? "Nouveau Grand Titre" : "Nouvelle Section",
       };
     case "python":
       return {
@@ -345,7 +421,8 @@ export function createBlockByType(
       return {
         id,
         type: "latex",
-        expression: "\\mathcal{E}_{tot} = \\sum_{i=1}^{N} \\frac{1}{2} m_i v_i^2 + \\int_{a}^{b} F(x)\\,dx",
+        expression:
+          "\\mathcal{E}_{tot} = \\sum_{i=1}^{N} \\frac{1}{2} m_i v_i^2 + \\int_{a}^{b} F(x)\\,dx",
         caption: "Énergie mécanique & travail d'une force",
       };
     case "mermaid":
@@ -374,9 +451,21 @@ export function createBlockByType(
         id,
         type: "checklist",
         items: [
-          { id: `${id}-1`, text: "Tester le menu Slash `/` et LaTeX", checked: true },
-          { id: `${id}-2`, text: "Exécuter une courbe Python interactive", checked: false },
-          { id: `${id}-3`, text: "Inviter Aubin sur le réseau local LAN", checked: false },
+          {
+            id: `${id}-1`,
+            text: "Tester le menu Slash `/` et LaTeX",
+            checked: true,
+          },
+          {
+            id: `${id}-2`,
+            text: "Exécuter une courbe Python interactive",
+            checked: false,
+          },
+          {
+            id: `${id}-3`,
+            text: "Inviter Aubin sur le réseau local LAN",
+            checked: false,
+          },
         ],
       };
     case "table":
@@ -394,7 +483,8 @@ export function createBlockByType(
       return {
         id,
         type: "quote",
-        content: "Un document vivant doit penser à la vitesse de celui qui l'écrit.",
+        content:
+          "Un document vivant doit penser à la vitesse de celui qui l'écrit.",
         author: "Gauthier & Aubin",
       };
     case "divider":
@@ -409,7 +499,9 @@ export function createBlockByType(
   }
 }
 
-export function createEmptyDocument(themeId: ThemeId = "obsidian-oled"): KinetikDocument {
+export function createEmptyDocument(
+  themeId: ThemeId = "obsidian-oled",
+): KinetikDocument {
   return {
     schemaVersion: "0.3.0",
     id: `doc-${Date.now().toString(36)}`,

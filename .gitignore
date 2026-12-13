@@ -48,3 +48,4 @@ pnpm-debug.log*
 workspace_docs/
 
 /apps/desktop/public/python/
+/apps/desktop/public/speech/

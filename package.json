@@ -18,6 +18,7 @@
     "dev:engine": "PYTHONPATH=engine/python/src python3 -m kinetik_engine --host 127.0.0.1 --port 8765",
     "dev:tauri": "npm --workspace @kinetik/desktop run tauri -- dev",
     "build": "npm --workspace @kinetik/shared run build && npm --workspace @kinetik/desktop run build",
+    "build:mac": "npm run build && python3 scripts/mac/package.py",
     "build:tauri": "npm --workspace @kinetik/desktop run tauri -- build",
     "typecheck": "npm --workspace @kinetik/shared run typecheck && npm --workspace @kinetik/desktop run typecheck",
     "test:engine": "PYTHONPATH=engine/python/src python3 -m unittest discover -s engine/python/tests -v"

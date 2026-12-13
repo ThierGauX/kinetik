@@ -1,6 +1,7 @@
 import { evaluateCellValue, colIndexToLetter } from "../services/cells";
 import { CSVControls } from "./DataBlocks";
 import { useMemo, useState } from "react";
+import { tr, useLanguage } from "../services/i18n";
 
 interface SpreadsheetBlockProps {
   name: string;
@@ -22,6 +23,7 @@ export function SpreadsheetBlock({
   onChange,
   onDelete,
 }: SpreadsheetBlockProps) {
+  const [lang] = useLanguage();
   const [selectedCell, setSelectedCell] = useState<{
     row: number;
     col: number;
@@ -80,7 +82,7 @@ export function SpreadsheetBlock({
 
   return (
     <section
-      aria-label="Tableur Kinetik"
+      aria-label={tr(lang, "Tableur Kinetik", "Kinetik Spreadsheet")}
       className="my-7 border border-rule-strong bg-paper kinetik-appear"
     >
       {/* Barre technique du tableur */}
@@ -90,7 +92,9 @@ export function SpreadsheetBlock({
             aria-hidden="true"
             className="inline-block h-2.5 w-2.5 border border-rule-strong bg-volt"
           />
-          <span className="font-semibold text-ink">TABLEUR · {name}</span>
+          <span className="font-semibold text-ink">
+            {tr(lang, "TABLEUR", "SPREADSHEET")} · {name}
+          </span>
           {!readMode && (
             <span className="hidden text-ink-muted sm:inline">
               • =SUM(A1:A3), =AVG(...), =A1*1.2
@@ -105,7 +109,7 @@ export function SpreadsheetBlock({
               onClick={addRow}
               className="border border-rule bg-paper px-2 py-0.5 text-ink hover:border-rule-strong hover:bg-volt"
             >
-              + LIGNE
+              {tr(lang, "+ LIGNE", "+ ROW")}
             </button>
             <button
               type="button"
@@ -113,7 +117,7 @@ export function SpreadsheetBlock({
               disabled={rows.length <= 1}
               className="border border-rule bg-paper px-2 py-0.5 text-ink-muted hover:border-rule-strong hover:text-ink disabled:opacity-40"
             >
-              - LIGNE
+              {tr(lang, "- LIGNE", "- ROW")}
             </button>
             <button
               type="button"
@@ -135,7 +139,7 @@ export function SpreadsheetBlock({
               onClick={onDelete}
               className="ml-1 text-ink-muted hover:text-danger"
             >
-              SUPPRIMER
+              {tr(lang, "SUPPRIMER", "DELETE")}
             </button>
           </div>
         )}
@@ -161,14 +165,18 @@ export function SpreadsheetBlock({
           <span className="text-ink-muted italic">fx</span>
           {selectedCell && (
             <button
-              title="Copier la référence à coller dans le texte"
+              title={tr(
+                lang,
+                "Copier la référence à coller dans le texte",
+                "Copy reference to paste in text",
+              )}
               onClick={() =>
                 navigator.clipboard.writeText(
                   "{{" + name + "." + selectedLabel + "}}",
                 )
               }
             >
-              Copier {"{{" + name + "." + selectedLabel + "}}"}
+              {tr(lang, "Copier", "Copy")} {"{{" + name + "." + selectedLabel + "}}"}
             </button>
           )}
           <input
@@ -177,8 +185,16 @@ export function SpreadsheetBlock({
             disabled={selectedCell === null}
             placeholder={
               selectedCell === null
-                ? "Cliquez une cellule pour éditer une valeur ou formule (=SUM(A1:A3))"
-                : "Valeur ou formule (=SUM(A1:A3), =A1+B1)…"
+                ? tr(
+                    lang,
+                    "Cliquez une cellule pour éditer une valeur ou formule (=SUM(A1:A3))",
+                    "Click a cell to edit a value or formula (=SUM(A1:A3))",
+                  )
+                : tr(
+                    lang,
+                    "Valeur ou formule (=SUM(A1:A3), =A1+B1)…",
+                    "Value or formula (=SUM(A1:A3), =A1+B1)…",
+                  )
             }
             onChange={(e) => {
               if (selectedCell) {

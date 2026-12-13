@@ -11,16 +11,20 @@ import {
   Clock,
   Crosshair,
   LayoutGrid,
+  ListChecks,
   Maximize2,
   Minimize2,
   Minus,
+  Play,
   Plus,
+  Printer,
+  StickyNote,
   SunMoon,
   X,
 } from "lucide-react";
 import { LatexRenderer } from "./LatexRenderer";
 import { MermaidRenderer } from "./MermaidRenderer";
-import { preference } from "../services/preferences";
+import { preference, remember } from "../services/preferences";
 import { tr, useLanguage } from "../services/i18n";
 
 interface PresentationSlidesModalProps {
@@ -28,6 +32,8 @@ interface PresentationSlidesModalProps {
   readonly onClose: () => void;
   readonly document: KinetikDocument;
   readonly variables: Record<string, VariableSummary>;
+  readonly executingBlockId?: string | null;
+  readonly onRunPythonBlock?: (blockId: string, code: string) => void;
 }
 
 interface SlidePage {
@@ -87,11 +93,99 @@ function blockWeight(blk: KinetikBlock): number {
 
 const SLIDE_BUDGET = 6.2;
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function exportSlidesToPdf(docTitle: string, slides: readonly SlidePage[]) {
+  const win = window.open("", "_blank", "width=1280,height=720");
+  if (!win) return;
+  const htmlSlides = slides
+    .map((s, idx) => {
+      const body = s.isCover
+        ? `<div class="cover"><div class="bar"></div><h1>${escapeHtml(s.title)}</h1>${
+            s.subtitle ? `<p class="sub">${escapeHtml(s.subtitle)}</p>` : ""
+          }</div>`
+        : `<div class="head"><div class="bar"></div><h2>${escapeHtml(s.title)}</h2></div><div class="body">${s.blocks
+            .map((b) => {
+              if (b.type === "paragraph") return `<p>${escapeHtml(b.content)}</p>`;
+              if (b.type === "listitem") return `<p>• ${escapeHtml(b.content)}</p>`;
+              if (b.type === "heading") return `<h3>${escapeHtml(b.content)}</h3>`;
+              if (b.type === "quote") return `<blockquote>${escapeHtml(b.content)}</blockquote>`;
+              if (b.type === "callout") return `<div class="callout"><strong>${escapeHtml(b.title || "")}</strong> ${escapeHtml(b.content)}</div>`;
+              if (b.type === "latex") return `<pre class="math">${escapeHtml(b.expression)}</pre>`;
+              if (b.type === "python") {
+                const figs = (b.lastFigures ?? [])
+                  .map((f) =>
+                    f.format === "svg"
+                      ? `<div class="fig">${f.data}</div>`
+                      : `<img class="fig" src="data:image/png;base64,${f.data}" />`,
+                  )
+                  .join("");
+                return `<pre class="code">${escapeHtml(b.code)}</pre>${
+                  b.lastStdout ? `<pre class="out">${escapeHtml(b.lastStdout)}</pre>` : ""
+                }${figs}`;
+              }
+              if (b.type === "table") {
+                const th = b.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("");
+                const trs = b.rows
+                  .map((r) => `<tr>${r.map((c) => `<td>${escapeHtml(c)}</td>`).join("")}</tr>`)
+                  .join("");
+                return `<table><thead><tr>${th}</tr></thead><tbody>${trs}</tbody></table>`;
+              }
+              if (b.type === "image" && b.src) {
+                return `<figure><img src="${b.src}" />${
+                  b.caption ? `<figcaption>${escapeHtml(b.caption)}</figcaption>` : ""
+                }</figure>`;
+              }
+              if (b.type === "flashcard") {
+                return `<div class="callout"><strong>${escapeHtml(b.question)}</strong><div>${escapeHtml(b.answer)}</div></div>`;
+              }
+              return "";
+            })
+            .join("")}</div>`;
+      return `<section class="slide"><div class="meta"><span>kinetik®</span><span>${String(idx + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}</span></div>${body}</section>`;
+    })
+    .join("");
+
+  win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(
+    docTitle,
+  )} — Slides</title><style>
+    @page { size: 13.333in 7.5in landscape; margin: 0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, system-ui, sans-serif; background: #fff; color: #111; }
+    .slide { width: 13.333in; height: 7.5in; padding: 0.65in 0.8in; page-break-after: always; display: flex; flex-direction: column; gap: 0.25in; overflow: hidden; }
+    .slide:last-child { page-break-after: auto; }
+    .meta { display: flex; justify-content: space-between; font: 600 12px monospace; color: #666; text-transform: uppercase; }
+    .bar { width: 56px; height: 5px; background: #111; border-radius: 99px; margin-bottom: 14px; }
+    .cover { margin: auto 0; }
+    h1 { font-size: 56px; margin: 0; line-height: 1.05; letter-spacing: -0.04em; }
+    h2 { font-size: 36px; margin: 0; line-height: 1.1; letter-spacing: -0.03em; }
+    .sub { font-size: 22px; color: #555; margin-top: 14px; }
+    .body { display: grid; gap: 12px; font-size: 20px; line-height: 1.5; }
+    p { margin: 0; }
+    blockquote { margin: 0; padding-left: 18px; border-left: 4px solid #111; font-style: italic; font-size: 26px; }
+    .callout { padding: 14px 18px; background: #f4f4f0; border-left: 4px solid #111; border-radius: 8px; }
+    pre.code, pre.out, pre.math { margin: 0; padding: 12px 16px; background: #f4f4f0; border-radius: 8px; font: 15px/1.45 monospace; white-space: pre-wrap; }
+    table { width: 100%; border-collapse: collapse; font-size: 16px; }
+    th, td { border-bottom: 1px solid #ddd; padding: 8px 10px; text-align: left; }
+    th { background: #f4f4f0; }
+    img, .fig svg { max-height: 3.6in; max-width: 100%; }
+  </style></head><body>${htmlSlides}<script>window.onload = () => { window.print(); };</script></body></html>`);
+  win.document.close();
+}
+
 export function PresentationSlidesModal({
   isOpen,
   onClose,
   document: doc,
   variables,
+  executingBlockId,
+  onRunPythonBlock,
 }: PresentationSlidesModalProps) {
   const [lang] = useLanguage();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -105,6 +199,10 @@ export function PresentationSlidesModal({
   const [laserPos, setLaserPos] = useState({ x: -100, y: -100 });
   const [fontScale, setFontScale] = useState(1);
   const [surfaceMode, setSurfaceMode] = useState<"theme" | "cinema" | "light">("theme");
+  const [presenterMode, setPresenterMode] = useState(false);
+  const [stepReveal, setStepReveal] = useState(false);
+  const [revealedCount, setRevealedCount] = useState(999);
+  const [speakerNote, setSpeakerNote] = useState("");
 
   const slides: readonly SlidePage[] = useMemo(() => {
     const pages: SlidePage[] = [];
@@ -189,6 +287,17 @@ export function PresentationSlidesModal({
     setLaserOn(false);
   }, [isOpen, doc.id]);
 
+  // Sync speaker notes for current slide
+  useEffect(() => {
+    if (!isOpen) return;
+    setSpeakerNote(preference(`notes.${doc.id}.${slideIdx}`) ?? "");
+  }, [isOpen, doc.id, slideIdx]);
+
+  // Reset progressive reveal count when slide or stepReveal changes
+  useEffect(() => {
+    setRevealedCount(stepReveal ? 1 : 999);
+  }, [slideIdx, stepReveal]);
+
   useEffect(() => {
     if (!isOpen || !timerRunning) return;
     const id = setInterval(() => setSeconds((s) => s + 1), 1000);
@@ -201,12 +310,31 @@ export function PresentationSlidesModal({
     return () => document.removeEventListener("fullscreenchange", onFs);
   }, []);
 
+  const current = slides[Math.min(slideIdx, slides.length - 1)] ?? slides[0]!;
+  const nextSlide = slides[slideIdx + 1] ?? null;
+
   const goTo = (nextIdx: number) => {
     const clamped = Math.max(0, Math.min(slides.length - 1, nextIdx));
     if (clamped === slideIdx) return;
     setSlideDir(clamped > slideIdx ? "next" : "prev");
     setSlideIdx(clamped);
     setShowGrid(false);
+  };
+
+  const advance = () => {
+    if (stepReveal && !current.isCover && revealedCount < current.blocks.length) {
+      setRevealedCount((c) => c + 1);
+      return;
+    }
+    goTo(slideIdx + 1);
+  };
+
+  const retreat = () => {
+    if (stepReveal && !current.isCover && revealedCount > 1) {
+      setRevealedCount((c) => Math.max(1, c - 1));
+      return;
+    }
+    goTo(slideIdx - 1);
   };
 
   const toggleFullscreen = () => {
@@ -220,6 +348,11 @@ export function PresentationSlidesModal({
   useEffect(() => {
     if (!isOpen) return;
     const handleKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "TEXTAREA" || target.tagName === "INPUT")) {
+        if (e.key === "Escape") target.blur();
+        return;
+      }
       if (e.key === "Escape") {
         if (showGrid) {
           setShowGrid(false);
@@ -229,10 +362,10 @@ export function PresentationSlidesModal({
         }
       } else if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
         e.preventDefault();
-        goTo(slideIdx + 1);
+        advance();
       } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
         e.preventDefault();
-        goTo(slideIdx - 1);
+        retreat();
       } else if (e.key.toLowerCase() === "g") {
         e.preventDefault();
         setShowGrid((v) => !v);
@@ -242,24 +375,34 @@ export function PresentationSlidesModal({
       } else if (e.key.toLowerCase() === "l") {
         e.preventDefault();
         setLaserOn((v) => !v);
+      } else if (e.key.toLowerCase() === "n") {
+        e.preventDefault();
+        setPresenterMode((v) => !v);
+      } else if (e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        setStepReveal((v) => !v);
       }
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [isOpen, slideIdx, slides.length, showGrid, onClose]);
+  }, [isOpen, slideIdx, slides.length, showGrid, stepReveal, revealedCount, current, onClose]);
 
   if (!isOpen) return null;
 
-  const current = slides[Math.min(slideIdx, slides.length - 1)] ?? slides[0]!;
   const pct = ((slideIdx + 1) / Math.max(1, slides.length)) * 100;
   const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
   const ss = String(seconds % 60).padStart(2, "0");
   const author = preference("name");
 
-  const textBlocks = current.blocks.filter((b) => !isVisualBlock(b));
-  const visualBlocks = current.blocks.filter(isVisualBlock);
+  const visibleBlocks = stepReveal
+    ? current.blocks.slice(0, revealedCount)
+    : current.blocks;
+  const textBlocks = visibleBlocks.filter((b) => !isVisualBlock(b));
+  const visualBlocks = visibleBlocks.filter(isVisualBlock);
   const useSplitLayout =
-    !current.isCover && textBlocks.length > 0 && visualBlocks.length > 0;
+    !current.isCover &&
+    current.blocks.some((b) => !isVisualBlock(b)) &&
+    current.blocks.some(isVisualBlock);
   const isSingleStatement =
     !current.isCover &&
     current.blocks.length === 1 &&
@@ -295,24 +438,25 @@ export function PresentationSlidesModal({
     });
 
   const renderBlock = (blk: KinetikBlock) => {
+    const cls = stepReveal ? "present-reveal-item" : "";
     if (blk.type === "paragraph") {
       if (!blk.content.trim()) return null;
       return (
-        <p key={blk.id} className="present-paragraph">
+        <p key={blk.id} className={`present-paragraph ${cls}`}>
           {renderInline(blk.content)}
         </p>
       );
     }
     if (blk.type === "heading") {
       return (
-        <h3 key={blk.id} className="present-subheading">
+        <h3 key={blk.id} className={`present-subheading ${cls}`}>
           {blk.content}
         </h3>
       );
     }
     if (blk.type === "listitem") {
       return (
-        <div key={blk.id} className="present-bullet">
+        <div key={blk.id} className={`present-bullet ${cls}`}>
           <span className="present-bullet-dot">
             {blk.listKind === "todo" ? (blk.checked ? "✓" : "○") : "→"}
           </span>
@@ -322,7 +466,7 @@ export function PresentationSlidesModal({
     }
     if (blk.type === "callout") {
       return (
-        <div key={blk.id} className="present-callout">
+        <div key={blk.id} className={`present-callout ${cls}`}>
           {blk.title && <strong>{blk.title}</strong>}
           <div>{renderInline(blk.content)}</div>
         </div>
@@ -330,21 +474,21 @@ export function PresentationSlidesModal({
     }
     if (blk.type === "quote") {
       return (
-        <blockquote key={blk.id} className="present-quote">
+        <blockquote key={blk.id} className={`present-quote ${cls}`}>
           {renderInline(blk.content)}
         </blockquote>
       );
     }
     if (blk.type === "latex") {
       return (
-        <div key={blk.id} className="present-math-box">
+        <div key={blk.id} className={`present-math-box ${cls}`}>
           <LatexRenderer expression={blk.expression} displayMode />
         </div>
       );
     }
     if (blk.type === "mermaid") {
       return (
-        <div key={blk.id} className="present-card">
+        <div key={blk.id} className={`present-card ${cls}`}>
           <MermaidRenderer diagram={blk.diagram} />
         </div>
       );
@@ -354,11 +498,28 @@ export function PresentationSlidesModal({
         Boolean(blk.lastStdout) ||
         Boolean(blk.lastResult) ||
         Boolean(blk.lastFigures?.length);
+      const isRunning = executingBlockId === blk.id;
       return (
-        <div key={blk.id} className="present-python">
+        <div key={blk.id} className={`present-python ${cls}`}>
           <div className="present-python-head">
-            <span>Python</span>
-            {blk.executionCount != null && <span>In [{blk.executionCount}]</span>}
+            <span>
+              Python {blk.executionCount != null ? `· In [${blk.executionCount}]` : ""}
+            </span>
+            {onRunPythonBlock && (
+              <button
+                type="button"
+                className="present-py-run"
+                disabled={isRunning}
+                onClick={() => onRunPythonBlock(blk.id, blk.code)}
+              >
+                <Play size={11} />
+                <span>
+                  {isRunning
+                    ? tr(lang, "Exécution…", "Running…")
+                    : tr(lang, "Exécuter", "Run")}
+                </span>
+              </button>
+            )}
           </div>
           <pre>
             <code>{blk.code}</code>
@@ -389,7 +550,7 @@ export function PresentationSlidesModal({
     }
     if (blk.type === "table") {
       return (
-        <div key={blk.id} className="present-table-wrap">
+        <div key={blk.id} className={`present-table-wrap ${cls}`}>
           <table className="present-table">
             <thead>
               <tr>
@@ -413,7 +574,7 @@ export function PresentationSlidesModal({
     }
     if (blk.type === "image" && blk.src) {
       return (
-        <figure key={blk.id} className="present-figure">
+        <figure key={blk.id} className={`present-figure ${cls}`}>
           <img src={blk.src} alt={blk.caption || ""} />
           {blk.caption && <figcaption>{blk.caption}</figcaption>}
         </figure>
@@ -421,7 +582,7 @@ export function PresentationSlidesModal({
     }
     if (blk.type === "checklist") {
       return (
-        <ul key={blk.id} className="present-checklist">
+        <ul key={blk.id} className={`present-checklist ${cls}`}>
           {blk.items.map((item) => (
             <li key={item.id} className={item.checked ? "is-done" : ""}>
               <span>{item.checked ? "✓" : "○"}</span>
@@ -433,7 +594,7 @@ export function PresentationSlidesModal({
     }
     if (blk.type === "flashcard") {
       return (
-        <div key={blk.id} className="present-flashcards">
+        <div key={blk.id} className={`present-flashcards ${cls}`}>
           <div className="present-flashcard">
             <span className="present-fc-tag">Q / A</span>
             <strong>{blk.question}</strong>
@@ -448,7 +609,9 @@ export function PresentationSlidesModal({
   return (
     <div
       ref={rootRef}
-      className={`present-overlay present-mode-${surfaceMode}${laserOn ? " has-laser" : ""}`}
+      className={`present-overlay present-mode-${surfaceMode}${laserOn ? " has-laser" : ""}${
+        presenterMode ? " has-presenter" : ""
+      }`}
       role="dialog"
       aria-modal="true"
       aria-label={tr(lang, "Mode Présentation", "Presentation Mode")}
@@ -468,16 +631,17 @@ export function PresentationSlidesModal({
         />
       )}
 
-      {/* Main 16:9 Cinema Stage */}
       <main
         className="present-stage"
         onClick={(e) => {
           if (showGrid) return;
           const target = e.target as HTMLElement;
-          if (target.closest("button, a, pre, table, input")) return;
+          if (target.closest("button, a, pre, table, input, textarea, .present-presenter-bar")) {
+            return;
+          }
           const rect = e.currentTarget.getBoundingClientRect();
-          if (e.clientX > rect.left + rect.width * 0.72) goTo(slideIdx + 1);
-          else if (e.clientX < rect.left + rect.width * 0.28) goTo(slideIdx - 1);
+          if (e.clientX > rect.left + rect.width * 0.72) advance();
+          else if (e.clientX < rect.left + rect.width * 0.28) retreat();
         }}
       >
         {showGrid ? (
@@ -504,89 +668,133 @@ export function PresentationSlidesModal({
             ))}
           </div>
         ) : (
-          <article
-            key={slideIdx}
-            style={{ "--present-scale": fontScale } as React.CSSProperties}
-            className={`present-deck-slide is-${slideDir}${
-              current.isCover
-                ? " is-cover"
-                : useSplitLayout
-                  ? " is-split"
-                  : isSingleStatement
-                    ? " is-statement"
-                    : ""
-            }`}
-          >
-            <div className="present-slide-meta">
-              <span>kinetik®</span>
-              <span>
-                {String(slideIdx + 1).padStart(2, "0")} /{" "}
-                {String(slides.length).padStart(2, "0")}
-              </span>
-            </div>
-
-            {current.isCover ? (
-              <div className="present-cover-wrap">
-                <span className="present-accent-bar" aria-hidden="true" />
-                <h1 className="present-cover-title">{current.title}</h1>
-                {current.subtitle && (
-                  <p className="present-cover-sub">{current.subtitle}</p>
-                )}
-                <div className="present-cover-meta">
-                  {author && <span>{author}</span>}
-                  <span>
-                    {slides.length} {tr(lang, "diapositives", "slides")}
-                  </span>
-                  <span>
-                    {new Date().toLocaleDateString(lang === "en" ? "en-US" : "fr-FR", {
-                      dateStyle: "medium",
-                    })}
-                  </span>
-                </div>
-                {slides.length > 1 && (
-                  <button
-                    type="button"
-                    className="present-start-btn"
-                    onClick={() => goTo(1)}
-                  >
-                    {tr(lang, "Démarrer la présentation →", "Start presentation →")}
-                  </button>
-                )}
+          <div className="present-workspace">
+            <article
+              key={slideIdx}
+              style={{ "--present-scale": fontScale } as React.CSSProperties}
+              className={`present-deck-slide is-${slideDir}${
+                current.isCover
+                  ? " is-cover"
+                  : useSplitLayout
+                    ? " is-split"
+                    : isSingleStatement
+                      ? " is-statement"
+                      : ""
+              }`}
+            >
+              <div className="present-slide-meta">
+                <span>kinetik®</span>
+                <span>
+                  {String(slideIdx + 1).padStart(2, "0")} /{" "}
+                  {String(slides.length).padStart(2, "0")}
+                </span>
               </div>
-            ) : (
-              <>
-                <header className="present-content-head">
+
+              {current.isCover ? (
+                <div className="present-cover-wrap">
                   <span className="present-accent-bar" aria-hidden="true" />
-                  <h2 className="present-content-title">{current.title}</h2>
-                </header>
-                {useSplitLayout ? (
-                  <div className="present-split-grid">
-                    <div className="present-col-text">
-                      {textBlocks.map(renderBlock)}
-                    </div>
-                    <div className="present-col-visual">
-                      {visualBlocks.map(renderBlock)}
-                    </div>
+                  <h1 className="present-cover-title">{current.title}</h1>
+                  {current.subtitle && (
+                    <p className="present-cover-sub">{current.subtitle}</p>
+                  )}
+                  <div className="present-cover-meta">
+                    {author && <span>{author}</span>}
+                    <span>
+                      {slides.length} {tr(lang, "diapositives", "slides")}
+                    </span>
+                    <span>
+                      {new Date().toLocaleDateString(lang === "en" ? "en-US" : "fr-FR", {
+                        dateStyle: "medium",
+                      })}
+                    </span>
                   </div>
-                ) : (
-                  <div className="present-slide-body">
-                    {current.blocks.map(renderBlock)}
-                  </div>
-                )}
-              </>
+                  {slides.length > 1 && (
+                    <button
+                      type="button"
+                      className="present-start-btn"
+                      onClick={() => goTo(1)}
+                    >
+                      {tr(lang, "Démarrer la présentation →", "Start presentation →")}
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <header className="present-content-head">
+                    <span className="present-accent-bar" aria-hidden="true" />
+                    <h2 className="present-content-title">{current.title}</h2>
+                  </header>
+                  {useSplitLayout ? (
+                    <div className="present-split-grid">
+                      <div className="present-col-text">
+                        {textBlocks.map(renderBlock)}
+                      </div>
+                      <div className="present-col-visual">
+                        {visualBlocks.map(renderBlock)}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="present-slide-body">
+                      {visibleBlocks.map(renderBlock)}
+                    </div>
+                  )}
+                </>
+              )}
+            </article>
+
+            {presenterMode && (
+              <aside className="present-presenter-bar">
+                <div className="present-notes-col">
+                  <label htmlFor="speaker-notes">
+                    {tr(lang, "Notes orateur (slide actuelle)", "Speaker notes (current slide)")}
+                  </label>
+                  <textarea
+                    id="speaker-notes"
+                    rows={3}
+                    value={speakerNote}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSpeakerNote(val);
+                      remember(`notes.${doc.id}.${slideIdx}`, val);
+                    }}
+                    placeholder={tr(
+                      lang,
+                      "Ajoute tes repères oraux pour cette diapositive…",
+                      "Add speaking cues for this slide…",
+                    )}
+                  />
+                </div>
+                <div className="present-next-col">
+                  <span>{tr(lang, "Slide suivante", "Up next")}</span>
+                  {nextSlide ? (
+                    <button
+                      type="button"
+                      className="present-next-preview"
+                      onClick={() => goTo(slideIdx + 1)}
+                    >
+                      <strong>{nextSlide.title}</strong>
+                      <small>
+                        {nextSlide.blocks.length}{" "}
+                        {tr(lang, "bloc(s)", "block(s)")}
+                      </small>
+                    </button>
+                  ) : (
+                    <small>{tr(lang, "Fin de la présentation", "End of deck")}</small>
+                  )}
+                </div>
+              </aside>
             )}
-          </article>
+          </div>
         )}
       </main>
 
-      {/* Sleek Floating Glass Dock */}
       <footer className="present-dock-wrap">
         <div className="present-dock">
           <button
             type="button"
             className="present-dock-btn"
-            disabled={slideIdx === 0}
-            onClick={() => goTo(slideIdx - 1)}
+            disabled={slideIdx === 0 && (!stepReveal || revealedCount <= 1)}
+            onClick={retreat}
             title={tr(lang, "Précédent (←)", "Previous (←)")}
           >
             <ChevronLeft size={16} />
@@ -600,14 +808,35 @@ export function PresentationSlidesModal({
           <button
             type="button"
             className="present-dock-btn is-accent"
-            disabled={slideIdx >= slides.length - 1}
-            onClick={() => goTo(slideIdx + 1)}
+            disabled={
+              slideIdx >= slides.length - 1 &&
+              (!stepReveal || revealedCount >= current.blocks.length)
+            }
+            onClick={advance}
             title={tr(lang, "Suivant (→)", "Next (→)")}
           >
             <ChevronRight size={16} />
           </button>
 
           <span className="present-dock-sep" aria-hidden="true" />
+
+          <button
+            type="button"
+            className={`present-dock-btn${stepReveal ? " is-active" : ""}`}
+            onClick={() => setStepReveal((v) => !v)}
+            title={tr(lang, "Révélation progressive (B)", "Step-by-step reveal (B)")}
+          >
+            <ListChecks size={14} />
+          </button>
+
+          <button
+            type="button"
+            className={`present-dock-btn${presenterMode ? " is-active" : ""}`}
+            onClick={() => setPresenterMode((v) => !v)}
+            title={tr(lang, "Notes orateur & aperçu suivant (N)", "Speaker notes & up next (N)")}
+          >
+            <StickyNote size={14} />
+          </button>
 
           <button
             type="button"
@@ -653,6 +882,20 @@ export function PresentationSlidesModal({
           </button>
 
           <span className="present-dock-sep" aria-hidden="true" />
+
+          <button
+            type="button"
+            className="present-dock-btn"
+            onClick={() =>
+              exportSlidesToPdf(
+                doc.title || tr(lang, "Présentation", "Presentation"),
+                slides,
+              )
+            }
+            title={tr(lang, "Exporter les slides en PDF 16:9", "Export 16:9 slides to PDF")}
+          >
+            <Printer size={14} />
+          </button>
 
           <button
             type="button"

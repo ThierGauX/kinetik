@@ -210,47 +210,47 @@ plt.plot(x, y)`}</pre>
         ),
       },
       {
-        badge: "05 / 06 · Mode Présentation",
-        title: "Transforme tes notes en diaporama plein écran",
+        badge: "05 / 06 · Mode Présentation 16:9",
+        title: "Diaporama 16:9, notes orateur & Python en direct",
         summary:
-          "Un clic sur « Présenter » découpe ton document par titres H1/H2 en diapositives fluides avec minuteur, barre de progression, plein écran (F) et vue plan (G).",
-        tip: "Tes équations LaTeX, courbes Python et tableaux s’affichent en grand format.",
-        exampleTitle: "Exemple · Diaporama instantané",
+          "Un clic sur « Présenter » découpe automatiquement ton cours en vraies slides 16:9 identiques avec pointeur laser (L), révélation progressive (B), notes orateur (N), Python en direct et export PDF 16:9.",
+        tip: "Chaque slide garde exactement la même taille, avec vue grille (G) et plein écran (F).",
+        exampleTitle: "Exemple · Diaporama & présentateur",
         example: (
           <div className="tour-demo tour-demo-split">
             <div className="tour-flashcard">
-              <span className="tour-pill">Slide 02 / 05 · 01:24</span>
+              <span className="tour-pill">Slide 02 / 05 · 16:9 · 01:24</span>
               <strong>Théorème fondamental</strong>
-              <small>← → naviguer · F plein écran · G plan</small>
+              <small>L laser · B pas-à-pas · N notes · PDF 16:9</small>
             </div>
             <div className="tour-exports">
-              <span>Plein écran</span>
-              <span>Chrono intégré</span>
-              <span>Vue grille</span>
-              <span>Transitions</span>
+              <span>Slides 16:9 fixes</span>
+              <span>Notes orateur</span>
+              <span>Python en direct</span>
+              <span>Export PDF 16:9</span>
             </div>
           </div>
         ),
       },
       {
-        badge: "06 / 06 · Voix, Documentation & Nouveautés",
-        title: "Dicte à la voix et retrouve toute la documentation",
+        badge: "06 / 06 · Voix, Sommaire, Sauvegarde & Docs",
+        title: "Dicte (Alt+V), navigue au sommaire et sauvegarde tout",
         summary:
-          "Dicte directement depuis le bouton « Voix » (Vosk hors-ligne ou reconnaissance navigateur FR/EN), explore le menu Documentation bien rangé et suis les Nouveautés.",
-        tip: "Tu peux aussi basculer toute l’interface en Français ou English à tout moment.",
-        exampleTitle: "Exemple · Saisie vocale & menus dédiés",
+          "Dicte avec ponctuation vocale (Alt+V), navigue dans les longs cours grâce au sommaire flottant, importe des fichiers .md, sauvegarde tout ton espace en 1 clic et consulte Documentation & Nouveautés.",
+        tip: "Bascule toute l’application entre Français et English à tout moment.",
+        exampleTitle: "Exemple · Voix, sauvegarde & sommaire",
         example: (
           <div className="tour-demo">
             <div className="tour-demo-cmd">
-              <span className="tour-kbd">Voix</span>
-              <span>« L’intégrale mesure l’aire sous la courbe » →</span>
-              <strong>Inséré au curseur</strong>
+              <span className="tour-kbd">Alt + V</span>
+              <span>« Intégrale virgule à la ligne » →</span>
+              <strong>Inséré &amp; ponctué</strong>
             </div>
             <div className="tour-exports">
-              <span>Voix FR / EN</span>
-              <span>Documentation complète</span>
-              <span>Menu Nouveautés</span>
-              <span>PDF · .ipynb · HTML</span>
+              <span>Sommaire flottant</span>
+              <span>Import .md &amp; .ipynb</span>
+              <span>Backup complet</span>
+              <span>Docs &amp; Nouveautés</span>
             </div>
           </div>
         ),
@@ -407,47 +407,47 @@ plt.plot(x, y)`}</pre>
         ),
       },
       {
-        badge: "05 / 06 · Presentation Mode",
-        title: "Turn any document into a fullscreen slide deck",
+        badge: "05 / 06 · 16:9 Presentation Mode",
+        title: "Uniform 16:9 slides, speaker notes & live Python",
         summary:
-          "Click “Present” to split your sheet by H1/H2 headings into smooth slides with a live timer, progress bar, fullscreen (F), and overview grid (G).",
-        tip: "LaTeX math, Python plots, and tables scale cleanly for presenting.",
-        exampleTitle: "Example · Instant slide deck",
+          "Click “Present” to auto-paginate your sheet into crisp uniform 16:9 slides with laser pointer (L), step-by-step reveal (B), speaker notes (N), live Python execution, and 16:9 PDF export.",
+        tip: "Every slide stays locked to the exact same 16:9 frame with grid (G) & fullscreen (F).",
+        exampleTitle: "Example · Deck & presenter tools",
         example: (
           <div className="tour-demo tour-demo-split">
             <div className="tour-flashcard">
-              <span className="tour-pill">Slide 02 / 05 · 01:24</span>
+              <span className="tour-pill">Slide 02 / 05 · 16:9 · 01:24</span>
               <strong>Fundamental Theorem</strong>
-              <small>← → navigate · F fullscreen · G grid</small>
+              <small>L laser · B step reveal · N notes · 16:9 PDF</small>
             </div>
             <div className="tour-exports">
-              <span>Fullscreen</span>
-              <span>Live timer</span>
-              <span>Grid view</span>
-              <span>Transitions</span>
+              <span>Fixed 16:9 slides</span>
+              <span>Speaker notes</span>
+              <span>Live Python</span>
+              <span>16:9 PDF export</span>
             </div>
           </div>
         ),
       },
       {
-        badge: "06 / 06 · Voice, Docs & What’s New",
-        title: "Dictate by voice and explore built-in docs",
+        badge: "06 / 06 · Voice, Outline, Backup & Docs",
+        title: "Dictate (Alt+V), jump via outline, and back up everything",
         summary:
-          "Dictate straight from the “Voice” button (offline Vosk or browser speech in FR/EN), browse the structured Documentation menu, and check What’s New.",
+          "Dictate with spoken punctuation (Alt+V), jump across long notes with the floating outline, import .md files, export a full workspace backup, and browse Docs & What’s New.",
         tip: "Switch the entire interface between Français and English anytime.",
-        exampleTitle: "Example · Voice input & built-in menus",
+        exampleTitle: "Example · Voice, backup & outline",
         example: (
           <div className="tour-demo">
             <div className="tour-demo-cmd">
-              <span className="tour-kbd">Voice</span>
-              <span>“The integral measures the area under the curve” →</span>
-              <strong>Inserted at cursor</strong>
+              <span className="tour-kbd">Alt + V</span>
+              <span>“Integral comma new line” →</span>
+              <strong>Inserted &amp; punctuated</strong>
             </div>
             <div className="tour-exports">
-              <span>Voice FR / EN</span>
-              <span>Full Documentation</span>
-              <span>What’s New menu</span>
-              <span>PDF · .ipynb · HTML</span>
+              <span>Floating outline</span>
+              <span>.md &amp; .ipynb import</span>
+              <span>Full backup</span>
+              <span>Docs &amp; What’s New</span>
             </div>
           </div>
         ),

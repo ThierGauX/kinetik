@@ -2,6 +2,8 @@ import { useState } from "react";
 import Papa from "papaparse";
 import type { KinetikBlock } from "@kinetik/shared";
 import { series, type Chart, type Table } from "../services/cells";
+import { tr, useLanguage } from "../services/i18n";
+import { getLanguage } from "../services/preferences";
 
 export function CSVControls({
   headers,
@@ -14,11 +16,18 @@ export function CSVControls({
   name: string;
   onChange: (headers: string[], rows: string[][]) => void;
 }) {
+  const [lang] = useLanguage();
   const [message, setMessage] = useState("");
   async function load(file: File) {
     try {
       if (file.size > 2_000_000)
-        throw Error("Fichier trop volumineux (2 Mo maximum).");
+        throw Error(
+          tr(
+            lang,
+            "Fichier trop volumineux (2 Mo maximum).",
+            "File too large (2 MB maximum).",
+          ),
+        );
       const input = await file.text();
       const result = Papa.parse<string[]>(input.replace(/^\uFEFF/, ""), {
         skipEmptyLines: true,
@@ -30,12 +39,29 @@ export function CSVControls({
         result.errors.some((e) => e.code !== "UndetectableDelimiter") ||
         body.some((row) => row.length !== head.length)
       )
-        throw Error("Vérifiez les guillemets et le nombre de colonnes.");
+        throw Error(
+          tr(
+            lang,
+            "Vérifiez les guillemets et le nombre de colonnes.",
+            "Check quotes and column count.",
+          ),
+        );
       if (!body.length || head.length * body.length > 20000)
-        throw Error("Le CSV doit contenir un en-tête et 1 à 20 000 cellules.");
+        throw Error(
+          tr(
+            lang,
+            "Le CSV doit contenir un en-tête et 1 à 20 000 cellules.",
+            "CSV must contain a header and 1 to 20,000 cells.",
+          ),
+        );
       onChange(head, body);
       setMessage(
-        body.length + " ligne(s) importée(s) · Ctrl/Cmd + Z pour annuler",
+        body.length +
+          tr(
+            lang,
+            " ligne(s) importée(s) · Ctrl/Cmd + Z pour annuler",
+            " row(s) imported · Ctrl/Cmd + Z to undo",
+          ),
       );
     } catch (e) {
       setMessage(String(e));
@@ -58,7 +84,7 @@ export function CSVControls({
   return (
     <div className="python-tools kinetik-no-print">
       <label className="csv-upload">
-        Importer CSV
+        {tr(lang, "Importer CSV", "Import CSV")}
         <input
           className="sr-only"
           type="file"
@@ -70,9 +96,14 @@ export function CSVControls({
           }}
         />
       </label>
-      <button onClick={download}>Exporter CSV</button>
+      <button onClick={download}>{tr(lang, "Exporter CSV", "Export CSV")}</button>
       <span role="status">
-        {message || "L’import remplace la grille · 1ʳᵉ ligne = en-têtes"}
+        {message ||
+          tr(
+            lang,
+            "L’import remplace la grille · 1ʳᵉ ligne = en-têtes",
+            "Import replaces the grid · 1st row = headers",
+          )}
       </span>
     </div>
   );
@@ -85,12 +116,16 @@ export function ChartPlot({
   block: Chart;
   tables: Table[];
 }) {
+  const [lang] = useLanguage();
   const data = series(block, tables);
   if (!data.length)
     return (
       <p>
-        Choisissez un tableur et une plage avec libellés à gauche et nombres à
-        droite.
+        {tr(
+          lang,
+          "Choisissez un tableur et une plage avec libellés à gauche et nombres à droite.",
+          "Choose a spreadsheet and a range with labels on the left and numbers on the right.",
+        )}
       </p>
     );
   const min = Math.min(0, ...data.map((d) => d.value)),
@@ -166,6 +201,7 @@ export function LinkedChart({
   readMode: boolean;
   update: (b: Chart) => void;
 }) {
+  const [lang] = useLanguage();
   return (
     <figure className="rich-panel">
       {readMode ? (
@@ -174,13 +210,13 @@ export function LinkedChart({
         <>
           <input
             type="text"
-            aria-label="Titre du graphique"
+            aria-label={tr(lang, "Titre du graphique", "Chart title")}
             value={block.title}
             onChange={(e) => update({ ...block, title: e.target.value })}
           />
           <div className="tools kinetik-no-print">
             <select
-              aria-label="Tableur source"
+              aria-label={tr(lang, "Tableur source", "Source spreadsheet")}
               value={block.source}
               onChange={(e) => {
                 const t = tables.find((t) => t.id === e.target.value);
@@ -192,7 +228,7 @@ export function LinkedChart({
                   });
               }}
             >
-              <option value="">Tableur…</option>
+              <option value="">{tr(lang, "Tableur…", "Spreadsheet…")}</option>
               {tables.map((t) => (
                 <option value={t.id} key={t.id}>
                   {t.reference} · {t.headers[0]}
@@ -201,7 +237,7 @@ export function LinkedChart({
             </select>
             <input
               type="text"
-              aria-label="Plage du graphique"
+              aria-label={tr(lang, "Plage du graphique", "Chart range")}
               placeholder="A1:B5"
               value={block.range}
               onChange={(e) =>
@@ -214,7 +250,9 @@ export function LinkedChart({
                 aria-pressed={block.style === s}
                 onClick={() => update({ ...block, style: s })}
               >
-                {s === "bars" ? "Barres" : "Courbe"}
+                {s === "bars"
+                  ? tr(lang, "Barres", "Bars")
+                  : tr(lang, "Courbe", "Line")}
               </button>
             ))}
           </div>
@@ -227,8 +265,15 @@ export function LinkedChart({
 
 type Picture = Extract<KinetikBlock, { type: "image" }>;
 export async function pictureFile(file: File) {
+  const lang = getLanguage();
   if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type))
-    throw Error("Image PNG, JPEG, GIF ou WebP attendue.");
+    throw Error(
+      tr(
+        lang,
+        "Image PNG, JPEG, GIF ou WebP attendue.",
+        "Expected a PNG, JPEG, GIF, or WebP image.",
+      ),
+    );
   const src = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
@@ -236,7 +281,13 @@ export async function pictureFile(file: File) {
     reader.readAsDataURL(file);
   });
   if (src.length > 3000000)
-    throw Error("L’image dépasse 2,2 Mo. Choisissez un fichier plus léger.");
+    throw Error(
+      tr(
+        lang,
+        "L’image dépasse 2,2 Mo. Choisissez un fichier plus léger.",
+        "Image exceeds 2.2 MB. Choose a smaller file.",
+      ),
+    );
   return src;
 }
 export function PictureBlock({
@@ -248,6 +299,7 @@ export function PictureBlock({
   readMode: boolean;
   update: (b: Picture) => void;
 }) {
+  const [lang] = useLanguage();
   const [error, setError] = useState("");
   return (
     <figure className="rich-panel picture">
@@ -255,14 +307,16 @@ export function PictureBlock({
         <img
           src={block.src}
           style={{ width: block.width + "%" }}
-          alt={block.caption || "Illustration"}
+          alt={block.caption || tr(lang, "Illustration", "Illustration")}
         />
       )}
       {!readMode ? (
         <>
           <div className="tools kinetik-no-print">
             <label className="csv-upload">
-              {block.src ? "Remplacer" : "Choisir une image"}
+              {block.src
+                ? tr(lang, "Remplacer", "Replace")
+                : tr(lang, "Choisir une image", "Choose an image")}
               <input
                 className="sr-only"
                 type="file"
@@ -283,7 +337,7 @@ export function PictureBlock({
               type="range"
               min="15"
               max="100"
-              aria-label="Largeur de l’image"
+              aria-label={tr(lang, "Largeur de l’image", "Image width")}
               value={block.width}
               onChange={(e) => update({ ...block, width: +e.target.value })}
             />
@@ -291,7 +345,7 @@ export function PictureBlock({
           </div>
           <input
             type="text"
-            placeholder="Légende de l’image"
+            placeholder={tr(lang, "Légende de l’image", "Image caption")}
             value={block.caption}
             onChange={(e) => update({ ...block, caption: e.target.value })}
           />

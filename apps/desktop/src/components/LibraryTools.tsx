@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { WorkspaceDocumentMeta } from "@kinetik/shared";
 import { folders, library, organize, type Filter } from "../services/library";
 import { remember } from "../services/preferences";
+import { tr, useLanguage } from "../services/i18n";
 
 export function LibraryTools({
   docs,
@@ -14,6 +15,7 @@ export function LibraryTools({
   apply: (f: Filter) => void;
   refresh: () => void;
 }) {
+  const [lang] = useLanguage();
   const [mode, setMode] = useState<"sort" | "trash" | "view" | "move" | null>(
     null,
   );
@@ -35,7 +37,11 @@ export function LibraryTools({
       setError("");
     } catch {
       setError(
-        "Impossible d’enregistrer le classement. Vérifiez le stockage local.",
+        tr(
+          lang,
+          "Impossible d’enregistrer le classement. Vérifiez le stockage local.",
+          "Unable to save organization. Check local storage.",
+        ),
       );
     }
   }
@@ -48,21 +54,23 @@ export function LibraryTools({
     <>
       <div className="tools library kinetik-no-print">
         <select
-          aria-label="Dossier"
+          aria-label={tr(lang, "Dossier", "Folder")}
           value={filter.folder}
           onChange={(e) => apply({ ...filter, folder: e.target.value })}
         >
-          <option value="">Tous les dossiers</option>
+          <option value="">{tr(lang, "Tous les dossiers", "All folders")}</option>
           {paths.map((p) => (
             <option key={p}>{p}</option>
           ))}
         </select>
         <select
-          aria-label="Étiquette"
+          aria-label={tr(lang, "Étiquette", "Tag")}
           value={filter.tag}
           onChange={(e) => apply({ ...filter, tag: e.target.value })}
         >
-          <option value="">Toutes les étiquettes</option>
+          <option value="">
+            {tr(lang, "Toutes les étiquettes", "All tags")}
+          </option>
           {tags.map((t) => (
             <option key={t}>{t}</option>
           ))}
@@ -78,23 +86,25 @@ export function LibraryTools({
             setMode("sort");
           }}
         >
-          Classer
+          {tr(lang, "Classer", "Organize")}
         </button>
         {filter.folder && (
-          <button onClick={() => setMode("move")}>Modifier le dossier</button>
+          <button onClick={() => setMode("move")}>
+            {tr(lang, "Modifier le dossier", "Edit folder")}
+          </button>
         )}
         <button onClick={() => setMode("view")}>
-          Vues ({Object.keys(data.views).length})
+          {tr(lang, "Vues", "Views")} ({Object.keys(data.views).length})
         </button>
         <button onClick={() => setMode("trash")}>
-          Corbeille ({trash.length})
+          {tr(lang, "Corbeille", "Trash")} ({trash.length})
         </button>
         <button
           onClick={() =>
             apply({ tag: "", folder: "", stars: false, query: "" })
           }
         >
-          Tout afficher
+          {tr(lang, "Tout afficher", "Show all")}
         </button>
       </div>
       {mode && (
@@ -111,12 +121,12 @@ export function LibraryTools({
           <div className="tools">
             <h2>
               {mode === "move"
-                ? "Modifier le dossier"
+                ? tr(lang, "Modifier le dossier", "Edit folder")
                 : mode === "sort"
-                  ? "Classer une feuille"
+                  ? tr(lang, "Classer une feuille", "Organize a sheet")
                   : mode === "trash"
-                    ? "Corbeille"
-                    : "Vues enregistrées"}
+                    ? tr(lang, "Corbeille", "Trash")
+                    : tr(lang, "Vues enregistrées", "Saved views")}
             </h2>
             <button
               onClick={() => {
@@ -124,7 +134,7 @@ export function LibraryTools({
                 setMode(null);
               }}
             >
-              Fermer ×
+              {tr(lang, "Fermer ×", "Close ×")}
             </button>
           </div>
           {error && <p role="alert">{error}</p>}
@@ -139,12 +149,22 @@ export function LibraryTools({
                   .join("/");
                 if (!path || path.startsWith(filter.folder + "/")) {
                   setError(
-                    "Choisis un chemin valide en dehors du dossier actuel.",
+                    tr(
+                      lang,
+                      "Choisis un chemin valide en dehors du dossier actuel.",
+                      "Choose a valid path outside the current folder.",
+                    ),
                   );
                   return;
                 }
                 if (path !== filter.folder && paths.includes(path)) {
-                  setError("Ce dossier existe déjà.");
+                  setError(
+                    tr(
+                      lang,
+                      "Ce dossier existe déjà.",
+                      "This folder already exists.",
+                    ),
+                  );
                   return;
                 }
                 update(() => {
@@ -162,15 +182,20 @@ export function LibraryTools({
               }}
             >
               <label>
-                Nouveau chemin
+                {tr(lang, "Nouveau chemin", "New path")}
                 <input required name="path" defaultValue={filter.folder} />
               </label>
               <p>
-                Les sous-dossiers, les vues et les documents à restaurer
-                suivront ce déplacement.
+                {tr(
+                  lang,
+                  "Les sous-dossiers, les vues et les documents à restaurer suivront ce déplacement.",
+                  "Subfolders, views, and restorable documents will follow this move.",
+                )}
               </p>
               <div className="tools">
-                <button className="primary">Déplacer le dossier</button>
+                <button className="primary">
+                  {tr(lang, "Déplacer le dossier", "Move folder")}
+                </button>
               </div>
             </form>
           )}
@@ -200,22 +225,22 @@ export function LibraryTools({
               }}
             >
               <label>
-                Document
+                {tr(lang, "Document", "Document")}
                 <select value={current} onChange={(e) => setId(e.target.value)}>
                   {available.map((d) => (
                     <option key={d.id} value={d.id}>
-                      {d.title || "Sans titre"}
+                      {d.title || tr(lang, "Sans titre", "Untitled")}
                     </option>
                   ))}
                 </select>
               </label>
               <label>
-                Dossier et sous-dossiers
+                {tr(lang, "Dossier et sous-dossiers", "Folder and subfolders")}
                 <input
                   name="folder"
                   list="folders"
                   defaultValue={data.items[current]?.folder}
-                  placeholder="Cours / Maths"
+                  placeholder={tr(lang, "Cours / Maths", "Courses / Math")}
                 />
               </label>
               <datalist id="folders">
@@ -224,15 +249,21 @@ export function LibraryTools({
                 ))}
               </datalist>
               <label>
-                Étiquettes séparées par une virgule
+                {tr(
+                  lang,
+                  "Étiquettes séparées par une virgule",
+                  "Comma-separated tags",
+                )}
                 <input
                   name="tags"
                   defaultValue={data.items[current]?.tags.join(", ")}
-                  placeholder="examen, révision"
+                  placeholder={tr(lang, "examen, révision", "exam, review")}
                 />
               </label>
               <div className="tools">
-                <button className="primary">Enregistrer</button>
+                <button className="primary">
+                  {tr(lang, "Enregistrer", "Save")}
+                </button>
               </div>
             </form>
           )}
@@ -248,11 +279,21 @@ export function LibraryTools({
                 }}
               >
                 <label>
-                  Enregistrer les filtres actuels
-                  <input required name="name" placeholder="Nom de la vue" />
+                  {tr(
+                    lang,
+                    "Enregistrer les filtres actuels",
+                    "Save current filters",
+                  )}
+                  <input
+                    required
+                    name="name"
+                    placeholder={tr(lang, "Nom de la vue", "View name")}
+                  />
                 </label>
                 <div className="tools">
-                  <button className="primary">Enregistrer la vue</button>
+                  <button className="primary">
+                    {tr(lang, "Enregistrer la vue", "Save view")}
+                  </button>
                 </div>
               </form>
               {Object.entries(data.views).map(([name, value]) => (
@@ -266,7 +307,7 @@ export function LibraryTools({
                     {name}
                   </button>
                   <button onClick={() => update(() => view(name, true))}>
-                    Retirer
+                    {tr(lang, "Retirer", "Remove")}
                   </button>
                 </div>
               ))}
@@ -274,11 +315,11 @@ export function LibraryTools({
           )}
           {mode === "trash" &&
             (!trash.length ? (
-              <p>La corbeille est vide.</p>
+              <p>{tr(lang, "La corbeille est vide.", "Trash is empty.")}</p>
             ) : (
               trash.map((doc) => (
                 <div className="tools" key={doc.id}>
-                  <strong>{doc.title || "Sans titre"}</strong>
+                  <strong>{doc.title || tr(lang, "Sans titre", "Untitled")}</strong>
                   <span>{data.items[doc.id]?.folder}</span>
                   <button
                     onClick={() =>
@@ -288,7 +329,7 @@ export function LibraryTools({
                       })
                     }
                   >
-                    Restaurer
+                    {tr(lang, "Restaurer", "Restore")}
                   </button>
                 </div>
               ))

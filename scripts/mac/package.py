@@ -49,7 +49,7 @@ info = dict(
     CFBundleIdentifier="dev.kinetik.browser",
     CFBundlePackageType="APPL",
     CFBundleVersion="1",
-    CFBundleShortVersionString="1.0.0",
+    CFBundleShortVersionString="1.2.0",
     CFBundleIconFile="Kinetik.icns",
     LSMinimumSystemVersion="12.0",
 )

@@ -1,4 +1,6 @@
-import { Sparkles, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { RefreshCw, Sparkles, X } from "lucide-react";
+import { APP_VERSION } from "../services/backup";
 import { tr, useLanguage } from "../services/i18n";
 
 interface ReleaseEntry {
@@ -127,6 +129,46 @@ export function WhatsNewModal({
   onOpenDocs?: () => void;
 }) {
   const [lang] = useLanguage();
+  const [updateState, setUpdateState] = useState<
+    | { status: "idle" }
+    | { status: "checking" }
+    | { status: "latest"; tag: string }
+    | { status: "available"; tag: string; url: string }
+    | { status: "offline" }
+  >({ status: "idle" });
+
+  const checkForUpdates = async () => {
+    setUpdateState({ status: "checking" });
+    try {
+      const res = await fetch(
+        "https://api.github.com/repos/ThierGauX/kinetik/releases/latest",
+        { headers: { Accept: "application/vnd.github+json" } },
+      );
+      if (!res.ok) throw new Error("http");
+      const data = (await res.json()) as { tag_name?: string; html_url?: string };
+      const tag = (data.tag_name ?? "").replace(/^v/i, "");
+      if (tag && tag !== APP_VERSION) {
+        setUpdateState({
+          status: "available",
+          tag: data.tag_name ?? `v${tag}`,
+          url:
+            data.html_url ??
+            "https://github.com/ThierGauX/kinetik/releases/latest",
+        });
+      } else {
+        setUpdateState({ status: "latest", tag: `v${APP_VERSION}` });
+      }
+    } catch {
+      setUpdateState({ status: "offline" });
+    }
+  };
+
+  useEffect(() => {
+    if (isOpen && updateState.status === "idle") {
+      void checkForUpdates();
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   return (
@@ -155,6 +197,48 @@ export function WhatsNewModal({
             <X size={16} />
           </button>
         </header>
+
+        <div className="kinetik-update-banner">
+          <div>
+            {updateState.status === "checking" && (
+              <span>{tr(lang, "Vérification des mises à jour…", "Checking for updates…")}</span>
+            )}
+            {updateState.status === "latest" && (
+              <span>
+                {tr(
+                  lang,
+                  `Tu utilises la dernière version (${updateState.tag}).`,
+                  `You’re up to date (${updateState.tag}).`,
+                )}
+              </span>
+            )}
+            {updateState.status === "available" && (
+              <span>
+                {tr(lang, "Nouvelle version disponible :", "New release available:")}{" "}
+                <a href={updateState.url} target="_blank" rel="noreferrer">
+                  <strong>{updateState.tag} ↗</strong>
+                </a>
+              </span>
+            )}
+            {updateState.status === "offline" && (
+              <span>
+                {tr(
+                  lang,
+                  `Version locale v${APP_VERSION} (mode hors-ligne).`,
+                  `Local version v${APP_VERSION} (offline mode).`,
+                )}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            className="kinetik-icon-btn"
+            onClick={() => void checkForUpdates()}
+            title={tr(lang, "Revérifier", "Check again")}
+          >
+            <RefreshCw size={13} />
+          </button>
+        </div>
 
         <div className="kinetik-news-list">
           {RELEASES.map((rel) => {

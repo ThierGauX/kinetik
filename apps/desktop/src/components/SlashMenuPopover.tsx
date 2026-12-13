@@ -3,6 +3,8 @@ import type {
   KinetikBlockType,
   SlashMenuItem,
 } from "@kinetik/shared";
+import { tr, useLanguage } from "../services/i18n";
+import type { AppLanguage } from "../services/preferences";
 
 export interface SheetSlashItem extends SlashMenuItem {
   readonly blockType: KinetikBlockType;
@@ -142,6 +144,81 @@ export const SHEET_SLASH_ITEMS: readonly SheetSlashItem[] = [
   },
 ];
 
+const SLASH_ITEMS_EN: Record<string, { label: string; description: string }> = {
+  "/py": {
+    label: "Python Cell",
+    description: "Executable code, console output, tables, and charts",
+  },
+  "/excel": {
+    label: "Excel Spreadsheet",
+    description: "Editable CSV grid with formulas =SUM(), =AVG(), =A1*B1",
+  },
+  "/texte": {
+    label: "Paragraph",
+    description: "Body text with Markdown, {{var}} variables, and $math$",
+  },
+  "/h1": {
+    label: "Heading 1",
+    description: "Main section heading (# )",
+  },
+  "/h2": {
+    label: "Heading 2",
+    description: "Structured subsection (## )",
+  },
+  "/h3": {
+    label: "Heading 3",
+    description: "Detailed subheading (### )",
+  },
+  "/liste": {
+    label: "Bulleted List",
+    description: "Bulleted items (- )",
+  },
+  "/num": {
+    label: "Numbered List",
+    description: "Ordered steps (1. )",
+  },
+  "/todo": {
+    label: "Checklist Item",
+    description: "Interactive task ([] )",
+  },
+  "/citation": {
+    label: "Quote",
+    description: "Highlighted quote with vertical rule (> )",
+  },
+  "/callout": {
+    label: "Callout / Note",
+    description: "Highlighted block (Tip, Definition, Warning)",
+  },
+  "/math": {
+    label: "LaTeX Equation",
+    description: "Centered math block",
+  },
+  "/mermaid": {
+    label: "Mermaid Diagram",
+    description: "Flowchart or vector diagram",
+  },
+  "/image": {
+    label: "Local Image",
+    description: "Photo, screenshot, and caption",
+  },
+  "/graphique": {
+    label: "Chart",
+    description: "Line or bar chart linked to a spreadsheet",
+  },
+  "/kanban": {
+    label: "Kanban",
+    description: "Task board with due dates",
+  },
+  "/carte": {
+    label: "Flashcard",
+    description: "Question and answer for spaced review",
+  },
+  "/sep": {
+    label: "Divider",
+    description: "Architectural horizontal rule (---)",
+  },
+};
+
 interface SlashMenuPopoverProps {
   readonly filterText: string;
   readonly activeIndex: number;
@@ -150,21 +227,34 @@ interface SlashMenuPopoverProps {
 
 export function getFilteredSlashItems(
   filterText: string,
+  lang: AppLanguage = "fr",
 ): readonly SheetSlashItem[] {
+  const localizedItems: readonly SheetSlashItem[] =
+    lang === "en"
+      ? SHEET_SLASH_ITEMS.map((item) => {
+          const en = SLASH_ITEMS_EN[item.command];
+          return en ? { ...item, label: en.label, description: en.description } : item;
+        })
+      : SHEET_SLASH_ITEMS;
   const normalize = (text: string) =>
     text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   const clean = normalize(filterText.trim());
   if (!clean || clean === "/") {
-    return SHEET_SLASH_ITEMS;
+    return localizedItems;
   }
-  return SHEET_SLASH_ITEMS.filter(
-    (item) =>
+  const cleanNoSlash = clean.replace(/^\//, "");
+  return localizedItems.filter((item, idx) => {
+    const base = SHEET_SLASH_ITEMS[idx] ?? item;
+    return (
       normalize(item.command).includes(clean) ||
-      normalize(item.label).includes(clean.replace(/^\//, "")) ||
+      normalize(item.label).includes(cleanNoSlash) ||
       normalize(item.description).includes(clean) ||
+      normalize(base.label).includes(cleanNoSlash) ||
+      normalize(base.description).includes(clean) ||
       (item.blockType === "table" &&
-        "tableau feuille de calcul".includes(clean.replace(/^\//, ""))),
-  );
+        "tableau feuille de calcul spreadsheet table".includes(cleanNoSlash))
+    );
+  });
 }
 
 export function SlashMenuPopover({
@@ -172,23 +262,32 @@ export function SlashMenuPopover({
   activeIndex,
   onSelect,
 }: SlashMenuPopoverProps) {
-  const items = getFilteredSlashItems(filterText);
+  const [lang] = useLanguage();
+  const items = getFilteredSlashItems(filterText, lang);
 
   return (
     <div
       role="listbox"
-      aria-label="Menu Slash d'insertion rapide"
+      aria-label={tr(
+        lang,
+        "Menu Slash d'insertion rapide",
+        "Quick insert slash menu",
+      )}
       className="kinetik-no-print mt-2 w-full max-w-md border border-rule-strong bg-paper shadow-[4px_4px_0_0_#111111]"
     >
       <div className="flex items-center justify-between border-b border-rule bg-subtle px-3.5 py-2 font-mono text-[10px] tracking-[0.08em] text-ink-muted uppercase">
-        <span>// TYPE DE BLOC</span>
-        <span>↑ ↓ ENTRÉE · ÉCHAP</span>
+        <span>{tr(lang, "// TYPE DE BLOC", "// BLOCK TYPE")}</span>
+        <span>{tr(lang, "↑ ↓ ENTRÉE · ÉCHAP", "↑ ↓ ENTER · ESC")}</span>
       </div>
 
       <div className="max-h-64 overflow-y-auto p-1">
         {items.length === 0 ? (
           <p className="px-3 py-4 text-center font-mono text-xs text-ink-muted">
-            Aucun bloc pour « {filterText} »
+            {tr(
+              lang,
+              `Aucun bloc pour « ${filterText} »`,
+              `No block for "${filterText}"`,
+            )}
           </p>
         ) : (
           items.map((item, idx) => {

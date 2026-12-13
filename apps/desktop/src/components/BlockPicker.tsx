@@ -24,6 +24,8 @@ import {
 } from "lucide-react";
 import type { BlockConversion, KinetikBlock } from "@kinetik/shared";
 import { getFilteredSlashItems } from "./SlashMenuPopover";
+import { tr, useLanguage } from "../services/i18n";
+import type { AppLanguage } from "../services/preferences";
 
 const icons = {
   image: Image,
@@ -59,6 +61,29 @@ export const labels = {
   mermaid: "Diagramme",
   callout: "Encadré",
 };
+const labelsEn: Record<keyof typeof labels, string> = {
+  image: "Image",
+  chart: "Chart",
+  kanban: "Kanban",
+  flashcard: "Flashcard",
+  paragraph: "Paragraph",
+  heading: "Heading",
+  listitem: "List Item",
+  checklist: "Checklist",
+  quote: "Quote",
+  divider: "Divider",
+  table: "Spreadsheet",
+  python: "Python Cell",
+  latex: "Equation",
+  mermaid: "Diagram",
+  callout: "Callout",
+};
+export function getBlockLabel(
+  lang: AppLanguage,
+  type: keyof typeof labels,
+): string {
+  return tr(lang, labels[type], labelsEn[type]);
+}
 export type BlockAction = "card" | "up" | "down" | "copy" | "delete";
 export interface PickerTarget {
   id: string | null;
@@ -77,15 +102,16 @@ export function BlockPicker({
   insert: (kind: BlockConversion, before: boolean) => void;
   action: (kind: BlockAction) => void;
 }) {
+  const [lang] = useLanguage();
   const [query, setQuery] = useState("");
   const [before, setBefore] = useState(false);
   const index = blocks.findIndex((b) => b.id === target.id);
   const block = blocks[index];
-  const items = getFilteredSlashItems(query);
+  const items = getFilteredSlashItems(query, lang);
   return (
     <dialog
       className="inspector block-picker"
-      aria-label="Éléments du document"
+      aria-label={tr(lang, "Éléments du document", "Document elements")}
       ref={(el) => {
         if (el && !el.open) {
           el.showModal();
@@ -106,9 +132,11 @@ export function BlockPicker({
     >
       <div className="tools">
         <h2>
-          {target.manage && block ? labels[block.type] : "Ajouter un élément"}
+          {target.manage && block
+            ? getBlockLabel(lang, block.type)
+            : tr(lang, "Ajouter un élément", "Add an element")}
         </h2>
-        <button aria-label="Fermer" onClick={close}>
+        <button aria-label={tr(lang, "Fermer", "Close")} onClick={close}>
           <X size={16} />
         </button>
       </div>
@@ -116,41 +144,43 @@ export function BlockPicker({
         <div className="tools actions">
           <button disabled={index === 0} onClick={() => action("up")}>
             <ArrowUp />
-            Monter
+            {tr(lang, "Monter", "Move up")}
           </button>
           <button
             disabled={index === blocks.length - 1}
             onClick={() => action("down")}
           >
             <ArrowDown />
-            Descendre
+            {tr(lang, "Descendre", "Move down")}
           </button>
           {block.type === "paragraph" && block.content.trim() && (
             <button onClick={() => action("card")}>
               <Layers />
-              Créer une carte
+              {tr(lang, "Créer une carte", "Create flashcard")}
             </button>
           )}
           <button onClick={() => action("copy")}>
             <Copy />
-            Dupliquer
+            {tr(lang, "Dupliquer", "Duplicate")}
           </button>
           <button className="erase" onClick={() => action("delete")}>
             <Trash2 />
-            Supprimer
+            {tr(lang, "Supprimer", "Delete")}
           </button>
         </div>
       )}
       {block && (
         <div className="tools position">
-          <span>Insérer</span>
+          <span>{tr(lang, "Insérer", "Insert")}</span>
           <button aria-pressed={before} onClick={() => setBefore(true)}>
-            Avant
+            {tr(lang, "Avant", "Before")}
           </button>
           <button aria-pressed={!before} onClick={() => setBefore(false)}>
-            Après
+            {tr(lang, "Après", "After")}
           </button>
-          <span>le bloc {index + 1}</span>
+          <span>
+            {tr(lang, `le bloc ${index + 1}`, `block ${index + 1}`)}
+          </span>
         </div>
       )}
       <label>
@@ -158,8 +188,12 @@ export function BlockPicker({
         <input
           autoFocus
           type="search"
-          aria-label="Rechercher un élément"
-          placeholder="Tableur, texte, équation…"
+          aria-label={tr(lang, "Rechercher un élément", "Search an element")}
+          placeholder={tr(
+            lang,
+            "Tableur, texte, équation…",
+            "Spreadsheet, text, equation…",
+          )}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
@@ -186,7 +220,9 @@ export function BlockPicker({
             </button>
           );
         })}
-        {!items.length && <p>Aucun élément trouvé.</p>}
+        {!items.length && (
+          <p>{tr(lang, "Aucun élément trouvé.", "No elements found.")}</p>
+        )}
       </div>
     </dialog>
   );

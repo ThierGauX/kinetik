@@ -3,7 +3,7 @@ import type { Model } from "vosk-browser";
 import { Mic, Square, Trash2 } from "lucide-react";
 import { tr, useLanguage } from "../services/i18n";
 
-type EngineMode = "offline" | "browser";
+type EngineMode = "offline-fr" | "offline-en" | "browser";
 
 interface BrowserSpeechEvent {
   resultIndex: number;
@@ -38,17 +38,50 @@ function getBrowserSpeechCtor(): SpeechCtor | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
-let loading: Promise<Model> | undefined;
-function loadVoice() {
-  return (loading ??= import("vosk-browser")
-    .then((v) =>
-      v.createModel(
-        new URL("/speech/vosk-model-small-fr-0.22.tar.gz", location.href).href,
-        -1,
-      ),
-    )
+export function formatVoiceCommands(raw: string, lang: "fr" | "en"): string {
+  let out = raw;
+  const rules: [RegExp, string][] =
+    lang === "en"
+      ? [
+          [/\b(new block|new paragraph)\b/gi, "\n\n"],
+          [/\bnew line\b/gi, "\n"],
+          [/\bquestion mark\b/gi, "?"],
+          [/\bexclamation (mark|point)\b/gi, "!"],
+          [/\bsemicolon\b/gi, ";"],
+          [/\bcolon\b/gi, ":"],
+          [/\bcomma\b/gi, ","],
+          [/\b(period|full stop)\b/gi, "."],
+        ]
+      : [
+          [/\bnouveau bloc\b/gi, "\n\n"],
+          [/\b(retour )?à la ligne\b/gi, "\n"],
+          [/\bpoint d['’]interrogation\b/gi, "?"],
+          [/\bpoint d['’]exclamation\b/gi, "!"],
+          [/\bpoint[- ]virgule\b/gi, ";"],
+          [/\bdeux points\b/gi, ":"],
+          [/\bvirgule\b/gi, ","],
+          [/\bpoint\b/gi, "."],
+        ];
+  for (const [pattern, replacement] of rules) {
+    out = out.replace(pattern, replacement);
+  }
+  return out
+    .replace(/\s+([,.;:!?])/g, "$1")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n[ \t]+/g, "\n");
+}
+
+const modelCache: Partial<Record<"fr" | "en", Promise<Model>>> = {};
+
+function loadVoskModel(voiceLang: "fr" | "en") {
+  const file =
+    voiceLang === "en"
+      ? "/speech/vosk-model-small-en-us-0.15.tar.gz"
+      : "/speech/vosk-model-small-fr-0.22.tar.gz";
+  return (modelCache[voiceLang] ??= import("vosk-browser")
+    .then((v) => v.createModel(new URL(file, location.href).href, -1))
     .catch((error) => {
-      loading = undefined;
+      delete modelCache[voiceLang];
       throw error;
     }));
 }
@@ -57,8 +90,9 @@ export function Dictation({ insert }: { insert: (text: string) => void }) {
   const [lang] = useLanguage();
   const hasBrowserSpeech = Boolean(getBrowserSpeechCtor());
   const [engine, setEngine] = useState<EngineMode>(() =>
-    lang === "en" && hasBrowserSpeech ? "browser" : "offline",
+    lang === "en" && hasBrowserSpeech ? "browser" : "offline-fr",
   );
+  const [applyCommands, setApplyCommands] = useState(true);
   const [state, setState] = useState<"idle" | "loading" | "live" | "final">(
     "idle",
   );
@@ -78,14 +112,28 @@ export function Dictation({ insert }: { insert: (text: string) => void }) {
     };
   }, []);
 
+  const appendSpoken = (chunk: string) => {
+    const cleaned = applyCommands
+      ? formatVoiceCommands(chunk, lang)
+      : chunk;
+    if (!cleaned.trim() && !cleaned.includes("\n")) return;
+    setText((prev) => {
+      if (!prev) return cleaned.trimStart();
+      if (cleaned.startsWith("\n") || /^[,.;:!?]/.test(cleaned)) {
+        return prev + cleaned;
+      }
+      return `${prev} ${cleaned.trimStart()}`;
+    });
+  };
+
   async function beginBrowserSpeech() {
     const Ctor = getBrowserSpeechCtor();
     if (!Ctor) {
       setError(
         tr(
           lang,
-          "Reconnaissance navigateur indisponible sur cet appareil. Utilise le mode hors-ligne (Vosk).",
-          "Browser speech recognition is unavailable here. Use offline mode (Vosk).",
+          "Reconnaissance navigateur indisponible. Utilise le mode hors-ligne (Vosk).",
+          "Browser speech recognition unavailable. Use offline mode (Vosk).",
         ),
       );
       return;
@@ -96,7 +144,6 @@ export function Dictation({ insert }: { insert: (text: string) => void }) {
     rec.lang = lang === "en" ? "en-US" : "fr-FR";
     rec.continuous = true;
     rec.interimResults = true;
-    let manualStop = false;
 
     rec.onresult = (event) => {
       let interim = "";
@@ -107,9 +154,7 @@ export function Dictation({ insert }: { insert: (text: string) => void }) {
         if (res?.isFinal) finalChunk += transcript + " ";
         else interim += transcript;
       }
-      if (finalChunk.trim()) {
-        setText((prev) => [prev, finalChunk.trim()].filter(Boolean).join(" "));
-      }
+      if (finalChunk.trim()) appendSpoken(finalChunk.trim());
       setPartial(interim);
     };
 
@@ -129,23 +174,16 @@ export function Dictation({ insert }: { insert: (text: string) => void }) {
 
     rec.onend = () => {
       setPartial("");
-      if (manualStop || !mounted.current) {
-        setState("idle");
-        recorder.current = null;
-      } else {
-        setState("idle");
-        recorder.current = null;
-      }
+      setState("idle");
+      recorder.current = null;
     };
 
     recorder.current = {
       stop: () => {
-        manualStop = true;
         setState("final");
         rec.stop();
       },
       cancel: () => {
-        manualStop = true;
         rec.abort();
         recorder.current = null;
       },
@@ -165,7 +203,7 @@ export function Dictation({ insert }: { insert: (text: string) => void }) {
     }
   }
 
-  async function beginOfflineVosk() {
+  async function beginOfflineVosk(voiceLang: "fr" | "en") {
     setState("loading");
     setError("");
     setPartial("");
@@ -176,7 +214,7 @@ export function Dictation({ insert }: { insert: (text: string) => void }) {
       if (ctx && ctx.state !== "closed") void ctx.close();
     };
     try {
-      const model = await loadVoice();
+      const model = await loadVoskModel(voiceLang);
       if (!mounted.current) return;
       stream = await navigator.mediaDevices.getUserMedia({
         audio: { channelCount: 1 },
@@ -207,7 +245,7 @@ export function Dictation({ insert }: { insert: (text: string) => void }) {
       recognizer.on("result", (message) => {
         if (message.event !== "result") return;
         const words = message.result.text.trim();
-        if (words) setText((prev) => [prev, words].filter(Boolean).join(" "));
+        if (words) appendSpoken(words);
         setPartial("");
         if (finishing) {
           cancel();
@@ -243,18 +281,25 @@ export function Dictation({ insert }: { insert: (text: string) => void }) {
       release();
       setState("idle");
       setError(
-        tr(
-          lang,
-          "Dictée hors-ligne indisponible. Vérifie le microphone et son autorisation.",
-          "Offline dictation unavailable. Check your microphone and permissions.",
-        ),
+        voiceLang === "en"
+          ? tr(
+              lang,
+              "Modèle Vosk EN non téléchargé (lance `python3 scripts/prepare_speech.py --en`) ou utilise « Navigateur (FR / EN) ».",
+              "Offline English Vosk model not bundled yet (run `python3 scripts/prepare_speech.py --en`), or use “Browser Speech”.",
+            )
+          : tr(
+              lang,
+              "Dictée hors-ligne indisponible. Vérifie le microphone et son autorisation.",
+              "Offline dictation unavailable. Check your microphone and permissions.",
+            ),
       );
     }
   }
 
   const start = () => {
     if (engine === "browser") void beginBrowserSpeech();
-    else void beginOfflineVosk();
+    else if (engine === "offline-en") void beginOfflineVosk("en");
+    else void beginOfflineVosk("fr");
   };
 
   return (
@@ -262,11 +307,19 @@ export function Dictation({ insert }: { insert: (text: string) => void }) {
       <div className="voice-mode-row">
         <button
           type="button"
-          aria-pressed={engine === "offline"}
+          aria-pressed={engine === "offline-fr"}
           disabled={state !== "idle"}
-          onClick={() => setEngine("offline")}
+          onClick={() => setEngine("offline-fr")}
         >
-          {tr(lang, "Hors-ligne (Vosk FR)", "Offline (Vosk FR)")}
+          {tr(lang, "Hors-ligne FR", "Offline FR")}
+        </button>
+        <button
+          type="button"
+          aria-pressed={engine === "offline-en"}
+          disabled={state !== "idle"}
+          onClick={() => setEngine("offline-en")}
+        >
+          {tr(lang, "Hors-ligne EN", "Offline EN")}
         </button>
         <button
           type="button"
@@ -274,27 +327,32 @@ export function Dictation({ insert }: { insert: (text: string) => void }) {
           disabled={state !== "idle" || !hasBrowserSpeech}
           onClick={() => setEngine("browser")}
         >
-          {tr(
-            lang,
-            "Navigateur (FR / EN)",
-            "Browser Speech (FR / EN)",
-          )}
+          {tr(lang, "Navigateur (FR/EN)", "Browser (FR/EN)")}
         </button>
       </div>
 
       <p className="voice-hint">
-        {engine === "offline"
-          ? tr(
-              lang,
-              "Reconnaissance 100% locale sur cet appareil (modèle Vosk français).",
-              "100% local on-device recognition (bundled French Vosk model).",
-            )
-          : tr(
-              lang,
-              "Reconnaissance instantanée via le moteur vocal du navigateur.",
-              "Instant speech-to-text via your browser’s speech engine.",
-            )}
+        {tr(
+          lang,
+          "Raccourci : Alt + V · Commandes vocales : « point », « virgule », « à la ligne », « nouveau bloc ».",
+          "Shortcut: Alt + V · Voice commands: “period”, “comma”, “new line”, “new block”.",
+        )}
       </p>
+
+      <label className="voice-cmd-toggle">
+        <input
+          type="checkbox"
+          checked={applyCommands}
+          onChange={(e) => setApplyCommands(e.target.checked)}
+        />
+        <span>
+          {tr(
+            lang,
+            "Convertir la ponctuation parlée automatiquement",
+            "Convert spoken punctuation automatically",
+          )}
+        </span>
+      </label>
 
       <div className="tools voice-controls">
         <button

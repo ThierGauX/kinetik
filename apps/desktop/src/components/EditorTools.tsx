@@ -7,11 +7,13 @@ import type {
   KinetikBlock,
   WorkspaceDocumentMeta,
 } from "@kinetik/shared";
-import { labels } from "./BlockPicker";
+import { getBlockLabel } from "./BlockPicker";
 import { versions } from "../services/history";
 import { workspaceStorage } from "../services/workspaceStorage";
 import { library } from "../services/library";
 import { serializeDocumentToMarkdown } from "../services/documentExport";
+import { tr, useLanguage } from "../services/i18n";
+import type { AppLanguage } from "../services/preferences";
 
 export type Tool =
   | "Agenda"
@@ -23,6 +25,22 @@ export type Tool =
   | "Sélection"
   | "Versions"
   | "Liens";
+
+const toolLabelsEn: Record<Tool, string> = {
+  Agenda: "Agenda",
+  Réviser: "Review",
+  Dictée: "Dictation",
+  "Assistant local": "Local assistant",
+  Commandes: "Commands",
+  Rechercher: "Find",
+  Sélection: "Selection",
+  Versions: "Versions",
+  Liens: "Links",
+};
+
+function toolLabel(lang: AppLanguage, tool: Tool): string {
+  return tr(lang, tool, toolLabelsEn[tool]);
+}
 export type Edit = (change: Partial<KinetikDocument>) => void;
 function summary(b: KinetikBlock) {
   return "content" in b
@@ -38,6 +56,7 @@ function summary(b: KinetikBlock) {
             : "";
 }
 function Find({ doc, change }: { doc: KinetikDocument; change: Edit }) {
+  const [lang] = useLanguage();
   const [q, setQ] = useState(""),
     [replacement, setReplacement] = useState(""),
     [index, setIndex] = useState(0);
@@ -79,9 +98,9 @@ function Find({ doc, change }: { doc: KinetikDocument; change: Edit }) {
     <>
       <input
         autoFocus
-        aria-label="Rechercher dans la feuille"
+        aria-label={tr(lang, "Rechercher dans la feuille", "Find in sheet")}
         value={q}
-        placeholder="Texte exact"
+        placeholder={tr(lang, "Texte exact", "Exact text")}
         onChange={(e) => {
           setQ(e.target.value);
           setIndex(0);
@@ -91,20 +110,26 @@ function Find({ doc, change }: { doc: KinetikDocument; change: Edit }) {
         }}
       />
       <input
-        placeholder="Remplacer par"
+        placeholder={tr(lang, "Remplacer par", "Replace with")}
         value={replacement}
         onChange={(e) => setReplacement(e.target.value)}
       />
-      <small>Titre, sous-titre et texte des blocs · casse respectée</small>
+      <small>
+        {tr(
+          lang,
+          "Titre, sous-titre et texte des blocs · casse respectée",
+          "Title, subtitle, and block text · case-sensitive",
+        )}
+      </small>
       {hit ? (
         <>
           <p>
             {n + 1} / {matches.length} ·{" "}
             {hit.block === 0
-              ? "Titre"
+              ? tr(lang, "Titre", "Title")
               : hit.block === 1
-                ? "Sous-titre"
-                : "Bloc " + (hit.block - 1)}
+                ? tr(lang, "Sous-titre", "Subtitle")
+                : tr(lang, "Bloc ", "Block ") + (hit.block - 1)}
           </p>
           <p>
             {hit.text.slice(Math.max(0, hit.offset - 72), hit.offset)}
@@ -113,15 +138,19 @@ function Find({ doc, change }: { doc: KinetikDocument; change: Edit }) {
           </p>
           <div className="tools">
             <button onClick={() => setIndex(n + matches.length - 1)}>←</button>
-            <button onClick={() => setIndex(n + 1)}>Suivant →</button>
-            <button onClick={() => replace(false)}>Remplacer</button>
+            <button onClick={() => setIndex(n + 1)}>
+              {tr(lang, "Suivant →", "Next →")}
+            </button>
+            <button onClick={() => replace(false)}>
+              {tr(lang, "Remplacer", "Replace")}
+            </button>
             <button className="primary" onClick={() => replace(true)}>
-              Tout remplacer
+              {tr(lang, "Tout remplacer", "Replace all")}
             </button>
           </div>
         </>
       ) : (
-        <p>{q ? "Aucun résultat" : ""}</p>
+        <p>{q ? tr(lang, "Aucun résultat", "No results") : ""}</p>
       )}
     </>
   );
@@ -136,6 +165,7 @@ function Selection({
   change: Edit;
   close: () => void;
 }) {
+  const [lang] = useLanguage();
   const [selected, setSelected] = useState<string[]>([]);
   const chosen = doc.blocks.filter((b) => selected.includes(b.id));
   function apply(action: string) {
@@ -158,6 +188,12 @@ function Selection({
     }
     close();
   }
+  const selectionActions = [
+    ["up", tr(lang, "Monter", "Move up")],
+    ["down", tr(lang, "Descendre", "Move down")],
+    ["copy", tr(lang, "Dupliquer", "Duplicate")],
+    ["delete", tr(lang, "Supprimer", "Delete")],
+  ] as const;
   return (
     <>
       <div className="tools">
@@ -166,21 +202,28 @@ function Selection({
             setSelected(selected.length ? [] : doc.blocks.map((b) => b.id))
           }
         >
-          {selected.length ? "Désélectionner" : "Tout sélectionner"}
+          {selected.length
+            ? tr(lang, "Désélectionner", "Deselect")
+            : tr(lang, "Tout sélectionner", "Select all")}
         </button>
-        {(["Monter", "Descendre", "Dupliquer", "Supprimer"] as const).map(
-          (text, i) => (
-            <button
-              disabled={!selected.length}
-              key={text}
-              onClick={() => apply(["up", "down", "copy", "delete"][i]!)}
-            >
-              {text}
-            </button>
-          ),
-        )}
+        {selectionActions.map(([action, text]) => (
+          <button
+            disabled={!selected.length}
+            key={action}
+            onClick={() => apply(action)}
+          >
+            {text}
+          </button>
+        ))}
       </div>
-      <p>{selected.length} bloc(s) · Tab puis Espace pour sélectionner</p>
+      <p>
+        {selected.length}{" "}
+        {tr(
+          lang,
+          "bloc(s) · Tab puis Espace pour sélectionner",
+          "block(s) · Tab then Space to select",
+        )}
+      </p>
       {doc.blocks.map((b, i) => (
         <label className="select-line" key={b.id}>
           <input
@@ -194,7 +237,7 @@ function Selection({
               )
             }
           />
-          {i + 1} · {labels[b.type]} — {summary(b).slice(0, 48)}
+          {i + 1} · {getBlockLabel(lang, b.type)} — {summary(b).slice(0, 48)}
         </label>
       ))}
     </>
@@ -209,39 +252,60 @@ function Versions({
   change: Edit;
   close: () => void;
 }) {
+  const [lang] = useLanguage();
   const [list, setList] = useState<KinetikDocument[]>([]);
   const [index, setIndex] = useState(0);
-  const [message, setMessage] = useState("Chargement…");
+  const [status, setStatus] = useState<
+    "loading" | "empty" | "unavailable" | "restore-error"
+  >("loading");
   useEffect(() => {
     versions(doc.id)
       .then((items) => {
         setList(items);
-        setMessage("Aucune sauvegarde disponible.");
+        setStatus("empty");
       })
-      .catch(() => setMessage("Historique local indisponible."));
+      .catch(() => setStatus("unavailable"));
   }, [doc.id]);
+  const message =
+    status === "loading"
+      ? tr(lang, "Chargement…", "Loading…")
+      : status === "empty"
+        ? tr(lang, "Aucune sauvegarde disponible.", "No backup available.")
+        : status === "unavailable"
+          ? tr(
+              lang,
+              "Historique local indisponible.",
+              "Local history unavailable.",
+            )
+          : tr(
+              lang,
+              "Sauvegarde impossible. Restauration annulée.",
+              "Backup failed. Restore cancelled.",
+            );
   const snapshot = list[index];
   if (!snapshot) return <p>{message}</p>;
   return (
     <>
       <select
-        aria-label="Sauvegarde"
+        aria-label={tr(lang, "Sauvegarde", "Backup")}
         value={index}
         onChange={(e) => setIndex(+e.target.value)}
       >
         {list.map((v, i) => (
           <option value={i} key={i}>
-            {new Date(v.updatedAtIso).toLocaleString("fr-FR")} · révision{" "}
-            {v.revision}
+            {new Date(v.updatedAtIso).toLocaleString(
+              tr(lang, "fr-FR", "en-US"),
+            )}{" "}
+            · {tr(lang, "révision", "revision")} {v.revision}
           </option>
         ))}
       </select>
       <details open>
-        <summary>Version choisie</summary>
+        <summary>{tr(lang, "Version choisie", "Selected version")}</summary>
         <pre>{serializeDocumentToMarkdown(snapshot)}</pre>
       </details>
       <details>
-        <summary>Version actuelle</summary>
+        <summary>{tr(lang, "Version actuelle", "Current version")}</summary>
         <pre>{serializeDocumentToMarkdown(doc)}</pre>
       </details>
       <div className="tools">
@@ -258,12 +322,12 @@ function Versions({
               });
               close();
             } catch {
-              setMessage("Sauvegarde impossible. Restauration annulée.");
+              setStatus("restore-error");
               setList([]);
             }
           }}
         >
-          Restaurer cette version
+          {tr(lang, "Restaurer cette version", "Restore this version")}
         </button>
       </div>
     </>
@@ -278,6 +342,7 @@ function Links({
   change: Edit;
   open: (id: string) => void;
 }) {
+  const [lang] = useLanguage();
   const [query, setQuery] = useState("");
   const [docs, setDocs] = useState<WorkspaceDocumentMeta[]>([]);
   useEffect(() => {
@@ -289,42 +354,43 @@ function Links({
   const available = docs.filter(
     (d) => d.id !== doc.id && !items[d.id]?.trashed,
   );
+  const untitled = tr(lang, "Sans titre", "Untitled");
   return (
     <>
       <input
         autoFocus
-        placeholder="Chercher une feuille"
+        placeholder={tr(lang, "Chercher une feuille", "Search a sheet")}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
-      <h3>Liens sortants</h3>
+      <h3>{tr(lang, "Liens sortants", "Outgoing links")}</h3>
       {available
         .filter((d) => related.includes(d.id))
         .map((d) => (
           <div className="tools" key={d.id}>
             <button onClick={() => open(d.id)}>
-              {d.title || "Sans titre"} ↗
+              {d.title || untitled} ↗
             </button>
             <button
               onClick={() =>
                 change({ links: related.filter((id) => id !== d.id) })
               }
             >
-              Délier
+              {tr(lang, "Délier", "Unlink")}
             </button>
           </div>
         ))}
-      <h3>Références vers cette feuille</h3>
+      <h3>{tr(lang, "Références vers cette feuille", "Backlinks to this sheet")}</h3>
       {available
         .filter((d) => incoming.has(d.id))
         .map((d) => (
           <div className="tools" key={d.id}>
             <button onClick={() => open(d.id)}>
-              {d.title || "Sans titre"} ↗
+              {d.title || untitled} ↗
             </button>
           </div>
         ))}
-      <h3>Ajouter un lien</h3>
+      <h3>{tr(lang, "Ajouter un lien", "Add a link")}</h3>
       {available
         .filter(
           (d) =>
@@ -334,7 +400,7 @@ function Links({
         .map((d) => (
           <div key={d.id} className="tools">
             <button onClick={() => change({ links: [...related, d.id] })}>
-              + {d.title || "Sans titre"}
+              + {d.title || untitled}
             </button>
           </div>
         ))}
@@ -360,6 +426,7 @@ export function EditorTools({
   open: (id: string) => void;
   commands: Record<string, () => void>;
 }) {
+  const [lang] = useLanguage();
   const [query, setQuery] = useState("");
   const close = () => setTool(null);
   const actions: Record<string, () => void> = { ...commands };
@@ -373,7 +440,7 @@ export function EditorTools({
     "Dictée",
     "Assistant local",
   ] as const)
-    actions[t] = () => setTool(t);
+    actions[toolLabel(lang, t)] = () => setTool(t);
   const matches = Object.entries(actions).filter(([text]) =>
     text.toLowerCase().includes(query.toLowerCase()),
   );
@@ -389,13 +456,17 @@ export function EditorTools({
       onCancel={close}
     >
       <div className="tools">
-        <h2>{tool}</h2>
-        <button onClick={close}>Fermer ×</button>
+        <h2>{toolLabel(lang, tool)}</h2>
+        <button onClick={close}>{tr(lang, "Fermer ×", "Close ×")}</button>
       </div>
       {tool === "Commandes" && (
         <>
           <input
-            placeholder="Rechercher une commande…"
+            placeholder={tr(
+              lang,
+              "Rechercher une commande…",
+              "Search a command…",
+            )}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {

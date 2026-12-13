@@ -175,6 +175,9 @@ interface DocumentHubProps {
   readonly onSetDocPin: (docId: string, pinCode?: string) => void;
   readonly onSelectTemplate: (doc: KinetikDocument) => void;
   readonly onImportIpynb: (file: File) => void;
+  readonly onImportMarkdown: (file: File) => void;
+  readonly onBackupExport: () => void;
+  readonly onBackupImport: (file: File) => void;
   readonly onRefreshDocs: () => void;
   readonly onClose: () => void;
 }
@@ -190,6 +193,9 @@ export function DocumentHub({
   onSetDocPin,
   onSelectTemplate,
   onImportIpynb,
+  onImportMarkdown,
+  onBackupExport,
+  onBackupImport,
   onRefreshDocs,
   onClose,
 }: DocumentHubProps) {
@@ -202,6 +208,8 @@ export function DocumentHub({
   );
   const [pinInput, setPinInput] = useState("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const mdInputRef = useRef<HTMLInputElement | null>(null);
+  const backupInputRef = useRef<HTMLInputElement | null>(null);
 
   const [category, setCategory] = useState("Tout");
   const [preview, setPreview] = useState<KinetikDocument | null>(null);
@@ -335,6 +343,15 @@ export function DocumentHub({
             <button onClick={() => fileInputRef.current?.click()}>
               {tr(lang, "Importer .ipynb", "Import .ipynb")}
             </button>
+            <button onClick={() => mdInputRef.current?.click()}>
+              {tr(lang, "Importer .md", "Import .md")}
+            </button>
+            <button onClick={onBackupExport}>
+              {tr(lang, "Sauvegarder tout", "Export backup")}
+            </button>
+            <button onClick={() => backupInputRef.current?.click()}>
+              {tr(lang, "Restaurer", "Restore backup")}
+            </button>
             <input
               type="file"
               hidden
@@ -343,6 +360,28 @@ export function DocumentHub({
               onChange={(e) => {
                 const f = e.target.files?.[0];
                 if (f) onImportIpynb(f);
+                e.target.value = "";
+              }}
+            />
+            <input
+              type="file"
+              hidden
+              accept=".md,.markdown,.txt"
+              ref={mdInputRef}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) onImportMarkdown(f);
+                e.target.value = "";
+              }}
+            />
+            <input
+              type="file"
+              hidden
+              accept=".json,.kntk-backup.json"
+              ref={backupInputRef}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) onBackupImport(f);
                 e.target.value = "";
               }}
             />

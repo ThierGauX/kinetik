@@ -35,6 +35,9 @@ import { HiGauthierSplash } from "./components/HiGauthierSplash";
 import { DocumentationModal } from "./components/DocumentationModal";
 import { WhatsNewModal } from "./components/WhatsNewModal";
 import { PresentationSlidesModal } from "./components/PresentationSlidesModal";
+import { FloatingToc } from "./components/FloatingToc";
+import { importMarkdownToDocument } from "./services/markdownImport";
+import { exportWorkspaceBackup, importWorkspaceBackup } from "./services/backup";
 import {
   TopBar,
   type ExportFormat,
@@ -347,6 +350,33 @@ export function App() {
       setNotice("Import impossible. Vérifie le fichier et le moteur Python.");
     }
   }, []);
+
+  const handleImportMarkdown = useCallback(async (file: File) => {
+    try {
+      const text = await file.text();
+      const imported = importMarkdownToDocument(text, file.name);
+      runViewTransition("to-sheet", () => {
+        setDocumentState({ status: "success", data: imported });
+        setReadMode(false);
+        setSaveStatus("idle");
+        setActiveBlockId(imported.blocks[0]?.id ?? null);
+        setShowDocumentHub(false);
+      });
+    } catch {
+      setNotice("Import Markdown impossible.");
+    }
+  }, [runViewTransition]);
+
+  useEffect(() => {
+    const onVoiceKey = (event: KeyboardEvent) => {
+      if (event.altKey && event.key.toLowerCase() === "v" && !showDocumentHub && !readMode) {
+        event.preventDefault();
+        setTool("Dictée");
+      }
+    };
+    window.addEventListener("keydown", onVoiceKey);
+    return () => window.removeEventListener("keydown", onVoiceKey);
+  }, [showDocumentHub, readMode]);
 
   async function withDocument(
     id: string,
@@ -1157,6 +1187,10 @@ export function App() {
           onClose={() => setShowPresentModal(false)}
           document={currentDoc}
           variables={variables}
+          executingBlockId={executingBlockId}
+          onRunPythonBlock={(blockId, code) => {
+            void handleRunPythonBlock(blockId, code);
+          }}
         />
       )}
       <DocumentationModal
@@ -1358,6 +1392,21 @@ export function App() {
           onImportIpynb={(file) => {
             void handleImportIpynb(file);
           }}
+          onImportMarkdown={(file) => {
+            void handleImportMarkdown(file);
+          }}
+          onBackupExport={() => {
+            const count = exportWorkspaceBackup();
+            setNotice(`Sauvegarde exportée (${count} entrées).`);
+          }}
+          onBackupImport={(file) => {
+            void importWorkspaceBackup(file)
+              .then((count) => {
+                setNotice(`Sauvegarde restaurée (${count} entrées).`);
+                void refreshWorkspaceDocs();
+              })
+              .catch((err) => setNotice(String(err)));
+          }}
           onRefreshDocs={() => {
             void refreshWorkspaceDocs();
           }}
@@ -1421,6 +1470,16 @@ export function App() {
                 Liens ({currentDoc.links.length}) ↗
               </button>
             </div>
+          )}
+          {currentDoc && (
+            <FloatingToc
+              blocks={currentDoc.blocks}
+              activeBlockId={activeBlockId}
+              onJump={(id) => {
+                setActiveBlockId(id);
+                revealBlock(id);
+              }}
+            />
           )}
           <DocumentSheet
             key={currentDoc?.id}

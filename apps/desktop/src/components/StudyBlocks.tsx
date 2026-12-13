@@ -1,10 +1,10 @@
 import { useState } from "react";
 import type { KinetikBlock, KinetikDocument, BoardCard } from "@kinetik/shared";
 import type { Edit } from "./EditorTools";
+import { tr, useLanguage } from "../services/i18n";
 
 type Board = Extract<KinetikBlock, { type: "kanban" }>;
 type Flash = Extract<KinetikBlock, { type: "flashcard" }>;
-const stages = ["À faire", "En cours", "Terminé"];
 export function BoardBlock({
   block,
   readMode,
@@ -14,6 +14,12 @@ export function BoardBlock({
   readMode: boolean;
   update: (b: Board) => void;
 }) {
+  const [lang] = useLanguage();
+  const stages = tr(
+    lang,
+    ["À faire", "En cours", "Terminé"],
+    ["To do", "In progress", "Done"],
+  );
   const [draft, setDraft] = useState("");
   const [drag, setDrag] = useState("");
   function patch(id: string, change: Partial<BoardCard>) {
@@ -53,13 +59,15 @@ export function BoardBlock({
         >
           <input
             type="text"
-            aria-label="Nouvelle tâche"
+            aria-label={tr(lang, "Nouvelle tâche", "New task")}
             value={draft}
-            placeholder="Nouvelle tâche…"
+            placeholder={tr(lang, "Nouvelle tâche…", "New task…")}
             onChange={(e) => setDraft(e.target.value)}
           />
-          <button className="primary">+ Ajouter</button>
-          <small>Alt + ← ou → pour déplacer</small>
+          <button className="primary">{tr(lang, "+ Ajouter", "+ Add")}</button>
+          <small>
+            {tr(lang, "Alt + ← ou → pour déplacer", "Alt + ← or → to move")}
+          </small>
         </form>
       )}
       <div className="board">
@@ -118,7 +126,7 @@ export function BoardBlock({
                     <>
                       <input
                         type="text"
-                        aria-label="Tâche"
+                        aria-label={tr(lang, "Tâche", "Task")}
                         value={card.text}
                         onChange={(e) =>
                           patch(card.id, { text: e.target.value })
@@ -126,7 +134,11 @@ export function BoardBlock({
                       />
                       <input
                         type="date"
-                        aria-label="Échéance de la carte"
+                        aria-label={tr(
+                          lang,
+                          "Échéance de la carte",
+                          "Card due date",
+                        )}
                         value={card.due ?? ""}
                         onChange={(e) =>
                           patch(card.id, { due: e.target.value })
@@ -135,20 +147,24 @@ export function BoardBlock({
                       <footer className="tools">
                         <button
                           disabled={stage === 0}
-                          aria-label="Colonne précédente"
+                          aria-label={tr(
+                            lang,
+                            "Colonne précédente",
+                            "Previous column",
+                          )}
                           onClick={() => move(card.id, stage - 1)}
                         >
                           ←
                         </button>
                         <button
                           disabled={stage === 2}
-                          aria-label="Colonne suivante"
+                          aria-label={tr(lang, "Colonne suivante", "Next column")}
                           onClick={() => move(card.id, stage + 1)}
                         >
                           →
                         </button>
                         <button
-                          aria-label="Retirer la tâche"
+                          aria-label={tr(lang, "Retirer la tâche", "Remove task")}
                           onClick={() =>
                             update({
                               ...block,
@@ -182,9 +198,10 @@ export function CardBlock({
   readMode: boolean;
   update: (b: Flash) => void;
 }) {
+  const [lang] = useLanguage();
   return (
     <section className="rich-panel">
-      <small>CARTE DE RÉVISION</small>
+      <small>{tr(lang, "CARTE DE RÉVISION", "FLASHCARD")}</small>
       {readMode ? (
         <>
           <h3>{block.question}</h3>
@@ -194,14 +211,14 @@ export function CardBlock({
         <>
           <input
             type="text"
-            placeholder="Question"
+            placeholder={tr(lang, "Question", "Question")}
             value={block.question}
             onChange={(e) =>
               update({ ...block, question: e.target.value, due: 0, streak: 0 })
             }
           />
           <textarea
-            placeholder="Réponse"
+            placeholder={tr(lang, "Réponse", "Answer")}
             value={block.answer}
             onChange={(e) =>
               update({ ...block, answer: e.target.value, due: 0, streak: 0 })
@@ -209,9 +226,9 @@ export function CardBlock({
           />
           <small>
             {block.due
-              ? "Prochaine révision · " +
-                new Date(block.due).toLocaleString("fr-FR")
-              : "Commandes → Réviser"}
+              ? tr(lang, "Prochaine révision · ", "Next review · ") +
+                new Date(block.due).toLocaleString(tr(lang, "fr-FR", "en-US"))
+              : tr(lang, "Commandes → Réviser", "Commands → Review")}
           </small>
         </>
       )}
@@ -221,6 +238,7 @@ export function CardBlock({
 
 type StudyProps = { doc: KinetikDocument; change: Edit };
 export function Review({ doc, change }: StudyProps) {
+  const [lang] = useLanguage();
   const [reveal, setReveal] = useState(false);
   const [count, setCount] = useState(0);
   const cards = doc.blocks
@@ -244,34 +262,50 @@ export function Review({ doc, change }: StudyProps) {
     setReveal(false);
   }
   if (!card)
-    return <p>Ajoutez une carte avec /carte et remplissez les deux champs.</p>;
+    return (
+      <p>
+        {tr(
+          lang,
+          "Ajoutez une carte avec /carte et remplissez les deux champs.",
+          "Add a card with /carte and fill in both fields.",
+        )}
+      </p>
+    );
   if ((card.due ?? 0) > Date.now())
     return (
       <p>
-        {count} réponse(s) dans cette séance. Prochaine carte le{" "}
-        {new Date(card.due!).toLocaleString("fr-FR")}.
+        {count}{" "}
+        {tr(
+          lang,
+          "réponse(s) dans cette séance. Prochaine carte le ",
+          "answer(s) in this session. Next card on ",
+        )}
+        {new Date(card.due!).toLocaleString(tr(lang, "fr-FR", "en-US"))}.
       </p>
     );
   return (
     <div key={card.id} className="rich-panel">
       <small>
-        {cards.filter((c) => (c.due ?? 0) <= Date.now()).length} à revoir
+        {cards.filter((c) => (c.due ?? 0) <= Date.now()).length}{" "}
+        {tr(lang, "à revoir", "to review")}
       </small>
       <h3>{card.question}</h3>
       {reveal ? (
         <>
           <p>{card.answer}</p>
           <div className="tools">
-            <button onClick={() => grade(false)}>À revoir dans 1 min</button>
+            <button onClick={() => grade(false)}>
+              {tr(lang, "À revoir dans 1 min", "Review again in 1 min")}
+            </button>
             <button className="primary" onClick={() => grade(true)}>
-              Acquise
+              {tr(lang, "Acquise", "Mastered")}
             </button>
           </div>
         </>
       ) : (
         <div className="tools">
           <button className="primary" onClick={() => setReveal(true)}>
-            Voir la réponse
+            {tr(lang, "Voir la réponse", "Show answer")}
           </button>
         </div>
       )}
@@ -279,6 +313,7 @@ export function Review({ doc, change }: StudyProps) {
   );
 }
 export function Agenda({ doc, change }: StudyProps) {
+  const [lang] = useLanguage();
   const tasks: {
     id: string;
     text: string;
@@ -325,7 +360,15 @@ export function Agenda({ doc, change }: StudyProps) {
         });
   }
   if (!tasks.length)
-    return <p>Ajoutez des tâches dans cette feuille avec /todo ou /kanban.</p>;
+    return (
+      <p>
+        {tr(
+          lang,
+          "Ajoutez des tâches dans cette feuille avec /todo ou /kanban.",
+          "Add tasks in this sheet with /todo or /kanban.",
+        )}
+      </p>
+    );
   return (
     <>
       {tasks
@@ -337,7 +380,7 @@ export function Agenda({ doc, change }: StudyProps) {
         .map((t) => (
           <label key={t.id} className="select-line">
             <input type="checkbox" checked={t.done} onChange={t.toggle} />
-            <time>{t.due || "Sans date"}</time>
+            <time>{t.due || tr(lang, "Sans date", "No date")}</time>
             <span style={{ textDecoration: t.done ? "line-through" : "none" }}>
               {t.text}
             </span>

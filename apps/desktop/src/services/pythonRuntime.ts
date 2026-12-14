@@ -10,9 +10,26 @@ export function runCell(
   code: string,
 ): Promise<PythonExecutionResult> {
   if (nativePython) return engineClient.executePython(code);
+  return dispatch<PythonExecutionResult>(id, code);
+}
+export interface LabResult {
+  text: string;
+  latex?: string;
+  frames?: { line: number; event: string; variables: Record<string, string> }[];
+}
+export interface LabRequest {
+  mode: "cas" | "sql" | "debug";
+  code: string;
+  action?: string;
+  point?: string;
+}
+export function runLab(id: string, request: LabRequest) {
+  return dispatch<LabResult>(id, request);
+}
+function dispatch<T>(id: string, code: string | LabRequest) {
   const job = queue.then(
     () =>
-      new Promise<PythonExecutionResult>((resolve, reject) => {
+      new Promise<T>((resolve, reject) => {
         if (owner !== id) {
           worker?.terminate();
           worker = undefined;

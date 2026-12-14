@@ -1,3 +1,5 @@
+import { Desk } from "./components/Desk";
+import { controlledSource } from "./services/cellSource";
 import { pictureFile } from "./components/DataBlocks";
 import { expandPath, hiddenBlocks, normalizeTables } from "./services/cells";
 import { createBlockByType } from "@kinetik/shared";
@@ -5,7 +7,8 @@ import { EditorTools, type Tool } from "./components/EditorTools";
 import { useEditHistory, versions } from "./services/history";
 import { organize, library } from "./services/library";
 import { savedCaret } from "./services/useDocumentCaret";
-import { runCell } from "./services/pythonRuntime";
+import { computeJS } from "./services/javascript";
+import { runCell, runLab } from "./services/pythonRuntime";
 import { useDocumentCaret } from "./services/useDocumentCaret";
 import {
   BlockPicker,
@@ -104,6 +107,9 @@ function makeElement(
         checked: false,
         content,
       };
+    case "javascript":
+    case "sql":
+      return { id, type: kind.type, code: "" };
     case "python":
       return { id, type: "python", code: "" };
     case "table":
@@ -880,8 +886,26 @@ export function App() {
     async (blockId: string, code: string) => {
       const documentId = editingId.current;
       setExecutingBlockId(blockId);
+      const cell = currentDoc?.blocks.find((b) => b.id === blockId);
       try {
-        const res = await runCell(documentId, code);
+        if (cell?.type === "sql" || cell?.type === "javascript") {
+          const result = await (cell.type === "sql"
+            ? runLab(documentId, { mode: "sql", code })
+            : computeJS(code));
+          if (documentId !== editingId.current) return;
+          mutateDocument((d) => ({
+            ...d,
+            blocks: d.blocks.map((b) =>
+              b.id === blockId && b.type === cell.type && b.code === code
+                ? { ...b, lastStdout: result.text, lastError: undefined }
+                : b,
+            ),
+          }));
+          return;
+        }
+        const source =
+          cell?.type === "python" ? controlledSource({ ...cell, code }) : code;
+        const res = await runCell(documentId, source);
         if (documentId !== editingId.current) return;
         setVariables(res.variables);
         mutateDocument((doc) => ({
@@ -890,7 +914,8 @@ export function App() {
             if (
               blk.id !== blockId ||
               blk.type !== "python" ||
-              blk.code !== code
+              blk.code !== code ||
+              controlledSource(blk) !== source
             )
               return blk;
             return {
@@ -916,7 +941,9 @@ export function App() {
           blocks: doc.blocks.map((blk): KinetikBlock => {
             if (
               blk.id !== blockId ||
-              blk.type !== "python" ||
+              (blk.type !== "python" &&
+                blk.type !== "sql" &&
+                blk.type !== "javascript") ||
               blk.code !== code
             )
               return blk;
@@ -927,14 +954,18 @@ export function App() {
         setExecutingBlockId(null);
       }
     },
-    [mutateDocument],
+    [mutateDocument, currentDoc],
   );
 
   const handleRunAllCells = useCallback(async () => {
     if (documentState.status !== "success") return;
     for (const blk of documentState.data.blocks) {
       if (editingId.current !== documentState.data.id) break;
-      if (blk.type === "python") {
+      if (
+        blk.type === "python" ||
+        blk.type === "javascript" ||
+        blk.type === "sql"
+      ) {
         await handleRunPythonBlock(blk.id, blk.code);
       }
     }
@@ -1514,6 +1545,9 @@ export function App() {
                 revealBlock(id);
               }}
             />
+          )}
+          {currentDoc && !readMode && !printId && (
+            <Desk doc={currentDoc} mutate={mutateDocument} />
           )}
           <DocumentSheet
             key={currentDoc?.id}

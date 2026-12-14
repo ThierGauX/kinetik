@@ -1,3 +1,4 @@
+import { controlledSource } from "./cellSource";
 import { series, resolveCells, tablesOf, type Table } from "./cells";
 import type { KinetikBlock, KinetikDocument } from "@kinetik/shared";
 
@@ -66,8 +67,11 @@ export function blockToMarkdown(
       const rows = block.rows.map((r) => `| ${r.join(" | ")} |`).join("\n");
       return [head, sep, rows].filter(Boolean).join("\n");
     }
+    case "sql":
+    case "javascript":
+      return ["```" + block.type, block.code, "```"].join("\n");
     case "python": {
-      const codeBlock = `\`\`\`python\n${block.code}\n\`\`\``;
+      const codeBlock = `\`\`\`python\n${controlledSource(block)}\n\`\`\``;
       if (block.lastStdout?.trim()) {
         return `${codeBlock}\n\n\`\`\`text\n${block.lastStdout.trim()}\n\`\`\``;
       }

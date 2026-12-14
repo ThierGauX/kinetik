@@ -1,3 +1,8 @@
+import { ScriptCell } from "./ScriptCell";
+import { CellTools } from "./CellTools";
+import { EquationPad } from "./EquationPad";
+import { pageVariables } from "./Desk";
+import { reducedMotion } from "../services/preferences";
 import { tablesOf, resolveCells, hiddenBlocks } from "../services/cells";
 import { PictureBlock, LinkedChart } from "./DataBlocks";
 import { BoardBlock, CardBlock } from "./StudyBlocks";
@@ -1013,31 +1018,53 @@ export function DocumentSheet({
       return <BoardBlock block={block} readMode={readMode} update={update} />;
     if (block.type === "flashcard")
       return <CardBlock block={block} readMode={readMode} update={update} />;
+    if (block.type === "sql" || block.type === "javascript")
+      return (
+        <ScriptCell
+          block={block}
+          readMode={readMode}
+          update={update}
+          busy={executingBlockId === block.id}
+          run={() => onRunPythonBlock(block.id, block.code)}
+        />
+      );
     if (block.type === "python") {
       pythonCounter += 1;
       return (
-        <PythonCellBlock
-          key={block.id}
-          blockId={block.id}
-          cellNumber={pythonCounter}
-          code={block.code}
-          executionCount={block.executionCount}
-          stdout={block.lastStdout}
-          result={block.lastResult}
-          error={block.lastError}
-          figures={block.lastFigures}
-          table={block.lastTable}
-          durationMs={block.lastDurationMs}
-          isRunning={executingBlockId === block.id}
-          readOnlyMode={readMode}
-          autoFocus={activeBlockId === block.id}
-          onChangeCode={(nextCode) => onChangeTextBlock(block.id, nextCode)}
-          onRun={() => onRunPythonBlock(block.id, block.code)}
-          onDelete={() => onDeleteBlock(block.id)}
-          onInsertParagraphBelow={() =>
-            onInsertBlockAfter(block.id, "paragraph")
-          }
-        />
+        <>
+          {!readMode && (
+            <CellTools
+              key={block.id}
+              id={doc.id}
+              block={block}
+              update={update}
+              run={() => onRunPythonBlock(block.id, block.code)}
+              busy={executingBlockId === block.id}
+            />
+          )}
+          <PythonCellBlock
+            key={block.id}
+            blockId={block.id}
+            cellNumber={pythonCounter}
+            code={block.code}
+            executionCount={block.executionCount}
+            stdout={block.lastStdout}
+            result={block.lastResult}
+            error={block.lastError}
+            figures={block.lastFigures}
+            table={block.lastTable}
+            durationMs={block.lastDurationMs}
+            isRunning={executingBlockId === block.id}
+            readOnlyMode={readMode}
+            autoFocus={activeBlockId === block.id}
+            onChangeCode={(nextCode) => onChangeTextBlock(block.id, nextCode)}
+            onRun={() => onRunPythonBlock(block.id, block.code)}
+            onDelete={() => onDeleteBlock(block.id)}
+            onInsertParagraphBelow={() =>
+              onInsertBlockAfter(block.id, "paragraph")
+            }
+          />
+        </>
       );
     }
 
@@ -1222,6 +1249,13 @@ export function DocumentSheet({
               </button>
             </div>
           )}
+          {!readMode && (
+            <EquationPad
+              change={(expression) =>
+                onUpdateBlock(block.id, { ...block, expression })
+              }
+            />
+          )}
           <LatexRenderer expression={block.expression} displayMode />
           {block.caption && (
             <figcaption className="mt-1.5 font-mono text-[11px] text-ink-muted">
@@ -1323,11 +1357,18 @@ export function DocumentSheet({
   return (
     <main className="mx-auto w-full max-w-[900px] px-3 pb-20 sm:px-6 print:max-w-none print:p-0">
       <article
+        style={pageVariables(doc.pageStyle)}
+        data-designed={!!doc.pageStyle}
         data-collection={doc.collection}
         aria-label={doc.title || "Document Kinetik"}
         className="min-h-[calc(100vh-7.5rem)] border border-rule-strong bg-paper px-7 py-10 sm:px-20 sm:py-16 print:min-h-0 print:border-0 print:p-0"
       >
         {/* Bandeau d'index technique (façon ALGOSPACE : 01 / DOCUMENT) */}
+        {doc.pageStyle && (
+          <div className="page-banner">
+            <span>{doc.pageStyle.icon}</span>
+          </div>
+        )}
         <header className="mb-10">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 font-mono text-[11px] tracking-[0.1em] text-ink-muted uppercase">
             <span>01 / DOCUMENT</span>
@@ -1520,6 +1561,32 @@ export function DocumentSheet({
                     if (!source || readMode) return;
                     e.preventDefault();
                     const rect = e.currentTarget.getBoundingClientRect();
+                    const rows = Array.from(
+                      e.currentTarget.parentElement!.querySelectorAll<HTMLElement>(
+                        ".element-row",
+                      ),
+                    );
+                    const positions = rows.map(
+                      (row) => row.getBoundingClientRect().top,
+                    );
+                    if (!reducedMotion())
+                      requestAnimationFrame(() => {
+                        rows.forEach((row, i) => {
+                          const delta =
+                            positions[i]! - row.getBoundingClientRect().top;
+                          if (delta)
+                            row.animate(
+                              [
+                                { translate: "0 " + delta + "px" },
+                                { translate: "0 0" },
+                              ],
+                              {
+                                duration: 380,
+                                easing: "cubic-bezier(.17,.95,.32,1.22)",
+                              },
+                            );
+                        });
+                      });
                     onMoveBlock(
                       source,
                       block.id,
@@ -1576,6 +1643,8 @@ export function DocumentSheet({
                         draggable
                         onDragStart={(e) => {
                           dragSource.current = block.id;
+                          const row = e.currentTarget.closest(".element-row");
+                          if (row) e.dataTransfer.setDragImage(row, 30, 18);
                           e.dataTransfer.effectAllowed = "move";
                           e.dataTransfer.setData(
                             "application/x-kinetik-block",

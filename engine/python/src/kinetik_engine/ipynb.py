@@ -3,6 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 from typing import Any
+from .cell_source import cell_source
 
 
 def _split_lines_for_ipynb(text: str) -> list[str]:
@@ -91,7 +92,7 @@ def kntk_to_ipynb(doc: dict[str, Any]) -> dict[str, Any]:
                     "metadata": {
                         "kinetik_hide_code": bool(block.get("hideCodeInReport", False))
                     },
-                    "source": _split_lines_for_ipynb(str(block.get("code", ""))),
+                    "source": _split_lines_for_ipynb(cell_source(block)),
                     "outputs": outputs,
                 }
             )
@@ -99,7 +100,9 @@ def kntk_to_ipynb(doc: dict[str, Any]) -> dict[str, Any]:
 
         # Conversion des blocs riches en Markdown propre
         md = ""
-        if btype == "heading":
+        if btype in ("javascript", "sql"):
+            md = f"```{btype}\n{block.get('code', '')}\n```"
+        elif btype == "heading":
             lvl = int(block.get("level", 2))
             md = f"{'#' * max(1, min(3, lvl))} {block.get('content', '')}"
         elif btype == "paragraph":

@@ -1,3 +1,5 @@
+import { lazy, Suspense } from "react";
+const Formula = lazy(() => import("./Formula"));
 import type { ReactNode } from "react";
 
 const LATEX_SYMBOLS: Record<string, string> = {
@@ -101,9 +103,12 @@ function renderMathAst(expr: string, keyPrefix = "m"): ReactNode[] {
       if (cmd === "\\left" || cmd === "\\right") {
         if (i < expr.length) {
           nodes.push(
-            <span key={`${keyPrefix}-delim-${i}`} className="mx-0.5 text-accent/90">
+            <span
+              key={`${keyPrefix}-delim-${i}`}
+              className="mx-0.5 text-accent/90"
+            >
               {expr[i]}
-            </span>
+            </span>,
           );
           i += 1;
         }
@@ -127,7 +132,7 @@ function renderMathAst(expr: string, keyPrefix = "m"): ReactNode[] {
             <span className="px-1 pt-0.5 text-[0.9em]">
               {renderMathAst(den, `${keyPrefix}-d${i}`)}
             </span>
-          </span>
+          </span>,
         );
         continue;
       }
@@ -144,7 +149,7 @@ function renderMathAst(expr: string, keyPrefix = "m"): ReactNode[] {
             <span className="border-t border-current px-0.5">
               {renderMathAst(radicand, `${keyPrefix}-r${i}`)}
             </span>
-          </span>
+          </span>,
         );
         continue;
       }
@@ -164,7 +169,7 @@ function renderMathAst(expr: string, keyPrefix = "m"): ReactNode[] {
             }
           >
             {inner}
-          </span>
+          </span>,
         );
         continue;
       }
@@ -205,14 +210,14 @@ function renderMathAst(expr: string, keyPrefix = "m"): ReactNode[] {
                 {renderMathAst(sub, `${keyPrefix}-opsub-${i}`)}
               </span>
             )}
-          </span>
+          </span>,
         );
         continue;
       }
 
       if (LATEX_SYMBOLS[cmd]) {
         nodes.push(
-          <span key={`${keyPrefix}-sym-${i}`}>{LATEX_SYMBOLS[cmd]}</span>
+          <span key={`${keyPrefix}-sym-${i}`}>{LATEX_SYMBOLS[cmd]}</span>,
         );
         continue;
       }
@@ -229,13 +234,13 @@ function renderMathAst(expr: string, keyPrefix = "m"): ReactNode[] {
         nodes.push(
           <sup key={`${keyPrefix}-sup-${i}`} className="ml-0.5 text-[0.72em]">
             {renderMathAst(group, `${keyPrefix}-sp${i}`)}
-          </sup>
+          </sup>,
         );
       } else {
         nodes.push(
           <sub key={`${keyPrefix}-sub-${i}`} className="ml-0.5 text-[0.72em]">
             {renderMathAst(group, `${keyPrefix}-sb${i}`)}
-          </sub>
+          </sub>,
         );
       }
       continue;
@@ -248,7 +253,7 @@ function renderMathAst(expr: string, keyPrefix = "m"): ReactNode[] {
       nodes.push(
         <span key={`${keyPrefix}-grp-${i}`}>
           {renderMathAst(group, `${keyPrefix}-g${i}`)}
-        </span>
+        </span>,
       );
       continue;
     }
@@ -286,7 +291,9 @@ export function LatexRenderer({
       aria-label={expression}
       className="flex items-center justify-center overflow-x-auto border border-rule bg-subtle px-6 py-5 font-serif text-xl italic tracking-wide text-ink"
     >
-      <div>{rendered}</div>
+      <Suspense fallback={<div>{rendered}</div>}>
+        <Formula expression={expression} />
+      </Suspense>
     </div>
   );
 }

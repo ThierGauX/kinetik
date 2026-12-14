@@ -17,7 +17,8 @@ export function importMarkdownToDocument(
   const base = createEmptyDocument("editorial-paper");
   const lines = markdown.replace(/\r\n/g, "\n").split("\n");
   const blocks: KinetikBlock[] = [];
-  let title = fileName.replace(/\.(md|markdown|txt)$/i, "") || "Document importé";
+  let title =
+    fileName.replace(/\.(md|markdown|txt)$/i, "") || "Document importé";
   let titleFound = false;
 
   let i = 0;
@@ -42,7 +43,13 @@ export function importMarkdownToDocument(
       }
       i += 1;
       const body = buf.join("\n");
-      if (lang === "mermaid") {
+      if (lang === "sql" || lang === "javascript" || lang === "js") {
+        blocks.push({
+          id: nextId(lang),
+          type: lang === "sql" ? "sql" : "javascript",
+          code: body,
+        });
+      } else if (lang === "mermaid") {
         blocks.push({ id: nextId("mmd"), type: "mermaid", diagram: body });
       } else {
         blocks.push({
@@ -111,7 +118,10 @@ export function importMarkdownToDocument(
     }
 
     // Markdown Table
-    if (trimmed.startsWith("|") && (lines[i + 1] ?? "").trim().includes("---")) {
+    if (
+      trimmed.startsWith("|") &&
+      (lines[i + 1] ?? "").trim().includes("---")
+    ) {
       const parseRow = (r: string) =>
         r
           .trim()

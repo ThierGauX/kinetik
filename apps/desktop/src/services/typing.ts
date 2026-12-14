@@ -115,6 +115,7 @@ export function typingFeedback(event: React.SyntheticEvent, sound: boolean) {
   const field = event.target;
   const input = event.nativeEvent;
   if (
+    (field instanceof HTMLElement && field.closest("dialog")) ||
     !(
       field instanceof HTMLElement &&
       field.matches("textarea,input[type=text],input:not([type])")
@@ -141,7 +142,8 @@ export function typingFeedback(event: React.SyntheticEvent, sound: boolean) {
   )
     return;
   if (
-    document.documentElement.dataset.motion === "Expressif" &&
+    (document.documentElement.dataset.motion === "Expressif" ||
+      document.documentElement.dataset.typing !== "Standard") &&
     field instanceof HTMLTextAreaElement &&
     field.classList.contains("kinetik-prose-input") &&
     input instanceof InputEvent &&
@@ -217,12 +219,29 @@ function revealLetter(field: HTMLTextAreaElement, letter: string) {
   mirror.append(field.value.slice(0, end - letter.length), glyph);
   document.body.append(mirror);
   mirror.scrollTop = field.scrollTop;
+  const effect = document.documentElement.dataset.typing;
+  const frames: Record<string, Keyframe[]> = {
+    Encre: [
+      { filter: "blur(4px)", scale: 1.75 },
+      { filter: "blur(0px)", opacity: 0 },
+    ],
+    Rebond: [
+      { translate: "0 -10px" },
+      { translate: "0 3px" },
+      { translate: "0 0", opacity: 0 },
+    ],
+    Machine: [{ background: "var(--accent)", color: "#111" }, { opacity: 0 }],
+    Fondu: [
+      { opacity: 1, translate: "-4px 0" },
+      { opacity: 0, translate: "0 0" },
+    ],
+  };
   const animation = glyph.animate(
-    [
+    frames[effect ?? ""] ?? [
       { transform: "translateY(3px) scale(1.35)", opacity: 0.75 },
       { transform: "none", opacity: 0 },
     ],
-    { duration: 185, easing: "ease-out" },
+    { duration: 240, easing: "ease-out" },
   );
   // Les onglets en arrière-plan peuvent suspendre les événements d’animation.
   window.setTimeout(() => mirror.remove(), 300);

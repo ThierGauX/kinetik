@@ -12,6 +12,15 @@ const [bundle] = await build({
 });
 const {
   importWorkspaceBackup,
+  scheduledTheme,
+  defaults,
+  encodeStyle,
+  parseAppearance,
+  fonts,
+  importMarkdownToDocument,
+  formula,
+  intersections,
+  controlledSource,
   gallery,
   THEMES,
   matchLibraryQuery,
@@ -82,3 +91,36 @@ await assert.rejects(restore({ "kinetik.theme": null }), /invalides/);
 assert.equal(await restore({ "kinetik.theme": "Atlas", other: "ignored" }), 1);
 assert.deepEqual([...storage], [["kinetik.theme", "Atlas"]]);
 console.log("Restauration et annulation sur dépassement de quota OK");
+
+assert.equal(formula("-2^2 + x*y + a")(2, 4, 3), 7);
+assert.equal(formula("2^3^2")(0, 0, 0), 512);
+assert.equal(formula("sin(pi/2)")(0, 0, 0), 1);
+assert.equal(formula("sqrt(4) + 2^-1")(0, 0, 0), 2.5);
+for (const value of ["", "x+", "sqrt(", "2x", "unknown(x)", "x+y)"])
+  assert.throws(() => formula(value));
+assert.deepEqual(
+  intersections(formula("x^2"), formula("1"), 1, 4).map((n) => n.toFixed(2)),
+  ["-1.00", "1.00"],
+);
+assert.equal(intersections(formula("1/x"), formula("0"), 1, 4).length, 0);
+assert.equal(
+  controlledSource({ code: "print(texte)", controls: { a: 2, texte: 'a"b' } }),
+  'a = 2\ntexte = "a\\"b"\nprint(texte)',
+);
+console.log("Expressions, intersections et paramètres OK");
+assert.equal(new Set(fonts).size, 50);
+assert.equal(scheduledTheme(defaults, 6), defaults.night);
+assert.equal(scheduledTheme(defaults, 7), defaults.day);
+assert.equal(scheduledTheme(defaults, 18), defaults.day);
+assert.equal(scheduledTheme(defaults, 19), defaults.night);
+assert.deepEqual(parseAppearance(encodeStyle(defaults)), defaults);
+assert.throws(() => parseAppearance(encodeStyle({ ...defaults, font: "?" })));
+const snippets = importMarkdownToDocument(
+  "```js\n2+2\n```\n```sql\nSELECT 4\n```",
+  "test.md",
+);
+assert.deepEqual(
+  snippets.blocks.map((b) => b.type),
+  ["javascript", "sql"],
+);
+console.log("Polices, alternance jour/nuit et cellules Markdown OK");

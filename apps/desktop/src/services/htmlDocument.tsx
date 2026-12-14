@@ -1,3 +1,4 @@
+import { controlledSource } from "./cellSource";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { KinetikDocument } from "@kinetik/shared";
 import { ChartPlot } from "../components/DataBlocks";
@@ -75,10 +76,19 @@ export function htmlDocument(doc: KinetikDocument) {
                     </tbody>
                   </table>
                 );
+              case "sql":
+              case "javascript":
+                return (
+                  <section key={b.id}>
+                    <strong>{b.type}</strong>
+                    <pre>{b.code}</pre>
+                    <pre>{b.lastStdout || b.lastError}</pre>
+                  </section>
+                );
               case "python":
                 return (
                   <section key={b.id}>
-                    <pre>{b.code}</pre>
+                    <pre>{controlledSource(b)}</pre>
                     <pre>
                       {b.lastStdout}
                       {b.lastResult}

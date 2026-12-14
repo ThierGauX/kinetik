@@ -21,6 +21,20 @@ export const SHEET_SLASH_ITEMS: readonly SheetSlashItem[] = [
     conversion: { type: "python" },
   },
   {
+    command: "/js",
+    label: "JavaScript",
+    description: "Calculer avec QuickJS",
+    blockType: "javascript",
+    conversion: { type: "javascript" },
+  },
+  {
+    command: "/sql",
+    label: "SQL",
+    description: "Interroger SQLite en mémoire",
+    blockType: "sql",
+    conversion: { type: "sql" },
+  },
+  {
     command: "/excel",
     label: "Tableur Excel",
     description: "Grille CSV éditable avec formules =SUM(), =AVG(), =A1*B1",
@@ -149,6 +163,8 @@ const SLASH_ITEMS_EN: Record<string, { label: string; description: string }> = {
     label: "Python Cell",
     description: "Executable code, console output, tables, and charts",
   },
+  "/js": { label: "JavaScript", description: "Calculate with QuickJS" },
+  "/sql": { label: "SQL", description: "Query in-memory SQLite" },
   "/excel": {
     label: "Excel Spreadsheet",
     description: "Editable CSV grid with formulas =SUM(), =AVG(), =A1*B1",
@@ -233,7 +249,9 @@ export function getFilteredSlashItems(
     lang === "en"
       ? SHEET_SLASH_ITEMS.map((item) => {
           const en = SLASH_ITEMS_EN[item.command];
-          return en ? { ...item, label: en.label, description: en.description } : item;
+          return en
+            ? { ...item, label: en.label, description: en.description }
+            : item;
         })
       : SHEET_SLASH_ITEMS;
   const normalize = (text: string) =>

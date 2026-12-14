@@ -45,7 +45,7 @@ interface SlidePage {
 
 function isVisualBlock(blk: KinetikBlock): boolean {
   return (
-    blk.type === "python" ||
+    blk.type === "javascript" || blk.type === "sql" || blk.type === "python" ||
     blk.type === "latex" ||
     blk.type === "mermaid" ||
     blk.type === "table" ||
@@ -56,7 +56,7 @@ function isVisualBlock(blk: KinetikBlock): boolean {
 
 function isHeavyVisual(blk: KinetikBlock): boolean {
   return (
-    blk.type === "python" ||
+    blk.type === "javascript" || blk.type === "sql" || blk.type === "python" ||
     blk.type === "mermaid" ||
     blk.type === "table" ||
     blk.type === "image"
@@ -118,6 +118,9 @@ function exportSlidesToPdf(docTitle: string, slides: readonly SlidePage[]) {
               if (b.type === "quote") return `<blockquote>${escapeHtml(b.content)}</blockquote>`;
               if (b.type === "callout") return `<div class="callout"><strong>${escapeHtml(b.title || "")}</strong> ${escapeHtml(b.content)}</div>`;
               if (b.type === "latex") return `<pre class="math">${escapeHtml(b.expression)}</pre>`;
+              if (b.type === "javascript" || b.type === "sql") {
+                return `<pre class="code">${escapeHtml(b.code)}</pre><pre class="out">${escapeHtml(b.lastStdout || b.lastError || "")}</pre>`;
+              }
               if (b.type === "python") {
                 const figs = (b.lastFigures ?? [])
                   .map((f) =>
@@ -491,6 +494,14 @@ export function PresentationSlidesModal({
         <div key={blk.id} className={`present-card ${cls}`}>
           <MermaidRenderer diagram={blk.diagram} />
         </div>
+      );
+    }
+    if (blk.type === "javascript" || blk.type === "sql") {
+      return (
+        <section className={`script-cell ${cls}`} key={blk.id}>
+          <pre>{blk.code}</pre>
+          <pre>{blk.lastStdout || blk.lastError}</pre>
+        </section>
       );
     }
     if (blk.type === "python") {

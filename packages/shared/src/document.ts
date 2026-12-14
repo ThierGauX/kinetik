@@ -25,6 +25,8 @@ export type BlockConversion =
   | { readonly type: "latex" }
   | { readonly type: "mermaid" }
   | { readonly type: "checklist" }
+  | { readonly type: "javascript" }
+  | { readonly type: "sql" }
   | { readonly type: "python" };
 
 /** N'autorise que les liens http(s) et mailto pour éviter tout lien javascript:. */
@@ -48,6 +50,13 @@ export interface BlockComment {
 }
 
 export type KinetikBlock =
+  | {
+      readonly type: "javascript" | "sql";
+      readonly id: string;
+      readonly code: string;
+      readonly lastStdout?: string;
+      readonly lastError?: string;
+    }
   | {
       readonly type: "image";
       readonly id: string;
@@ -141,6 +150,7 @@ export type KinetikBlock =
       readonly id: string;
       readonly type: "python";
       readonly code: string;
+      readonly controls?: { readonly a: number; readonly texte: string };
       readonly hideCodeInReport?: boolean;
       readonly executionCount?: number;
       readonly lastStdout?: string;
@@ -162,7 +172,16 @@ export type KinetikBlockType = KinetikBlock["type"];
 
 export type WorkspaceProfile = "writing" | "python-lab" | "lan-duo";
 
+export interface PageStyle {
+  readonly font: string;
+  readonly icon: string;
+  readonly cover: string;
+  readonly page: string;
+  readonly ink: string;
+}
 export interface KinetikDocument {
+  readonly pageStyle?: PageStyle;
+  readonly experiments?: Readonly<Record<string, string>>;
   readonly nextTable?: number;
   readonly links?: readonly string[];
   readonly collection?: string;
@@ -405,6 +424,9 @@ export function createBlockByType(
         content:
           headingLevel === 1 ? "Nouveau Grand Titre" : "Nouvelle Section",
       };
+    case "sql":
+    case "javascript":
+      return { id, type: blockType, code: "" };
     case "python":
       return {
         id,

@@ -9,6 +9,7 @@ async function initialize() {
   for (const [name, url] of [
     ["kernel", indexURL + "kernel.py"],
     ["turtle", "turtle.py"],
+    ["lab", "lab.py"],
   ]) {
     const response = await fetch(url);
     if (!response.ok) throw Error(name);
@@ -17,8 +18,12 @@ async function initialize() {
   runtime.runPython(`
 import json, os, math
 os.environ["MPLBACKEND"]="Agg"
+from lab import laboratory
 from kernel import InProcessKernel
 kernel = InProcessKernel()
+def run_lab(request):
+    return laboratory(request, kernel._namespace)
+
 def run_cell(source):
     result = kernel.execute(source)
     payload = result.to_dict()
@@ -32,9 +37,16 @@ let ready;
 self.onmessage = async ({ data }) => {
   try {
     const runtime = await (ready ??= initialize());
-    const run = runtime.globals.get("run_cell");
+    const lab = typeof data !== "string";
+    if (lab && data.mode === "sql") await runtime.loadPackage("sqlite3");
+    if (lab ? data.mode === "cas" : /\bsympy\b/.test(data))
+      await runtime.loadPackage("sympy");
+    if (!lab && /\bsqlite3\b/.test(data)) await runtime.loadPackage("sqlite3");
+    const run = runtime.globals.get(lab ? "run_lab" : "run_cell");
     try {
-      self.postMessage({ result: JSON.parse(run(data)) });
+      self.postMessage({
+        result: JSON.parse(run(lab ? JSON.stringify(data) : data)),
+      });
     } finally {
       run.destroy();
     }

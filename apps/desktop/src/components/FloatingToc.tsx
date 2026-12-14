@@ -1,3 +1,4 @@
+import { movePanel } from "../services/panel";
 import { useState } from "react";
 import type { KinetikBlock } from "@kinetik/shared";
 import { ListTree, X } from "lucide-react";
@@ -26,6 +27,7 @@ export function FloatingToc({
 
   return (
     <aside
+      data-panel
       className={`floating-toc kinetik-no-print${open ? " is-open" : ""}`}
       aria-label={tr(lang, "Sommaire", "Table of contents")}
     >
@@ -43,8 +45,8 @@ export function FloatingToc({
 
       {open && (
         <nav className="floating-toc-panel">
-          <div className="floating-toc-head">
-            <span>{tr(lang, "Table des matières", "Table of contents")}</span>
+          <div className="floating-toc-head grip" onPointerDown={movePanel}>
+            ⠿<span>{tr(lang, "Table des matières", "Table of contents")}</span>
             <span>{headings.length}</span>
           </div>
           <ul>

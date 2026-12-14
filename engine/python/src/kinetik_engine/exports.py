@@ -3,6 +3,7 @@ from __future__ import annotations
 import html
 import re
 from typing import Any
+from .cell_source import cell_source
 
 
 def render_standalone_html(
@@ -91,11 +92,11 @@ def render_standalone_html(
             sections.append(f"<table><thead><tr>{headers}</tr></thead><tbody>{rows}</tbody></table>")
         elif btype == "divider":
             sections.append("<hr />")
-        elif btype == "python":
+        elif btype in ("python", "javascript", "sql"):
             parts: list[str] = []
             should_hide = hide_code or bool(blk.get("hideCodeInReport"))
             if not should_hide:
-                parts.append(f'<pre class="code">{html.escape(str(blk.get("code", "")))}</pre>')
+                parts.append(f'<pre class="code">{html.escape(cell_source(blk))}</pre>')
             if blk.get("lastStdout"):
                 parts.append(f'<pre class="stdout">{html.escape(str(blk.get("lastStdout")))}</pre>')
             for fig in blk.get("lastFigures") or []:

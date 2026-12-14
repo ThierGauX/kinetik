@@ -1,3 +1,4 @@
+import { appearance, saveAppearance } from "../services/appearance";
 import { useEffect, useRef, useState } from "react";
 import type { KinetikDocument } from "@kinetik/shared";
 
@@ -5,7 +6,7 @@ import {
   type AppLanguage,
   DEFAULT_THEME,
   LANGUAGES,
-  THEMES, displayTheme,
+  THEMES,
   preference,
   remember,
 } from "../services/preferences";
@@ -545,7 +546,7 @@ export function HiGauthierSplash({
 
   const applyTheme = (themeId: string) => {
     setSelectedTheme(themeId);
-    displayTheme(themeId);
+    saveAppearance({ ...appearance(), schedule: false, custom: false }, themeId);
     remember("theme", themeId);
   };
 

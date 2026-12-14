@@ -34,6 +34,41 @@ Le [catalogue](apps/desktop/src/services/templates.ts) contient 45 modèles rép
 
 Kinetik Studio propose 20 thèmes. Parmi les nouvelles palettes claires figurent **Fjord**, **Sakura**, **Dune**, **Lagune**, **Perle** et **Atlas**. Pour un fond sombre, essayez **Boréal**, **Orbite**, **Braise**, **Velours**, **Encre** ou **Graphite**. Le mode **Minimal** réduit les animations. Les transitions de thème respectent aussi la préférence de mouvement du système.
 
+**Design** permet de choisir parmi 50 polices latines installées avec l’application. Activez **Palette sur mesure** pour régler les couleurs, les bordures, les ombres et les arrondis. **Jour / nuit** applique deux thèmes selon l’heure locale, à 7 h et 19 h. Sélectionner une palette fixe désactive cette alternance. Les licences des polices figurent dans `font-licenses.txt` après compilation.
+
+- Essayez **Aurore**, **Particules**, **Vagues** ou **Dégradé** avec le verre dépoli. Utilisez **Frappe** pour choisir un effet de lettre et **Curseur fluide** pour ajouter un repère animé.
+- Dans **Son**, cinq ambiances synthétiques disposent d’un volume indépendant. Le son démarre sur demande et s’arrête avec **Couper** ou à la fermeture de l’application.
+- **Style de page** conserve la couverture, l’icône, les couleurs et la police dans le document. **Suivre le Studio** rétablit les préférences générales.
+- Glissez la poignée ⠿ pour déplacer le Studio, le Laboratoire, le sommaire ou le minuteur. Redimensionnez le Studio, le Laboratoire et le sommaire par le coin inférieur. Utilisez **Zen** pour masquer les commandes pendant la rédaction, puis **Échap** pour les retrouver.
+- Dans **Docs**, le calendrier filtre les feuilles selon la date de leur dernière modification. **Continuer** ouvre la dernière feuille disponible.
+
+## Laboratoire scientifique
+
+Ouvrez une feuille en édition et cliquez sur **Laboratoire**. **Enregistrer et fermer** conserve les réglages dans cette feuille. La croix et **Échap** abandonnent les changements en cours. Les captures insérées sont des images fixes. Pour refaire un tracé, rouvrez le Laboratoire.
+
+| Outil | Exemple à essayer |
+| --- | --- |
+| Grapheur | Tracez `a*sin(x)` et `x/3`, puis déplacez le curseur **a**. Les intersections sont estimées par échantillonnage et dichotomie. Les tangences et les oscillations rapides peuvent être manquées. |
+| Surface 3D | Utilisez `sin(x)*cos(y)*a`, faites tourner le maillage en le glissant et changez les trois composantes du vecteur. |
+| Simulations | Faites varier la longueur du pendule, la résistance du circuit RC, la fréquence d’une onde ou la probabilité d’une épreuve de Bernoulli. Avancez par pas de 0,1 s. |
+| Calcul formel | Saisissez `x^3 - 3*x + 1` et demandez la dérivée, une primitive, les racines, une factorisation ou une limite à droite. Insérez ensuite la formule dans la feuille. |
+
+Utilisez `*` pour multiplier, `^` pour les puissances et un point pour les décimales. Le grapheur prend en charge `pi`, `e`, `sin`, `cos`, `tan`, `exp`, `log`, `sqrt` et `abs`. Avec `/math`, sélectionnez un terme puis choisissez une fraction, une racine ou une autre notation pour l’entourer. KaTeX affiche le résultat.
+
+### Cellules exécutables
+
+Lancez une cellule avec **Maj + Entrée**. Vérifiez le contenu des cellules importées avant de les exécuter.
+
+| Commande | Mode de calcul |
+| --- | --- |
+| `/py` | Python partage les variables de la feuille. **Paramètres** injecte le nombre `a` et la chaîne `texte`. Testez `print(texte, a ** 2)`. |
+| `/js` | QuickJS exécute chaque cellule séparément et renvoie la dernière expression, par exemple `[1, 2, 3].map(x => x**2)`. |
+| `/sql` | SQLite exécute une requête dans une base en mémoire indépendante. Essayez `WITH t(x) AS (VALUES (3), (9)) SELECT avg(x) FROM t`. L’affichage est limité à 100 lignes. |
+
+**Déboguer** exécute la cellule une fois dans Python embarqué, puis permet de parcourir la trace dans les deux sens. La vue montre les variables avant chaque ligne et au retour, dans la limite de 500 événements et 30 variables. L’exécution peut modifier les variables de la feuille. Avec le moteur natif, la trace utilise un environnement embarqué distinct.
+
+Les exports Python vers Markdown, HTML et Jupyter incluent les valeurs des paramètres. Les cellules JavaScript et SQL deviennent des exemples de code Markdown dans un notebook Jupyter Python.
+
 ### Sauvegarder son travail
 
 Une sauvegarde JSON depuis **Docs** rassemble les entrées Kinetik du stockage local du navigateur. Elle exclut les versions IndexedDB et les fichiers présents uniquement sur disque. Copiez également `workspace_docs/` si vous utilisez le moteur natif. Une restauration remplace les entrées portant le même nom. Sauvegardez l’état actuel avant de restaurer un autre espace.
@@ -122,6 +157,7 @@ Après compilation, les tests d’interface utilisent Chromium et les fichiers d
 npm install --no-save playwright-core
 export CHROMIUM_PATH=/usr/bin/chromium
 node scripts/test-gallery.cjs
+node scripts/test-atelier.cjs
 node scripts/test-caret.cjs
 node scripts/test-study.cjs
 node scripts/test-workspace.cjs

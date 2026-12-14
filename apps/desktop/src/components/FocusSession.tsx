@@ -1,3 +1,4 @@
+import { movePanel } from "../services/panel";
 import { useEffect, useState } from "react";
 import type { KinetikDocument } from "@kinetik/shared";
 
@@ -40,9 +41,9 @@ export function FocusSession({
     return () => window.removeEventListener("keydown", onEscape);
   }, [summary]);
   return (
-    <div className="focus-panel kinetik-no-print tools">
-      <time>
-        {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, "0")}
+    <div data-panel className="focus-panel kinetik-no-print tools">
+      <time className="grip" onPointerDown={movePanel}>
+        ⠿{Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, "0")}
       </time>
       <span>{count} mots</span>
       <button

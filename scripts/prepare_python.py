@@ -24,6 +24,8 @@ def include(name):
             include(dep)
 include('matplotlib')
 include('pandas')
+include('sympy')
+include('sqlite3')
 def download(pkg):
     path = dest / pkg['file_name']
     if path.exists() and hashlib.sha256(path.read_bytes()).hexdigest() == pkg['sha256']:

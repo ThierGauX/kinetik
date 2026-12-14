@@ -182,6 +182,14 @@ interface DocumentHubProps {
   readonly onClose: () => void;
 }
 
+function localDate(value: string) {
+  const d = new Date(value);
+  return [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, "0"),
+    String(d.getDate()).padStart(2, "0"),
+  ].join("-");
+}
 export function DocumentHub({
   isOpen,
   workspaceDocsState,
@@ -199,6 +207,7 @@ export function DocumentHub({
   onRefreshDocs,
   onClose,
 }: DocumentHubProps) {
+  const [date, setDate] = useState("");
   const [query, setQuery] = useState("");
   const [editingDocId, setEditingDocId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState("");
@@ -298,6 +307,7 @@ export function DocumentHub({
     )
     .filter(
       (d) =>
+        (!date || localDate(d.updatedAtIso) === date) &&
         matches(
           [
             d.title || "Sans titre",
@@ -311,6 +321,9 @@ export function DocumentHub({
       (a, b) =>
         Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)),
     );
+  const available = docs.filter((d) => !items[d.id]?.trashed);
+  const recentId = preference("last");
+  const latest = available.find((d) => d.id === recentId) ?? available[0];
   const normalizedQuery = query.trim();
   if (!isOpen) return null;
   const commitRename = (id: string) => {
@@ -406,6 +419,29 @@ export function DocumentHub({
           ))}
         </svg>
       </section>
+      <div className="tools overview">
+        <b>
+          {available.length} {tr(lang, "feuilles", "sheets")}
+        </b>
+        <span>
+          {available.reduce((sum, d) => sum + d.blockCount, 0)}{" "}
+          {tr(lang, "blocs", "blocks")}
+        </span>
+        <label>
+          {tr(lang, "Modifié le", "Updated on")}{" "}
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+        </label>
+        {date && <button onClick={() => setDate("")}>Toutes les dates</button>}
+        {latest && (
+          <button onClick={() => onSelectWorkspaceDoc(latest.id)}>
+            {tr(lang, "Continuer", "Continue")} · {latest.title} ↗
+          </button>
+        )}
+      </div>
       <div className="tools toolbar">
         <label>
           <Search size={16} />
@@ -453,6 +489,7 @@ export function DocumentHub({
         filter={{ folder, tag, query, stars: onlyStars }}
         refresh={onRefreshDocs}
         apply={(f) => {
+          setDate("");
           setFolder(f.folder);
           setTag(f.tag);
           setQuery(f.query);
@@ -462,7 +499,10 @@ export function DocumentHub({
       {!expanded && (
         <div className="recent">
           {filteredDocs
-            .slice(0, query || tag || folder || onlyStars ? undefined : 4)
+            .slice(
+              0,
+              date || query || tag || folder || onlyStars ? undefined : 4,
+            )
             .map((doc) => (
               <div key={doc.id}>
                 <button
@@ -722,7 +762,19 @@ export function DocumentHub({
               <button
                 className={"cover g" + tpl.group}
                 style={{ animationDelay: Math.min(i, 8) * 35 + "ms" }}
-                onClick={() => setPreview(tpl.build())}
+                onClick={(e) => {
+                  const bounds = e.currentTarget.getBoundingClientRect();
+                  const modal = document.documentElement;
+                  modal.style.setProperty(
+                    "--from-x",
+                    bounds.left + bounds.width / 2 - innerWidth / 2 + "px",
+                  );
+                  modal.style.setProperty(
+                    "--from-y",
+                    bounds.top + bounds.height / 2 - innerHeight / 2 + "px",
+                  );
+                  setPreview(tpl.build());
+                }}
               >
                 <small>
                   {tpl.tag} / {String(tpl.index + 1).padStart(2, "0")}{" "}
@@ -752,7 +804,7 @@ export function DocumentHub({
       </section>
       {preview && (
         <dialog
-          className="inspector"
+          className="inspector model-preview"
           data-collection={preview.collection}
           ref={(el) => {
             if (el && !el.open) el.showModal();
@@ -806,7 +858,12 @@ export function DocumentHub({
                   {b.answer}
                 </details>
               );
-            if (b.type === "python") return <pre key={b.id}>{b.code}</pre>;
+            if (
+              b.type === "python" ||
+              b.type === "javascript" ||
+              b.type === "sql"
+            )
+              return <pre key={b.id}>{b.code}</pre>;
             if (b.type === "heading")
               return (
                 <h3 key={b.id}>{resolveCells(b.content, previewTables)}</h3>

@@ -25,7 +25,7 @@ const DOC_SECTIONS: DocArticle[] = [
       {
         label: "Menu rapide /",
         detail: "Tape / au début d’une ligne pour insérer un bloc (titre, maths, Python, tableau, Kanban, carte de révision).",
-        code: "/maths  ·  /python  ·  /tableur  ·  /kanban",
+        code: "/math  ·  /py  ·  /excel  ·  /kanban",
       },
       {
         label: "Palette de commandes",
@@ -46,7 +46,7 @@ const DOC_SECTIONS: DocArticle[] = [
       {
         label: "Quick / slash menu",
         detail: "Type / on any line to insert headings, LaTeX math, Python, tables, Kanban boards, or flashcards.",
-        code: "/maths  ·  /python  ·  /tableur  ·  /kanban",
+        code: "/math  ·  /py  ·  /excel  ·  /kanban",
       },
       {
         label: "Command palette",
@@ -283,6 +283,27 @@ const DOC_SECTIONS: DocArticle[] = [
         label: "Kinetik Studio",
         detail: "Switch themes (Obsidian default, Volt, Paper, Matcha, Midnight…), language (FR/EN), motion level, and typing sounds.",
       },
+    ],
+  },
+  {
+    id: "lab",
+    titleFr: "7. Laboratoire et personnalisation",
+    titleEn: "7. Lab and customization",
+    summaryFr: "Ouvrez le Laboratoire au-dessus de la feuille pour explorer une fonction ou faire un calcul.",
+    summaryEn: "Open the lab above your sheet to explore a function or perform a calculation.",
+    itemsFr: [
+      {label:"Grapheur et surface",detail:"Changez a, le domaine ou le vecteur, puis insérez une capture. Glissez sur la surface 3D pour la faire tourner.",code:"a*sin(x) · sin(x)*cos(y)"},
+      {label:"Calcul formel",detail:"Dérivez, intégrez ou factorisez une expression en x avec SymPy. Dans /math, sélectionnez du texte et utilisez la palette de symboles.",code:"x^3 - 3*x + 1"},
+      {label:"Exécuter une cellule",detail:"Maj + Entrée lance le calcul. JavaScript renvoie la dernière expression. Chaque requête SQL utilise une base temporaire.",code:"/py · /js · /sql"},
+      {label:"Tracer une cellule Python",detail:"Paramètres définit a et texte. Déboguer exécute la cellule puis affiche jusqu’à 500 étapes avec leurs variables."},
+      {label:"Style de page et Zen",detail:"Personnalisez la couverture et la police de la feuille, ou ouvrez le Studio pour les réglages généraux. Échap quitte Zen."},
+    ],
+    itemsEn: [
+      {label:"Plot and surface",detail:"Adjust a, the domain or the vector, then insert a snapshot. Drag the 3D surface to rotate it.",code:"a*sin(x) · sin(x)*cos(y)"},
+      {label:"Symbolic math",detail:"Differentiate, integrate or factor an expression in x with SymPy. Select text in /math and apply a symbol from the palette.",code:"x^3 - 3*x + 1"},
+      {label:"Run a cell",detail:"Shift + Enter runs a cell. JavaScript returns the last expression. Each SQL query uses a temporary database.",code:"/py · /js · /sql"},
+      {label:"Trace Python",detail:"Parameters set a and texte. Debug runs the cell once and shows up to 500 steps and their variables."},
+      {label:"Page style and Zen",detail:"Customize the sheet cover and font or use Studio for global preferences. Press Escape to leave Zen."},
     ],
   },
 ];

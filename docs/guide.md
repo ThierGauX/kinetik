@@ -4,7 +4,7 @@
 
 Au premier lancement, choisissez votre prénom et votre thème. **Découvrir les nouveautés** ouvre dix exemples interactifs, du grapheur aux cartes de révision. Naviguez avec les flèches du clavier, les boutons ou un glissement horizontal. Vous pouvez passer la visite et la retrouver en cliquant sur le logo Kinetik puis **Revoir les nouveautés**.
 
-Un profil neuf commence avec une bibliothèque vide. Les exemples restent disponibles dans la galerie. La visite ne crée aucun document.
+À chaque lancement, **Hi** et votre prénom s’affichent avant la reprise. Cliquez sur la salutation pour avancer immédiatement. Un profil neuf commence avec une bibliothèque vide. Les exemples restent disponibles dans la galerie. La visite ne crée aucun document.
 
 ## Trois essais en cinq minutes
 
@@ -30,6 +30,12 @@ Kinetik Studio propose 20 thèmes. Parmi les nouvelles palettes claires figurent
 - Glissez la poignée ⠿ pour déplacer le Studio, le Laboratoire, le sommaire ou le minuteur. Redimensionnez le Studio, le Laboratoire et le sommaire par le coin inférieur. Utilisez **Zen** pour masquer les commandes pendant la rédaction, puis **Échap** pour les retrouver.
 - Dans **Docs**, le calendrier filtre les feuilles selon la date de leur dernière modification. **Continuer** ouvre la dernière feuille disponible.
 
+## Planning et concentration
+
+Dans **Docs → Planning**, créez une tâche, indiquez une échéance et estimez sa durée. Vous pouvez la relier à une feuille et la marquer prioritaire. À date égale, les priorités passent en tête. **Aujourd’hui et retards** regroupe les tâches urgentes encore ouvertes. **Demain** décale une tâche à demain. Le temps restant suit le filtre actif, la barre de progression couvre tout le planning du profil local.
+
+Dans la feuille, **Focus** démarre une session de 25 minutes. Choisissez 5, 15, 25, 45 ou 60 minutes pour réinitialiser le compte à rebours. La pause reste active si vous changez la durée pendant une pause.
+
 ## Laboratoire scientifique
 
 Ouvrez une feuille en édition et cliquez sur **Laboratoire**. **Enregistrer et fermer** conserve les réglages dans cette feuille. La croix et **Échap** abandonnent les changements en cours. Les captures insérées sont des images fixes. Pour refaire un tracé, rouvrez le Laboratoire.
@@ -39,7 +45,11 @@ Ouvrez une feuille en édition et cliquez sur **Laboratoire**. **Enregistrer et 
 | Grapheur | Tracez `a*sin(x)` et `x/3`, puis déplacez le curseur **a**. Les intersections sont estimées par échantillonnage et dichotomie. Les tangences et les oscillations rapides peuvent être manquées. |
 | Surface 3D | Utilisez `sin(x)*cos(y)*a`, faites tourner le maillage en le glissant et changez les trois composantes du vecteur. |
 | Simulations | Faites varier la longueur du pendule, la résistance du circuit RC, la fréquence d’une onde ou la probabilité d’une épreuve de Bernoulli. Avancez par pas de 0,1 s. |
+| Étude → Tangente et intégrale | Essayez `x^2` entre −2 et 2. À x = 1, la pente vaut 2 et l’intégrale sur tout l’intervalle vaut 16/3. Déplacez le point de contact pour faire varier la pente. |
+| Étude → Second degré | Avec a = 1, b = −3, c = 2, les racines valent 1 et 2. Passez c à 4 pour observer deux racines complexes. Utilisez des coefficients entiers de valeur absolue au plus un million et a non nul. |
 | Calcul formel | Saisissez `x^3 - 3*x + 1` et demandez la dérivée, une primitive, les racines, une factorisation ou une limite à droite. Insérez ensuite la formule dans la feuille. |
+
+Dans **Étude**, la pente est estimée par différences finies et l’intégrale par la méthode de Simpson. Utilisez des fonctions lisses. L’échantillonnage peut manquer des singularités ou des oscillations rapides. **Insérer le résultat** ajoute la formule à la feuille.
 
 Utilisez `*` pour multiplier, `^` pour les puissances et un point pour les décimales. Le grapheur prend en charge `pi`, `e`, `sin`, `cos`, `tan`, `exp`, `log`, `sqrt` et `abs`. Avec `/math`, sélectionnez un terme puis choisissez une fraction, une racine ou une autre notation pour l’entourer. KaTeX affiche le résultat.
 

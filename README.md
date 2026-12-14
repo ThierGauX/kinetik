@@ -15,8 +15,9 @@ Au premier lancement, sélectionnez **Découvrir les nouveautés** pour parcouri
 
 | Dans Kinetik | Première expérience |
 | --- | --- |
+| [Planning](docs/guide.md#planning-et-concentration) | Planifiez une révision, reliez-la à un cours et lancez une session Focus dans la feuille. |
 | [Galerie](docs/guide.md#trois-essais-en-cinq-minutes) | Parmi les 45 modèles, ouvrez **Budget de festival**. Modifiez le coût du transport et observez le total changer dans le texte et le graphique. |
-| [Laboratoire](docs/guide.md#laboratoire-scientifique) | Faites tourner une surface 3D, réglez la longueur d’un pendule ou calculez une dérivée. |
+| [Laboratoire](docs/guide.md#laboratoire-scientifique) | Déplacez une tangente, estimez une intégrale ou résolvez une équation du second degré étape par étape. |
 | [Éditeur](docs/guide.md#prise-en-main-de-léditeur) | Exécutez une cellule Python avec **Maj + Entrée**, puis transformez vos notes en cartes de révision. |
 | [Studio](docs/guide.md#personnaliser-la-feuille) | Explorez 20 thèmes et 50 polices. Programmez le passage d’une palette claire à une palette sombre. |
 

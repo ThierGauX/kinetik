@@ -34,6 +34,7 @@ Après compilation, les tests d’interface utilisent Chromium et les fichiers d
 npm install --no-save playwright-core
 export CHROMIUM_PATH=/usr/bin/chromium
 node scripts/test-discovery.cjs
+node scripts/test-productivity.cjs
 node scripts/test-gallery.cjs
 node scripts/test-atelier.cjs
 node scripts/test-caret.cjs

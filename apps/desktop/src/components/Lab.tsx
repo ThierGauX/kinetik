@@ -1,3 +1,4 @@
+import MathStudy from "./MathStudy";
 import { useState } from "react";
 import { type KinetikBlock, type KinetikDocument } from "@kinetik/shared";
 import { runLab, type LabResult } from "../services/pythonRuntime";
@@ -73,6 +74,7 @@ export default function Lab({
           "Grapheur",
           "Surface 3D",
           "Simulations",
+          "Étude",
           ...Object.keys(examples),
         ].map((tab) => (
           <button
@@ -89,7 +91,15 @@ export default function Lab({
           </button>
         ))}
       </div>
-      {examples[mode] ? (
+      {mode === "Étude" ? (
+        <MathStudy
+          values={values}
+          change={change}
+          insert={(expression, caption) =>
+            commit({ id: id(), type: "latex", expression, caption })
+          }
+        />
+      ) : examples[mode] ? (
         <>
           <p>
             {cas

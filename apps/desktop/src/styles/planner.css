@@ -1,0 +1,107 @@
+.planner[open] {
+  width: min(720px, 94vw);
+  max-height: 85dvh;
+  margin: auto;
+  padding: clamp(16px, 3vw, 32px);
+  border-radius: 24px;
+  color: var(--text-primary);
+  background: var(--surface);
+  text-align: left;
+  box-shadow: 0 25px 100px #0004;
+}
+.planner::backdrop {
+  background: #10141e77;
+  backdrop-filter: blur(8px);
+}
+.planner :is(header, form, article) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.planner header {
+  justify-content: space-between;
+}
+.planner h2 {
+  font-size: 1.55rem;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+.planner form {
+  margin: 18px 0;
+  padding: 16px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+}
+.planner :is(input:not([type="checkbox"]), select),
+.focus-panel select {
+  border: 1px solid var(--border-rule);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-primary);
+  padding: 8px;
+  max-width: 100%;
+}
+.planner input[name="title"] {
+  width: 100%;
+}
+.planner input[type="number"] {
+  width: 80px;
+}
+.planner select {
+  max-width: min(220px, 100%);
+}
+.planner progress,
+.focus-panel progress {
+  accent-color: var(--accent);
+  height: 8px;
+  width: 100%;
+  margin: 12px 0;
+}
+.focus-panel progress {
+  width: 64px;
+}
+.planner article {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border-rule);
+  font-size: 13px;
+}
+.planner article > div {
+  flex: 1 1 160px;
+  overflow-wrap: anywhere;
+}
+.planner article strong {
+  font-size: 16px;
+}
+.planner article input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+.planner article b {
+  color: #dc7045;
+}
+.math-study > svg {
+  background: #101c2a;
+  border-radius: 14px;
+  width: 100%;
+  max-height: 26vh;
+  overflow: hidden;
+}
+.math-study > .tools {
+  margin: 10px 0;
+}
+.math-study input[type="range"] {
+  width: 100%;
+}
+.math-study .katex-display {
+  overflow: auto;
+}
+.welcome .planner button:not(.primary) {
+  background: transparent;
+  color: var(--text-primary);
+  border-color: var(--border-rule);
+}
+.welcome .planner button:not(.primary):hover {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}

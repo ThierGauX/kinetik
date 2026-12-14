@@ -1,3 +1,4 @@
+import { Planner } from "./Planner";
 import { evaluateCellValue, resolveCells, tablesOf } from "../services/cells";
 import { integralTemplate } from "../services/integrals";
 import { LatexRenderer } from "./LatexRenderer";
@@ -359,6 +360,11 @@ export function DocumentHub({
             >
               {tr(lang, "Explorer les modèles ↓", "Browse templates ↓")}
             </button>
+            <Planner
+              docs={available}
+              open={onSelectWorkspaceDoc}
+              english={lang === "en"}
+            />
             <button onClick={() => fileInputRef.current?.click()}>
               {tr(lang, "Importer .ipynb", "Import .ipynb")}
             </button>

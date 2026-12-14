@@ -181,6 +181,8 @@ export function Orbit() {
       {Array.from({ length: 44 }, (_, i) => (
         <ellipse
           key={i}
+          pathLength="1"
+          style={{ animationDelay: i * 16 + "ms" }}
           cx={46}
           rx={128}
           ry={62 + i * 0.72}

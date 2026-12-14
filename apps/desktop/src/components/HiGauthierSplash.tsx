@@ -10,7 +10,6 @@ import {
   THEMES,
   preference,
   remember,
-  reducedMotion,
 } from "../services/preferences";
 import { useLanguage } from "../services/i18n";
 
@@ -56,7 +55,7 @@ const COPY: Record<
     namePlaceholder: "Ton prénom",
     nameHint: "Ton prénom reste sur cet appareil.",
     continueBtn: "Continuer →",
-    hiWord: "Salut",
+    hiWord: "Hi",
     helloStep: (n) => `Bonjour ${n} · Étape 2 sur 3`,
     chooseTheme: "Choisis ton thème",
     themeHint: "Essaie une palette. Tu pourras la modifier dans le Studio.",
@@ -138,9 +137,7 @@ export function HiGauthierSplash({
     () => document.documentElement.dataset.theme ?? DEFAULT_THEME,
   );
   const [phase, setPhase] = useState<Phase>(() => {
-    if (!preference("name")) return "name";
-    if (!preference("onboarded")) return "theme";
-    return preference("tourEdition") === TOUR_EDITION ? "summary" : "tour";
+    return name ? "hi" : "name";
   });
   const [failed, setFailed] = useState(false);
 
@@ -149,7 +146,11 @@ export function HiGauthierSplash({
     if (dialog.current) dialog.current.scrollTop = 0;
   }, [phase]);
   const afterHiPhase = (): Phase =>
-    preference("onboarded") ? "summary" : "theme";
+    !preference("onboarded")
+      ? "theme"
+      : preference("tourEdition") === TOUR_EDITION
+        ? "summary"
+        : "tour";
 
   useEffect(() => {
     const el = dialog.current!;
@@ -183,7 +184,7 @@ export function HiGauthierSplash({
 
   useEffect(() => {
     if (phase !== "hi") return;
-    const timer = setTimeout(() => setPhase(afterHiPhase()), 950);
+    const timer = setTimeout(() => setPhase(afterHiPhase()), 1450);
     return () => clearTimeout(timer);
   }, [phase]);
 
@@ -265,7 +266,7 @@ export function HiGauthierSplash({
               if (!preference("theme")) {
                 applyTheme(DEFAULT_THEME);
               }
-              setPhase(reducedMotion() ? afterHiPhase() : "hi");
+              setPhase("hi");
             }}
           >
             <div className="name-intro">
@@ -275,6 +276,21 @@ export function HiGauthierSplash({
                   : "Welcome to Kinetik"}
                 　/　01
               </small>
+              <div className="audience">
+                <strong>
+                  {lang === "fr"
+                    ? "L’atelier des collégiens, des étudiants et des ingénieurs."
+                    : "A workspace for school and university students and engineers."}
+                </strong>
+                <div>
+                  {(lang === "fr"
+                    ? ["Planifie", "Calcule", "Révise"]
+                    : ["Plan", "Calculate", "Review"]
+                  ).map((word) => (
+                    <span key={word}>{word}</span>
+                  ))}
+                </div>
+              </div>
               <label htmlFor="nickname">{t.askName}</label>
               <input
                 ref={nameInputRef}

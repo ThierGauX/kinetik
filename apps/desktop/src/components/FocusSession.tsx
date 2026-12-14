@@ -18,6 +18,7 @@ export function FocusSession({
   exit: () => void;
 }) {
   const [initial] = useState(() => words(doc));
+  const [duration, setDuration] = useState(1500);
   const [remaining, setRemaining] = useState(1500);
   const [end, setEnd] = useState<number | null>(() => Date.now() + 1500000);
   const [summary, setSummary] = useState(false);
@@ -45,6 +46,27 @@ export function FocusSession({
       <time className="grip" onPointerDown={movePanel}>
         ⠿{Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, "0")}
       </time>
+      <select
+        aria-label="Durée Focus"
+        value={duration}
+        onChange={(event) => {
+          const seconds = Number(event.target.value);
+          setDuration(seconds);
+          setRemaining(seconds);
+          if (end) setEnd(Date.now() + seconds * 1000);
+        }}
+      >
+        {[5, 15, 25, 45, 60].map((m) => (
+          <option key={m} value={m * 60}>
+            {m} min
+          </option>
+        ))}
+      </select>
+      <progress
+        aria-label="Session"
+        max={duration}
+        value={duration - remaining}
+      />
       <span>{count} mots</span>
       <button
         onClick={() => setEnd(end ? null : Date.now() + remaining * 1000)}
@@ -64,8 +86,8 @@ export function FocusSession({
             Session <em>Focus.</em>
           </h2>
           <p>
-            {Math.floor((1500 - remaining) / 60)} min {(1500 - remaining) % 60}{" "}
-            s · {count - initial >= 0 ? "+" : ""}
+            {Math.floor((duration - remaining) / 60)} min{" "}
+            {(duration - remaining) % 60} s · {count - initial >= 0 ? "+" : ""}
             {count - initial} mots
           </p>
           <div className="tools">

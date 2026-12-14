@@ -38,6 +38,16 @@ Au premier lancement, sélectionnez **Découvrir les nouveautés** pour parcouri
 
 **Exemple de cours** · Les intégrales en [notebook Jupyter](docs/Integrales-Kinetik.ipynb) ou en [PDF](docs/Integrales-Kinetik.pdf).
 
+## Installer sur Mac
+
+Copiez cette ligne dans le Terminal pour télécharger et ouvrir le dernier installeur macOS. Dans la fenêtre qui s’ouvre, glissez Kinetik dans le dossier **Applications**.
+
+```bash
+curl -L "https://github.com/ThierGauX/kinetik/releases/latest/download/Kinetik-Mac.dmg" -o ~/Downloads/Kinetik-Mac.dmg && open ~/Downloads/Kinetik-Mac.dmg
+```
+
+Au premier lancement, entrez votre prénom puis choisissez **Découvrir les nouveautés** pour parcourir les diapositives.
+
 ## Démarrer depuis les sources
 
 Sur Linux ou macOS, installez Node.js 22 et Python 3.12 ou plus récent. Depuis la racine du dépôt, lancez les commandes suivantes.

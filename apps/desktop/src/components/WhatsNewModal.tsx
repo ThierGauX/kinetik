@@ -15,11 +15,62 @@ interface ReleaseEntry {
 
 const RELEASES: ReleaseEntry[] = [
   {
+    version: "Studio + Lab",
+    dateFr: "Décembre 2026",
+    dateEn: "December 2026",
+    badgeFr: "Nouveautés",
+    badgeEn: "What's new",
+    highlightsFr: [
+      {
+        title: "Une visite à manipuler",
+        detail:
+          "Depuis l’accueil, clique sur Revoir les nouveautés pour explorer dix exemples sans modifier tes documents.",
+      },
+      {
+        title: "Laboratoire scientifique",
+        detail:
+          "Trace deux fonctions, fais pivoter une surface, simule un pendule ou calcule une dérivée avec SymPy.",
+      },
+      {
+        title: "Trois langages",
+        detail:
+          "Insère /py, /js ou /sql. Les cellules Python proposent des paramètres et une trace à parcourir ligne par ligne.",
+      },
+      {
+        title: "Ton espace",
+        detail:
+          "Personnalise tes pages avec 50 polices, le mode Zen, des fonds animés, des sons et des palettes jour/nuit.",
+      },
+    ],
+    highlightsEn: [
+      {
+        title: "An interactive tour",
+        detail:
+          "Replay the tour from the welcome screen to try ten examples without changing your documents.",
+      },
+      {
+        title: "Science lab",
+        detail:
+          "Plot two functions, rotate a surface, simulate a pendulum or differentiate an expression with SymPy.",
+      },
+      {
+        title: "Three languages",
+        detail:
+          "Insert /py, /js or /sql. Python cells include parameter controls and a trace you can explore line by line.",
+      },
+      {
+        title: "Your workspace",
+        detail:
+          "Customize pages with 50 fonts, Zen mode, animated backgrounds, soundscapes and day/night palettes.",
+      },
+    ],
+  },
+  {
     version: "v1.2",
     dateFr: "Nouveau · Décembre 2026",
     dateEn: "New · December 2026",
-    badgeFr: "Dernière version",
-    badgeEn: "Latest",
+    badgeFr: "Présentation",
+    badgeEn: "Presentation",
     highlightsFr: [
       {
         title: "Superbe Mode Présentation",
@@ -145,7 +196,10 @@ export function WhatsNewModal({
         { headers: { Accept: "application/vnd.github+json" } },
       );
       if (!res.ok) throw new Error("http");
-      const data = (await res.json()) as { tag_name?: string; html_url?: string };
+      const data = (await res.json()) as {
+        tag_name?: string;
+        html_url?: string;
+      };
       const tag = (data.tag_name ?? "").replace(/^v/i, "");
       if (tag && tag !== APP_VERSION) {
         setUpdateState({
@@ -201,7 +255,13 @@ export function WhatsNewModal({
         <div className="kinetik-update-banner">
           <div>
             {updateState.status === "checking" && (
-              <span>{tr(lang, "Vérification des mises à jour…", "Checking for updates…")}</span>
+              <span>
+                {tr(
+                  lang,
+                  "Vérification des mises à jour…",
+                  "Checking for updates…",
+                )}
+              </span>
             )}
             {updateState.status === "latest" && (
               <span>
@@ -214,7 +274,11 @@ export function WhatsNewModal({
             )}
             {updateState.status === "available" && (
               <span>
-                {tr(lang, "Nouvelle version disponible :", "New release available:")}{" "}
+                {tr(
+                  lang,
+                  "Nouvelle version disponible :",
+                  "New release available:",
+                )}{" "}
                 <a href={updateState.url} target="_blank" rel="noreferrer">
                   <strong>{updateState.tag} ↗</strong>
                 </a>

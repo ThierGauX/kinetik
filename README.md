@@ -5,6 +5,12 @@
 
 Kinetik réunit du texte, des calculs et du code Python dans une même feuille. Modifiez une dépense dans un tableur et retrouvez le nouveau total dans le texte, le graphique et l’export HTML. Vous pouvez aussi transformer une feuille en présentation ou en cartes de révision.
 
+![Première diapositive de la visite avec le grapheur interactif](docs/visite.png)
+
+Au premier lancement, choisis ton prénom et ton thème. **Découvrir les nouveautés** ouvre dix exemples interactifs, du grapheur aux cartes de révision. Navigue avec les flèches du clavier, les boutons ou un glissement horizontal. Tu peux passer la visite et la retrouver en cliquant sur le logo Kinetik puis **Revoir les nouveautés**.
+
+Un profil neuf commence avec une bibliothèque vide. Les exemples restent disponibles dans la galerie. La visite ne crée aucun document.
+
 ## Démarrer depuis les sources
 
 Sur Linux ou macOS, installez Node.js 22 et Python 3.12 ou plus récent. Depuis la racine du dépôt, lancez les commandes suivantes.
@@ -133,6 +139,8 @@ La position du curseur, les dossiers, les vues, les étiquettes, les versions et
 
 ## Développement
 
+Pour tester le premier démarrage sans toucher au profil courant, renseignez `VITE_KINETIK_PROFILE=essai` dans `apps/desktop/.env.local` puis relancez Vite ou recompilez. Ce nom distingue les préférences, les documents du navigateur et l’historique IndexedDB. Les profils partagent le quota du navigateur. Les fichiers du moteur Python dans `workspace_docs/` restent communs à tous les profils. Retirez la ligne puis relancez ou recompilez pour retrouver le profil par défaut.
+
 | Chemin | Rôle |
 | --- | --- |
 | [apps/desktop/src](apps/desktop/src) | Interface React, édition, présentations et stockage local |
@@ -156,6 +164,7 @@ Après compilation, les tests d’interface utilisent Chromium et les fichiers d
 ```bash
 npm install --no-save playwright-core
 export CHROMIUM_PATH=/usr/bin/chromium
+node scripts/test-discovery.cjs
 node scripts/test-gallery.cjs
 node scripts/test-atelier.cjs
 node scripts/test-caret.cjs

@@ -1,3 +1,4 @@
+import { profileKey } from "./profile";
 import { useLayoutEffect, useRef } from "react";
 import type { KinetikDocument } from "@kinetik/shared";
 
@@ -38,7 +39,7 @@ export function useEditHistory(
 let db: Promise<IDBDatabase> | undefined;
 function open() {
   return (db ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open("kinetik.versions", 1);
+    const request = indexedDB.open(profileKey("kinetik.versions"), 1);
     request.onupgradeneeded = () => request.result.createObjectStore("history");
     request.onerror = () => {
       db = undefined;

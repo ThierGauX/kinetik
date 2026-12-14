@@ -1,3 +1,4 @@
+import { profileKey, localKey } from "./profile";
 export const APP_VERSION = "1.2.0";
 
 export interface KinetikBackupPayload {
@@ -10,10 +11,10 @@ export interface KinetikBackupPayload {
 export function exportWorkspaceBackup(): number {
   const entries: Record<string, string> = {};
   for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
+    const key = localKey(i);
     if (!key) continue;
     if (key.startsWith("kinetik.") || key.startsWith("kinetik_")) {
-      const val = localStorage.getItem(key);
+      const val = localStorage.getItem(profileKey(key));
       if (val !== null) entries[key] = val;
     }
   }
@@ -62,15 +63,15 @@ export async function importWorkspaceBackup(file: File): Promise<number> {
   const previous = new Map<string, string | null>();
   try {
     for (const [key, value] of entries) {
-      const current = localStorage.getItem(key);
+      const current = localStorage.getItem(profileKey(key));
       if (current === value) continue;
-      localStorage.setItem(key, value);
+      localStorage.setItem(profileKey(key), value);
       previous.set(key, current);
     }
   } catch (error) {
     for (const [key, value] of [...previous].reverse()) {
-      if (value === null) localStorage.removeItem(key);
-      else localStorage.setItem(key, value);
+      if (value === null) localStorage.removeItem(profileKey(key));
+      else localStorage.setItem(profileKey(key), value);
     }
     throw error;
   }

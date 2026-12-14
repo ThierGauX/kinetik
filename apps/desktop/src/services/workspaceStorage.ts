@@ -1,22 +1,16 @@
+import { profileKey } from "./profile";
 import {
-  SAMPLE_WELCOME_DOCUMENT,
   type KinetikDocument,
   type WorkspaceDocumentMeta,
 } from "@kinetik/shared";
 import { engineClient } from "./engineClient";
 
-const STORAGE_KEY = "kinetik.workspace.docs.v1";
+const STORAGE_KEY = profileKey("kinetik.workspace.docs.v1");
 
 function readLocalMap(): Record<string, KinetikDocument> {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      const seeded: Record<string, KinetikDocument> = {
-        [SAMPLE_WELCOME_DOCUMENT.id]: SAMPLE_WELCOME_DOCUMENT,
-      };
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
-      return seeded;
-    }
+    if (!raw) return {};
     const parsed = JSON.parse(raw) as Record<string, KinetikDocument>;
     return parsed && typeof parsed === "object" ? parsed : {};
   } catch {

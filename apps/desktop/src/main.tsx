@@ -5,6 +5,7 @@ import "./styles/index.css";
 import "./styles/studio.css";
 
 import "./styles/atelier.css";
+import "./styles/discovery.css";
 import { followCaret } from "./services/cursor";
 
 const container = document.getElementById("root");

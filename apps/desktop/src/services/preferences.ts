@@ -1,3 +1,4 @@
+import { profileKey } from "./profile";
 export type AppLanguage = "fr" | "en";
 
 export const LANGUAGES: { id: AppLanguage; label: string; short: string }[] = [
@@ -198,7 +199,7 @@ export const DEFAULT_THEME = "Obsidian";
 
 export function preference(key: string) {
   try {
-    return localStorage.getItem("kinetik." + key);
+    return localStorage.getItem(profileKey("kinetik." + key));
   } catch {
     return null;
   }
@@ -206,7 +207,7 @@ export function preference(key: string) {
 
 export function remember(key: string, value: string) {
   try {
-    localStorage.setItem("kinetik." + key, value);
+    localStorage.setItem(profileKey("kinetik." + key), value);
     return true;
   } catch {
     return false;

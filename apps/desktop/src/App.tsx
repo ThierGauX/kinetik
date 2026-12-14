@@ -202,7 +202,7 @@ export function App() {
       status: "success",
       data: last?.pinCode
         ? createEmptyDocument("editorial-paper")
-        : (last ?? SAMPLE_WELCOME_DOCUMENT),
+        : (last ?? createEmptyDocument("editorial-paper")),
     };
   });
 
@@ -971,6 +971,28 @@ export function App() {
     }
   }, [documentState, handleRunPythonBlock]);
 
+  function newBlankDocument() {
+    const empty = createEmptyDocument("editorial-paper");
+    const firstParaId = makeBlockId("blk-p");
+    if (pending.current) void saveDocumentNow(pending.current);
+    runViewTransition(showGreetingSplash ? "intro-exit" : "to-sheet", () => {
+      setShowGreetingSplash(false);
+      setSaveStatus("idle");
+      setShowDocumentHub(false);
+      setReadMode(false);
+      setDocumentState({
+        status: "success",
+        data: {
+          ...empty,
+          title: "",
+          subtitle: "",
+          blocks: [{ id: firstParaId, type: "paragraph", content: "" }],
+        },
+      });
+      setActiveBlockId(firstParaId);
+    });
+  }
+
   function openHub() {
     if (pending.current) void saveDocumentNow(pending.current);
     runViewTransition(showGreetingSplash ? "intro-exit" : "to-hub", () => {
@@ -1269,6 +1291,7 @@ export function App() {
       </Suspense>
       {showGreetingSplash && (
         <HiGauthierSplash
+          onNew={newBlankDocument}
           last={
             showDocumentHub
               ? storage.cached(preference("last") ?? "")
@@ -1386,24 +1409,7 @@ export function App() {
             manage: false,
           });
         }}
-        onNewBlankDocument={() => {
-          const empty = createEmptyDocument("editorial-paper");
-          const firstParaId = makeBlockId("blk-p");
-          runViewTransition("to-sheet", () => {
-            setShowDocumentHub(false);
-            setReadMode(false);
-            setDocumentState({
-              status: "success",
-              data: {
-                ...empty,
-                title: "",
-                subtitle: "",
-                blocks: [{ id: firstParaId, type: "paragraph", content: "" }],
-              },
-            });
-            setActiveBlockId(firstParaId);
-          });
-        }}
+        onNewBlankDocument={newBlankDocument}
         onOpenHub={openHub}
         onRunAllCells={() => {
           setShowDocumentHub(false);

@@ -1,6 +1,6 @@
 # Kinetik · Feuille de route
 
-Les quatre étapes sont disponibles dans l’éditeur. Les tests de navigateur couvrent Chromium. La validation native reste à faire. Les commandes de saisie et de gestion des blocs déjà disponibles sont décrites dans le [guide de prise en main](README.md#prise-en-main-de-léditeur).
+Les quatre étapes sont disponibles dans l’éditeur. Les tests de navigateur couvrent Chromium. La validation native reste à faire. Les commandes de saisie et de gestion des blocs déjà disponibles sont décrites dans le [guide de prise en main](guide.md#prise-en-main-de-léditeur).
 
 ## Étape 1 — Écrire sans quitter le clavier
 

@@ -1,5 +1,6 @@
 import { Cockpit } from "./Cockpit";
 import { Planner } from "./Planner";
+import { engineClient } from "../services/engineClient";
 import { evaluateCellValue, resolveCells, tablesOf } from "../services/cells";
 import { integralTemplate } from "../services/integrals";
 import { LatexRenderer } from "./LatexRenderer";
@@ -24,6 +25,56 @@ export function readTemplates(): KinetikDocument[] {
     return Array.isArray(items) ? items : [];
   } catch {
     return [];
+  }
+}
+
+async function resetKinetik() {
+  if (
+    !window.confirm(
+      "Tout réinitialiser ? Tous les documents, réglages, espaces et historiques Kinetik de cet appareil seront supprimés. Cette action est irréversible.",
+    )
+  )
+    return;
+  try {
+    const documents = await engineClient.listWorkspaceDocs();
+    for (const document of documents) {
+      await engineClient.deleteWorkspaceDoc(document.id);
+    }
+    const keys = Array.from({ length: localStorage.length }, (_, i) =>
+      localStorage.key(i),
+    ).filter(
+      (key): key is string =>
+        key !== null &&
+        (/^kinetik(?:[._]|$)/.test(key) ||
+          /^profile:[^:]+:kinetik(?:[._]|$)/.test(key)),
+    );
+    for (const key of keys) localStorage.removeItem(key);
+    const databases = await indexedDB.databases?.();
+    const names = new Set(
+      (databases ?? [])
+        .map((database) => database.name)
+        .filter((name): name is string => !!name && name.startsWith("kinetik")),
+    );
+    names.add("kinetik.versions");
+    await Promise.all(
+      [...names].map(
+        (name) =>
+          new Promise<void>((resolve, reject) => {
+            const request = indexedDB.deleteDatabase(name);
+            request.onsuccess = () => resolve();
+            request.onerror = () => reject(request.error);
+            request.onblocked = () =>
+              reject(
+                new Error("Fermez les autres fenêtres Kinetik puis réessayez."),
+              );
+          }),
+      ),
+    );
+    window.location.reload();
+  } catch (error) {
+    window.alert(
+      `Réinitialisation incomplète. ${error instanceof Error ? error.message : String(error)}`,
+    );
   }
 }
 
@@ -360,6 +411,9 @@ export function DocumentHub({
               }
             >
               {tr(lang, "Explorer les modèles ↓", "Browse templates ↓")}
+            </button>
+            <button type="button" onClick={() => void resetKinetik()}>
+              Tout réinitialiser
             </button>
             <Cockpit
               docs={available}

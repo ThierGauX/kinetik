@@ -158,3 +158,7 @@ Dans **Insérer → Cellule Python**, cliquez sur **Matplotlib**, **Turtle**, **
 | Récupérer une feuille | Docs → Corbeille → Restaurer |
 
 La position du curseur, les dossiers, les vues, les étiquettes, les versions et la corbeille restent sur cet appareil. La corbeille masque le document sans effacer sa copie sur disque. Un code PIN verrouille l’ouverture dans l’interface, sans chiffrement des fichiers ni des versions.
+
+## Réinitialiser Kinetik
+
+Dans **Docs**, cliquez sur **Tout réinitialiser** puis confirmez. Kinetik efface les documents locaux et du moteur Python, les réglages, les espaces de travail et les historiques de cette installation, puis redémarre sur l’écran de première visite. Cette opération est irréversible.

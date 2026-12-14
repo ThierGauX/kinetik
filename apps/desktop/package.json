@@ -76,6 +76,7 @@
     "quickjs-emscripten-core": "0.32.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
+    "ts-fsrs": "5.2.0",
     "vosk-browser": "0.0.8"
   },
   "devDependencies": {

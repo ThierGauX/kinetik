@@ -30,11 +30,41 @@ Kinetik Studio propose 20 thèmes. Parmi les nouvelles palettes claires figurent
 - Glissez la poignée ⠿ pour déplacer le Studio, le Laboratoire, le sommaire ou le minuteur. Redimensionnez le Studio, le Laboratoire et le sommaire par le coin inférieur. Utilisez **Zen** pour masquer les commandes pendant la rédaction, puis **Échap** pour les retrouver.
 - Dans **Docs**, le calendrier filtre les feuilles selon la date de leur dernière modification. **Continuer** ouvre la dernière feuille disponible.
 
+## Tableau de bord
+
+Ouvrez **Docs → Tableau de bord**. La vue **Aujourd’hui** regroupe les tâches, les cours, les documents récents et les cartes arrivées à échéance. Réglez vos objectifs de mots, de minutes, de révisions et de tâches. Le bilan compare deux périodes consécutives de sept jours. Sélectionnez une case de la carte d’activité pour consulter une journée parmi les 26 dernières semaines.
+
+Les statistiques commencent avec cette version. Les mots correspondent aux augmentations entre sauvegardes. Une tâche est comptée à la date où vous la terminez. La rouvrir ou la supprimer modifie ce total.
+
+### Organiser sa semaine
+
+- **Calendrier** affiche un jour, une semaine ou un mois. Glissez une tâche sur un autre jour ou sélectionnez une date dans la vue Jour.
+- **Kanban** partage ses données avec le calendrier et le planning. Renommez les quatre colonnes et déplacez les tâches par glissement ou avec la liste de leur état. La dernière colonne marque les tâches terminées.
+- **Emploi du temps** répète les cours chaque semaine avec horaires, salle et professeur. Les périodes de vacances suspendent les cours, dates de début et de fin comprises.
+- **Répartir mes révisions** propose des séances jusqu’à la veille d’un examen. Indiquez votre budget quotidien en dehors des cours. Les tâches ouvertes réduisent ce budget. Vous pouvez exclure les week-ends et les vacances. Vérifiez le temps restant avant de confirmer la proposition.
+
+### Étudier et vérifier ses acquis
+
+1. Dans un cours, écrivez par exemple « Capitale de la France : Paris ». Enregistrez puis ouvrez **Fiches**. Kinetik extrait localement les définitions, les formules, les cartes et des passages sous les titres. Vérifiez le résultat puis créez une feuille liée au cours.
+2. **Examen** mélange les questions du cours choisi. Réglez la durée et le nombre de questions. La correction sur 20 compare le texte exact après normalisation des espaces. La casse et les accents comptent. Les formules se saisissent en LaTeX. Deux formulations équivalentes peuvent recevoir des notes différentes. Restez dans l’onglet jusqu’à la correction.
+3. **Chapitres** regroupe les notions par matière. Classez-les selon votre maîtrise. **Notes** calcule les moyennes pondérées par semestre et simule la prochaine note nécessaire pour atteindre un objectif.
+4. **Graphe** affiche les liens entrants et sortants de la feuille choisie. Cliquez sur un voisin pour le placer au centre. Les douze premiers voisins apparaissent autour du centre et la liste complète figure dessous.
+
+Les fiches, les examens, le graphe et l’écran partagé utilisent les documents locaux non verrouillés et hors corbeille. Ouvrez d’abord les documents disponibles uniquement via le moteur pour les mettre en cache.
+
+### Capturer et séparer ses projets
+
+Utilisez **Ctrl / Cmd + Maj + Espace** depuis Docs ou une feuille pour capturer une idée, une formule ou une tâche. Retrouvez les idées et formules dans **Captures** et les tâches dans **Planning**.
+
+Dans **Espaces**, créez une bibliothèque indépendante. Le changement recharge l’application et conserve la salutation. Chaque espace utilise ses propres documents, préférences, statistiques et versions. Les espaces supplémentaires sont locaux. Seul l’espace principal synchronise les fichiers du moteur Python. Les espaces partagent la capacité de stockage du navigateur. Exportez une sauvegarde dans chaque espace à conserver.
+
 ## Planning et concentration
 
 Dans **Docs → Planning**, créez une tâche, indiquez une échéance et estimez sa durée. Vous pouvez la relier à une feuille et la marquer prioritaire. À date égale, les priorités passent en tête. **Aujourd’hui et retards** regroupe les tâches urgentes encore ouvertes. **Demain** décale une tâche à demain. Le temps restant suit le filtre actif, la barre de progression couvre tout le planning du profil local.
 
-Dans la feuille, **Focus** démarre une session de 25 minutes. Choisissez 5, 15, 25, 45 ou 60 minutes pour réinitialiser le compte à rebours. La pause reste active si vous changez la durée pendant une pause.
+Dans la feuille, **Focus** démarre une session de 25 minutes. Choisissez 5, 15, 25, 45 ou 60 minutes pour réinitialiser le compte à rebours. Choisissez de un à huit cycles. Une pause automatique de cinq minutes sépare deux cycles. Vous pouvez écourter la pause ou suspendre le compte à rebours. La matière saisie apparaît dans le bilan. Seul le temps de travail entre dans le total Focus.
+
+**Zen** masque les commandes et affiche une horloge. **Écran partagé** permet de consulter une deuxième feuille en lecture seule pendant la rédaction. Sur petit écran, la référence reste en bas. Dans **Studio → Son**, activez plusieurs ambiances, réglez chaque piste et le volume général. Cliquez à nouveau sur une piste pour la retirer ou sur **Couper** pour tout arrêter.
 
 ## Laboratoire scientifique
 
@@ -86,7 +116,7 @@ Une sauvegarde JSON depuis **Docs** rassemble les entrées Kinetik du stockage l
 ### Organiser et réviser
 
 - Insérez `/kanban` et déplacez une tâche avec **Alt + ← ou →**. Ajoutez une échéance sur une carte ou une tâche `/todo`. Ouvrez **Commandes → Agenda** pour cocher les tâches de la feuille.
-- Utilisez `/carte` ou **⋯ → Créer une carte** sur un paragraphe tel que « Capitale du Portugal ? Lisbonne ». **Commandes → Réviser** repropose les réponses oubliées après une minute, puis espace les réussites de 1 à 30 jours.
+- Utilisez `/carte` ou **⋯ → Créer une carte** sur un paragraphe tel que « Capitale du Portugal ? Lisbonne ». **Commandes → Réviser** utilise FSRS pour programmer la prochaine échéance avec quatre choix de difficulté. Modifier une carte réinitialise son apprentissage.
 - **Commandes → Assistant local** recherche des extraits par mots-clés dans les notes locales du dossier choisi. Cliquez sur **Source** pour ouvrir le passage. Les autres documents verrouillés et la corbeille sont exclus.
 - **Commandes → Dictée** utilise le micro avec votre autorisation. Arrêtez, corrigez la transcription française puis insérez-la en une seule action. Le mode Vosk traite la voix sur l’appareil. Le mode navigateur dépend du service de reconnaissance du navigateur. Le micro nécessite un contexte compatible comme localhost ou HTTPS.
 

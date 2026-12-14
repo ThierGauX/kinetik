@@ -41,7 +41,9 @@ export function Soundscape() {
         {[...ambiences, undefined].map((name) => (
           <button
             key={name ?? "off"}
-            aria-pressed={name === audio.selected}
+            aria-pressed={
+              name ? audio.active.includes(name) : !audio.active.length
+            }
             onClick={() => {
               ambient(name);
               set(soundscape());
@@ -51,6 +53,20 @@ export function Soundscape() {
           </button>
         ))}
       </div>
+      {audio.active.map((name) => (
+        <label key={name}>
+          {name} · {audio.levels.get(name) ?? 80} %
+          <input
+            type="range"
+            aria-label={"Volume " + name}
+            value={audio.levels.get(name) ?? 80}
+            onChange={(e) => {
+              mix(+e.target.value, name);
+              set(soundscape());
+            }}
+          />
+        </label>
+      ))}
       <label>
         Volume ambiant · {audio.level} %
         <input

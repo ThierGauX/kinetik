@@ -123,7 +123,7 @@ const chapters = [
     fr: [
       "Concentration",
       "Garde le fil.",
-      "Essaie Zen pour faire disparaître les commandes. Dans le Studio, choisis une ambiance sonore, un effet de frappe ou le curseur fluide. Déplace les panneaux par leur poignée.",
+      "Essaie Zen pour masquer les commandes. Lance des cycles de travail avec Focus, mélange les ambiances du Studio et consulte un cours en écran partagé.",
       "Zen · Échap pour quitter",
     ],
     en: [
@@ -139,7 +139,7 @@ const chapters = [
     fr: [
       "Révisions",
       "À toi de répondre.",
-      "Retourne la carte. Avec /carte, transforme tes notes en questions. Ouvre les commandes pour réviser ou retrouver l’agenda de ton Kanban.",
+      "Retourne la carte. Crée tes questions avec /carte et révise avec FSRS. Dans Docs → Tableau de bord, planifie tes séances et lance un examen chronométré.",
       "Ctrl / Cmd + K → Réviser",
     ],
     en: [

@@ -84,6 +84,7 @@ export type KinetikBlock =
       readonly answer: string;
       readonly due?: number;
       readonly streak?: number;
+      readonly fsrs?: string;
     }
   | {
       readonly id: string;

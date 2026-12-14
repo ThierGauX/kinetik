@@ -1,3 +1,5 @@
+import { Clock, Reference } from "./Reference";
+import type { WorkspaceDocumentMeta } from "@kinetik/shared";
 import { movePanel } from "../services/panel";
 import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
 import { FlaskConical, Palette, Maximize2 } from "lucide-react";
@@ -79,13 +81,16 @@ function Design({
   );
 }
 export function Desk({
+  docs,
   doc,
   mutate,
 }: {
   doc: KinetikDocument;
+  docs: readonly WorkspaceDocumentMeta[];
   mutate: (fn: (doc: KinetikDocument) => KinetikDocument) => void;
 }) {
   const [tool, show] = useState("");
+  const [split, toggle] = useState(false);
   const [zen, focus] = useState(false);
   useEffect(() => {
     if (!zen) return;
@@ -115,6 +120,13 @@ export function Desk({
         <Maximize2 size={15} />
         {zen ? "Quitter Zen" : "Zen"}
       </button>
+      <button aria-pressed={split} onClick={() => toggle(!split)}>
+        Écran partagé
+      </button>
+      {split && (
+        <Reference id={doc.id} docs={docs} close={() => toggle(false)} />
+      )}
+      {zen && <Clock />}
       {tool && (
         <dialog
           data-panel

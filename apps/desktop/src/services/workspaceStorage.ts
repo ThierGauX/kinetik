@@ -1,4 +1,4 @@
-import { profileKey } from "./profile";
+import { profileKey, spaceId } from "./profile";
 import {
   type KinetikDocument,
   type WorkspaceDocumentMeta,
@@ -51,7 +51,7 @@ export const workspaceStorage = {
   async listDocuments(): Promise<WorkspaceDocumentMeta[]> {
     const localMap = readLocalMap();
     try {
-      const remote = await engineClient.listWorkspaceDocs();
+      const remote = spaceId ? [] : await engineClient.listWorkspaceDocs();
       const merged = new Map<string, WorkspaceDocumentMeta>();
       for (const doc of Object.values(localMap)) {
         merged.set(doc.id, toMeta(doc));
@@ -94,6 +94,10 @@ export const workspaceStorage = {
     } catch {
       /* tenter le moteur */
     }
+    if (spaceId) {
+      if (!cached) throw Error("Stockage indisponible");
+      return { syncedRemote: false, document: updated };
+    }
     try {
       await engineClient.saveWorkspaceDoc(updated);
       return { syncedRemote: true, document: updated };
@@ -106,6 +110,7 @@ export const workspaceStorage = {
   async loadDocument(docId: string): Promise<KinetikDocument | null> {
     const map = readLocalMap();
     const local = map[docId];
+    if (spaceId) return local ?? null;
     try {
       const remote = await engineClient.loadWorkspaceDoc(docId);
       const chosen =
@@ -166,6 +171,7 @@ export const workspaceStorage = {
     const map = readLocalMap();
     delete map[docId];
     writeLocalMap(map);
+    if (spaceId) return;
     try {
       await engineClient.deleteWorkspaceDoc(docId);
     } catch {

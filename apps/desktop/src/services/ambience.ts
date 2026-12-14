@@ -7,33 +7,52 @@ export const ambiences = [
   "Bruit blanc",
 ] as const;
 type Ambience = (typeof ambiences)[number];
-let context: AudioContext | undefined;
-let main: GainNode | undefined;
-let pulse: number | undefined;
-let selected: Ambience | undefined;
+const layers = new Map<Ambience, { bus: GainNode; stop: () => void }>();
+const levels = new Map<Ambience, number>();
 let level = 25;
-export const soundscape = () => ({ selected, level });
-export function mix(value: number) {
-  level = value;
-  if (main)
-    main.gain.setTargetAtTime(level / 100, main.context.currentTime, 0.08);
+export function soundscape() {
+  return { level, active: [...layers.keys()], levels: new Map(levels) };
+}
+function apply(name: Ambience) {
+  const bus = layers.get(name)?.bus;
+  if (bus)
+    bus.gain.setTargetAtTime(
+      (level * (levels.get(name) ?? 80)) / 10000,
+      bus.context.currentTime,
+      0.08,
+    );
+}
+export function mix(value: number, name?: Ambience) {
+  if (name) levels.set(name, value);
+  else level = value;
+  layers.forEach((_, n) => apply(n));
 }
 export function ambient(name?: Ambience) {
-  if (pulse) clearInterval(pulse);
-  if (context) {
-    const old = context;
-    main?.gain.setTargetAtTime(0, old.currentTime, 0.03);
-    setTimeout(() => void old.close(), 180);
+  if (!name) {
+    layers.forEach((l) => l.stop());
+    layers.clear();
+    return;
   }
-  context = undefined;
-  main = undefined;
-  selected = name;
-  if (!name) return;
-  const ctx = (context = new AudioContext());
-  const bus = (main = ctx.createGain());
+  const existing = layers.get(name);
+  if (existing) {
+    existing.stop();
+    layers.delete(name);
+    return;
+  }
+  const ctx = new AudioContext(),
+    bus = ctx.createGain();
+  let pulse: number | undefined;
   bus.connect(ctx.destination);
   bus.gain.value = 0;
-  mix(level);
+  layers.set(name, {
+    bus,
+    stop() {
+      clearInterval(pulse);
+      bus.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
+      setTimeout(() => void ctx.close(), 180);
+    },
+  });
+  apply(name);
   const buffer = ctx.createBuffer(1, ctx.sampleRate * 5, ctx.sampleRate);
   const samples = buffer.getChannelData(0);
   for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;

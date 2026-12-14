@@ -1,3 +1,4 @@
+import { Cockpit } from "./Cockpit";
 import { Planner } from "./Planner";
 import { evaluateCellValue, resolveCells, tablesOf } from "../services/cells";
 import { integralTemplate } from "../services/integrals";
@@ -360,6 +361,11 @@ export function DocumentHub({
             >
               {tr(lang, "Explorer les modèles ↓", "Browse templates ↓")}
             </button>
+            <Cockpit
+              docs={available}
+              open={onSelectWorkspaceDoc}
+              create={onSelectTemplate}
+            />
             <Planner
               docs={available}
               open={onSelectWorkspaceDoc}

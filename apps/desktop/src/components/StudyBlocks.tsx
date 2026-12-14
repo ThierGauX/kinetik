@@ -1,3 +1,5 @@
+import { fsrs, createEmptyCard, Rating, type Grade } from "ts-fsrs";
+import { record } from "../services/productivity";
 import { useState } from "react";
 import type { KinetikBlock, KinetikDocument, BoardCard } from "@kinetik/shared";
 import type { Edit } from "./EditorTools";
@@ -158,13 +160,21 @@ export function BoardBlock({
                         </button>
                         <button
                           disabled={stage === 2}
-                          aria-label={tr(lang, "Colonne suivante", "Next column")}
+                          aria-label={tr(
+                            lang,
+                            "Colonne suivante",
+                            "Next column",
+                          )}
                           onClick={() => move(card.id, stage + 1)}
                         >
                           →
                         </button>
                         <button
-                          aria-label={tr(lang, "Retirer la tâche", "Remove task")}
+                          aria-label={tr(
+                            lang,
+                            "Retirer la tâche",
+                            "Remove task",
+                          )}
                           onClick={() =>
                             update({
                               ...block,
@@ -214,14 +224,26 @@ export function CardBlock({
             placeholder={tr(lang, "Question", "Question")}
             value={block.question}
             onChange={(e) =>
-              update({ ...block, question: e.target.value, due: 0, streak: 0 })
+              update({
+                ...block,
+                question: e.target.value,
+                due: 0,
+                streak: 0,
+                fsrs: undefined,
+              })
             }
           />
           <textarea
             placeholder={tr(lang, "Réponse", "Answer")}
             value={block.answer}
             onChange={(e) =>
-              update({ ...block, answer: e.target.value, due: 0, streak: 0 })
+              update({
+                ...block,
+                answer: e.target.value,
+                due: 0,
+                streak: 0,
+                fsrs: undefined,
+              })
             }
           />
           <small>
@@ -248,14 +270,21 @@ export function Review({ doc, change }: StudyProps) {
     )
     .sort((a, b) => (a.due ?? 0) - (b.due ?? 0));
   const card = cards[0];
-  function grade(known: boolean) {
+  function grade(rating: Grade) {
     if (!card) return;
-    const streak = known ? (card.streak ?? 0) + 1 : 0;
-    const due =
-      Date.now() + (known ? Math.min(30, 2 ** (streak - 1)) * 86400000 : 60000);
+    const streak = rating !== Rating.Again ? (card.streak ?? 0) + 1 : 0;
+    let previous = createEmptyCard();
+    try {
+      if (card.fsrs) previous = JSON.parse(card.fsrs);
+    } catch {}
+    const next = fsrs().next(previous, new Date(), rating).card;
+    const due = next.due.getTime();
+    record({ cards: 1 });
     change({
       blocks: doc.blocks.map((b) =>
-        b.id === card.id ? { ...card, due, streak } : b,
+        b.id === card.id
+          ? { ...card, due, streak, fsrs: JSON.stringify(next) }
+          : b,
       ),
     });
     setCount(count + 1);
@@ -294,10 +323,16 @@ export function Review({ doc, change }: StudyProps) {
         <>
           <p>{card.answer}</p>
           <div className="tools">
-            <button onClick={() => grade(false)}>
-              {tr(lang, "À revoir dans 1 min", "Review again in 1 min")}
+            <button onClick={() => grade(Rating.Again)}>
+              {tr(lang, "À revoir", "Again")}
             </button>
-            <button className="primary" onClick={() => grade(true)}>
+            <button onClick={() => grade(Rating.Hard)}>
+              {tr(lang, "Difficile", "Hard")}
+            </button>
+            <button onClick={() => grade(Rating.Easy)}>
+              {tr(lang, "Facile", "Easy")}
+            </button>
+            <button className="primary" onClick={() => grade(Rating.Good)}>
               {tr(lang, "Acquise", "Mastered")}
             </button>
           </div>

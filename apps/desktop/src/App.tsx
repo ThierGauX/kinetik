@@ -1,3 +1,5 @@
+import { CaptureBox } from "./components/Cockpit";
+import { written, record } from "./services/productivity";
 import { Desk } from "./components/Desk";
 import { controlledSource } from "./services/cellSource";
 import { pictureFile } from "./components/DataBlocks";
@@ -241,7 +243,12 @@ export function App() {
       void versions(doc.id, doc).catch(() =>
         setNotice("Impossible de conserver une version locale."),
       );
+      const old = storage.cached(doc.id);
       const result = await storage.saveDocument(doc);
+      if (old) {
+        const delta = written(doc) - written(old);
+        if (delta > 0) record({ words: delta });
+      }
       if (number === saveNumber.current)
         setSaveStatus(result.syncedRemote ? "saved" : "local");
     } catch {
@@ -1099,6 +1106,7 @@ export function App() {
   }, [showDocumentHub, readMode, travel, handleChangeTextBlock]);
   return (
     <div className="min-h-screen bg-desk text-ink" data-focus={focus}>
+      <CaptureBox />
       {tool && currentDoc && (
         <EditorTools
           key={tool}
@@ -1553,7 +1561,15 @@ export function App() {
             />
           )}
           {currentDoc && !readMode && !printId && (
-            <Desk doc={currentDoc} mutate={mutateDocument} />
+            <Desk
+              docs={
+                workspaceDocsState.status === "success"
+                  ? workspaceDocsState.data
+                  : []
+              }
+              doc={currentDoc}
+              mutate={mutateDocument}
+            />
           )}
           <DocumentSheet
             key={currentDoc?.id}

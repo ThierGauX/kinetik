@@ -1,38 +1,7 @@
 import "../styles/planner.css";
 import { useState, useRef } from "react";
 import { preference, remember } from "../services/preferences";
-type Task = {
-  id: string;
-  title: string;
-  date: string;
-  minutes: number;
-  priority: boolean;
-  done: boolean;
-  doc: string;
-};
-function day(offset = 0) {
-  const now = new Date();
-  now.setDate(now.getDate() + offset);
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 10);
-}
-function readTasks(): Task[] {
-  const data: unknown = JSON.parse(preference("planner") ?? "[]");
-  if (
-    !Array.isArray(data) ||
-    !data.every(
-      (t) =>
-        t &&
-        ["id", "title", "date", "doc"].every((k) => typeof t[k] === "string") &&
-        typeof t.minutes === "number" &&
-        typeof t.done === "boolean" &&
-        typeof t.priority === "boolean",
-    )
-  )
-    throw Error();
-  return data;
-}
+import { type Task, day, readTasks, move } from "../services/productivity";
 export function Planner({
   docs,
   open,
@@ -118,6 +87,7 @@ export function Planner({
             const title = String(data.get("title")).trim();
             if (!title) return;
             const task = {
+              ...editing,
               id: editing?.id ?? crypto.randomUUID(),
               title,
               date: String(data.get("date")),
@@ -221,8 +191,8 @@ export function Planner({
                 type="checkbox"
                 checked={x.done}
                 onChange={() => {
-                  if (update({ ...x, done: !x.done }) && editing?.id === x.id)
-                    edit({ ...x, done: !x.done });
+                  if (update(move(x, x.done ? 0 : 3)) && editing?.id === x.id)
+                    edit(move(x, x.done ? 0 : 3));
                 }}
               />
               <div>

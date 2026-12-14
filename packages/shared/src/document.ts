@@ -504,7 +504,7 @@ export function createEmptyDocument(
 ): KinetikDocument {
   return {
     schemaVersion: "0.3.0",
-    id: `doc-${Date.now().toString(36)}`,
+    id: `doc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
     title: "Nouveau document Kinetik",
     subtitle: "Tapez / dans un bloc ou utilisez les boutons rapides ci-dessous",
     updatedAtIso: new Date().toISOString(),

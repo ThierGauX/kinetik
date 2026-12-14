@@ -21,7 +21,8 @@
     "build:mac": "npm run build && python3 scripts/mac/package.py",
     "build:tauri": "npm --workspace @kinetik/desktop run tauri -- build",
     "typecheck": "npm --workspace @kinetik/shared run typecheck && npm --workspace @kinetik/desktop run typecheck",
-    "test:engine": "PYTHONPATH=engine/python/src python3 -m unittest discover -s engine/python/tests -v"
+    "test:engine": "PYTHONPATH=engine/python/src python3 -m unittest discover -s engine/python/tests -v",
+    "test:catalog": "node scripts/test-catalog.mjs"
   },
   "engines": {
     "node": ">=20.0.0"

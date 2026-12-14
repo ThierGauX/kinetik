@@ -33,6 +33,7 @@ const assert = require("node:assert/strict");
     await press("Enter");
     await click("Passer ↗");
     await click("+ Nouveau document");
+    await page.waitForFunction(() => document.activeElement?.matches("textarea[id^=prose]"));
     await page.mouse.move(1, 1);
     await type("abcd");
     await press("ArrowLeft");

@@ -40,21 +40,39 @@ export async function importWorkspaceBackup(file: File): Promise<number> {
   const raw = await file.text();
   const parsed = JSON.parse(raw) as Partial<KinetikBackupPayload>;
   if (
+    !parsed ||
+    Array.isArray(parsed.entries) ||
     parsed.schema !== "kinetik-backup/1" ||
     !parsed.entries ||
     typeof parsed.entries !== "object"
   ) {
     throw new Error("Format de sauvegarde Kinetik invalide.");
   }
-  let count = 0;
-  for (const [key, value] of Object.entries(parsed.entries)) {
-    if (
-      (key.startsWith("kinetik.") || key.startsWith("kinetik_")) &&
-      typeof value === "string"
-    ) {
-      localStorage.setItem(key, value);
-      count += 1;
-    }
+  const entries = Object.entries(parsed.entries).filter(
+    ([key]) => key.startsWith("kinetik.") || key.startsWith("kinetik_"),
+  );
+  if (
+    !entries.length ||
+    entries.some(([, value]) => typeof value !== "string")
+  ) {
+    throw new Error("Entrées de sauvegarde Kinetik invalides.");
   }
-  return count;
+
+  // Restore previous values in reverse order if the storage quota is exceeded.
+  const previous = new Map<string, string | null>();
+  try {
+    for (const [key, value] of entries) {
+      const current = localStorage.getItem(key);
+      if (current === value) continue;
+      localStorage.setItem(key, value);
+      previous.set(key, current);
+    }
+  } catch (error) {
+    for (const [key, value] of [...previous].reverse()) {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    }
+    throw error;
+  }
+  return entries.length;
 }

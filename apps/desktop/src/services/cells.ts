@@ -25,7 +25,7 @@ export function parseCellRef(ref: string): { row: number; col: number } | null {
 
 function evaluateArithmeticExpression(expr: string): number {
   const tokens = expr.match(/(\d+(?:\.\d+)?|[+\-*/()])/g);
-  if (!tokens) return NaN;
+  if (!tokens || tokens.join("") !== expr) return NaN;
   let pos = 0;
 
   const parseExpr = (): number => {
@@ -59,7 +59,8 @@ function evaluateArithmeticExpression(expr: string): number {
     if (tok === "(") {
       pos += 1;
       const val = parseExpr();
-      if (tokens[pos] === ")") pos += 1;
+      if (tokens[pos] !== ")") return NaN;
+      pos += 1;
       return val;
     }
     if (tok === "-") {
@@ -105,7 +106,8 @@ export function evaluateCellValue(
     const values: number[] = [];
 
     if (arg.includes(":")) {
-      const [startStr, endStr] = arg.split(":");
+      const [startStr, endStr, extra] = arg.split(":");
+      if (extra !== undefined) return "#REF!";
       const start = parseCellRef(startStr ?? "");
       const end = parseCellRef(endStr ?? "");
       if (!start || !end) return "#REF!";

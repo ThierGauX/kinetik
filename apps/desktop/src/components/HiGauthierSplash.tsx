@@ -5,7 +5,7 @@ import {
   type AppLanguage,
   DEFAULT_THEME,
   LANGUAGES,
-  THEMES,
+  THEMES, displayTheme,
   preference,
   remember,
 } from "../services/preferences";
@@ -473,7 +473,7 @@ export function HiGauthierSplash({
   const [draft, setDraft] = useState(name);
   const [lang, setLang] = useLanguage();
   const [selectedTheme, setSelectedTheme] = useState(
-    () => preference("theme") ?? DEFAULT_THEME,
+    () => document.documentElement.dataset.theme ?? DEFAULT_THEME,
   );
   const [slideIndex, setSlideIndex] = useState(0);
   const [slideDir, setSlideDir] = useState<"next" | "prev">("next");
@@ -545,7 +545,7 @@ export function HiGauthierSplash({
 
   const applyTheme = (themeId: string) => {
     setSelectedTheme(themeId);
-    document.documentElement.dataset.theme = themeId;
+    displayTheme(themeId);
     remember("theme", themeId);
   };
 
@@ -679,7 +679,7 @@ export function HiGauthierSplash({
                   <span>kinetik® · {selectedTheme}</span>
                   <span className="theme-preview-badge">{t.previewBadge}</span>
                 </div>
-                <div className="theme-preview-page">
+                <div key={selectedTheme} className="theme-preview-page">
                   <div className="theme-preview-h1">{t.previewTitle}</div>
                   <div className="theme-preview-text">
                     {t.previewBodyA}{" "}

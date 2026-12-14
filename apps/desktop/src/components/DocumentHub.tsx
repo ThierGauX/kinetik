@@ -1,13 +1,13 @@
-import { resolveCells, tablesOf } from "../services/cells";
+import { evaluateCellValue, resolveCells, tablesOf } from "../services/cells";
 import { integralTemplate } from "../services/integrals";
 import { LatexRenderer } from "./LatexRenderer";
 import { LibraryTools } from "./LibraryTools";
-import { library } from "../services/library";
+import { library, matchLibraryQuery } from "../services/library";
 import { FileText, Lock, RefreshCw, Search, Star } from "lucide-react";
 import { gallery } from "../services/templates";
 import { preference, remember } from "../services/preferences";
 import { tr, useLanguage } from "../services/i18n";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import {
   createEmptyDocument,
   SAMPLE_WELCOME_DOCUMENT,
@@ -242,8 +242,8 @@ export function DocumentHub({
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [pinModalDoc]);
-  const matches = (value: string) =>
-    value.toLowerCase().includes(query.trim().toLowerCase());
+  const matches = matchLibraryQuery(query);
+  const previewTables = tablesOf(preview?.blocks ?? []);
   const templates = [
     ...personal.map((doc, index) => ({
       id: doc.id,
@@ -298,7 +298,13 @@ export function DocumentHub({
     )
     .filter(
       (d) =>
-        matches(d.title || "Sans titre") &&
+        matches(
+          [
+            d.title || "Sans titre",
+            items[d.id]?.folder,
+            ...(items[d.id]?.tags ?? []),
+          ].join(" "),
+        ) &&
         (!onlyStars || favorites.includes(d.id)),
     )
     .sort(
@@ -406,15 +412,24 @@ export function DocumentHub({
           <input
             ref={search}
             type="search"
-            placeholder={tr(lang, "Documents et modèles…", "Documents & templates…")}
+            placeholder={tr(
+              lang,
+              "Documents et modèles…",
+              "Documents & templates…",
+            )}
             aria-label={tr(lang, "Rechercher", "Search")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
           <kbd>Ctrl K</kbd>
         </label>
-        <button onClick={onClose}>{tr(lang, "Feuille active ↗", "Active sheet ↗")}</button>
-        <button aria-label={tr(lang, "Actualiser", "Refresh")} onClick={onRefreshDocs}>
+        <button onClick={onClose}>
+          {tr(lang, "Feuille active ↗", "Active sheet ↗")}
+        </button>
+        <button
+          aria-label={tr(lang, "Actualiser", "Refresh")}
+          onClick={onRefreshDocs}
+        >
           <RefreshCw size={16} />
         </button>
       </div>
@@ -685,6 +700,22 @@ export function DocumentHub({
             </button>
           ))}
         </div>
+        {!selection.length && (
+          <div role="status" className="tools">
+            <span>
+              {tr(lang, "Aucun modèle trouvé.", "No matching templates.")}
+            </span>
+            <button
+              onClick={() => {
+                setCategory("Tout");
+                setQuery("");
+                search.current?.focus();
+              }}
+            >
+              {tr(lang, "Réinitialiser la recherche", "Reset search")}
+            </button>
+          </div>
+        )}
         <div className="covers">
           {selection.map((tpl, i) => (
             <div key={tpl.id}>
@@ -698,60 +729,7 @@ export function DocumentHub({
                   <span>↗</span>
                 </small>
                 <strong>{tpl.title}</strong>
-                <svg viewBox="-120 -90 240 180" aria-hidden="true">
-                  {Array.from({ length: 15 }, (_, j) => {
-                    const r = 13 + j * 6;
-                    switch ((tpl.group + tpl.index) % 6) {
-                      case 0:
-                        return <circle key={j} cx={j * 4 - 30} cy={0} r={r} />;
-                      case 1:
-                        return (
-                          <path
-                            key={j}
-                            d={`M-120 ${j * 9 - 50} Q-60 ${-160 + j * 8} 0 ${j * 8 - 40} T120 ${j * 8 - 80}`}
-                          />
-                        );
-                      case 2:
-                        return (
-                          <rect
-                            key={j}
-                            x={-r}
-                            y={-r}
-                            width={2 * r}
-                            height={2 * r}
-                            transform={`rotate(${j * 4})`}
-                          />
-                        );
-                      case 3:
-                        return (
-                          <path
-                            key={j}
-                            d={`M-120 90 L${j * 14 - 115} -75 L120 90`}
-                          />
-                        );
-                      case 4:
-                        return (
-                          <ellipse
-                            key={j}
-                            rx="105"
-                            ry="32"
-                            transform={`rotate(${j * 12})`}
-                          />
-                        );
-                      default:
-                        return (
-                          <rect
-                            key={j}
-                            x={j * 12 - 95}
-                            y={-r + 20}
-                            width="6"
-                            height={r * 2}
-                            fill="currentColor"
-                          />
-                        );
-                    }
-                  })}
-                </svg>
+                <CoverArt variant={(tpl.group + tpl.index) % 6} />
               </button>
               <p>{tpl.description}</p>
               {tpl.tag === "Mes modèles" && (
@@ -770,7 +748,6 @@ export function DocumentHub({
               )}
             </div>
           ))}
-          {!selection.length && <p>Aucun modèle trouvé.</p>}
         </div>
       </section>
       {preview && (
@@ -802,7 +779,9 @@ export function DocumentHub({
                       <tbody key={i}>
                         <tr>
                           {row.map((v, k) => (
-                            <td key={k}>{v}</td>
+                            <td key={k}>
+                              {i ? evaluateCellValue(v, b.rows) : v}
+                            </td>
                           ))}
                         </tr>
                       </tbody>
@@ -830,9 +809,7 @@ export function DocumentHub({
             if (b.type === "python") return <pre key={b.id}>{b.code}</pre>;
             if (b.type === "heading")
               return (
-                <h3 key={b.id}>
-                  {resolveCells(b.content, tablesOf(preview.blocks))}
-                </h3>
+                <h3 key={b.id}>{resolveCells(b.content, previewTables)}</h3>
               );
             if ("content" in b)
               return (
@@ -844,7 +821,7 @@ export function DocumentHub({
                     : b.type === "quote"
                       ? "❝ "
                       : ""}
-                  {resolveCells(b.content, tablesOf(preview.blocks))}
+                  {resolveCells(b.content, previewTables)}
                 </p>
               );
             return <hr key={b.id} />;
@@ -932,3 +909,75 @@ export function DocumentHub({
     </main>
   );
 }
+
+const CoverArt = memo(function CoverArt({ variant }: { variant: number }) {
+  return (
+    <svg viewBox="-120 -90 240 180" aria-hidden="true">
+      {Array.from({ length: 15 }, (_, j) => {
+        const r = 13 + j * 6;
+        switch (variant) {
+          case 0:
+            return (
+              <circle
+                key={j}
+                style={{ "--line": j } as React.CSSProperties}
+                cx={j * 4 - 30}
+                cy={0}
+                r={r}
+              />
+            );
+          case 1:
+            return (
+              <path
+                key={j}
+                style={{ "--line": j } as React.CSSProperties}
+                d={`M-120 ${j * 9 - 50} Q-60 ${-160 + j * 8} 0 ${j * 8 - 40} T120 ${j * 8 - 80}`}
+              />
+            );
+          case 2:
+            return (
+              <rect
+                key={j}
+                style={{ "--line": j } as React.CSSProperties}
+                x={-r}
+                y={-r}
+                width={2 * r}
+                height={2 * r}
+                transform={`rotate(${j * 4})`}
+              />
+            );
+          case 3:
+            return (
+              <path
+                key={j}
+                style={{ "--line": j } as React.CSSProperties}
+                d={`M-120 90 L${j * 14 - 115} -75 L120 90`}
+              />
+            );
+          case 4:
+            return (
+              <ellipse
+                key={j}
+                style={{ "--line": j } as React.CSSProperties}
+                rx="105"
+                ry="32"
+                transform={`rotate(${j * 12})`}
+              />
+            );
+          default:
+            return (
+              <rect
+                key={j}
+                style={{ "--line": j } as React.CSSProperties}
+                x={j * 12 - 95}
+                y={-r + 20}
+                width="6"
+                height={r * 2}
+                fill="currentColor"
+              />
+            );
+        }
+      })}
+    </svg>
+  );
+});

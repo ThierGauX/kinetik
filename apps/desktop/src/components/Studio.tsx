@@ -11,10 +11,10 @@ import {
 } from "../services/preferences";
 import { tr, useLanguage } from "../services/i18n";
 
-const themes = THEMES.map((t) => t.id);
+import { displayTheme, reducedMotion } from "../services/preferences";
 const root = document.documentElement;
 root.dataset.motion = preference("motion") ?? "Fluide";
-root.dataset.theme = preference("theme") ?? DEFAULT_THEME;
+displayTheme(preference("theme"));
 root.lang = getLanguage();
 
 export function Studio({
@@ -141,31 +141,32 @@ export function Studio({
               </button>
             ))}
           </div>
-          <h3>Ambiance</h3>
-          <div className="tools">
-            {themes.map((t) => (
+          <h3>{tr(lang, "Ambiance", "Appearance")}</h3>
+          <div className="tools palettes">
+            {THEMES.map(({ id: t, bg, accent, desc, descEn }) => (
               <button
                 key={t}
+                title={tr(lang, desc, descEn)}
                 aria-pressed={theme === t}
                 onClick={(e) => {
                   const apply = () => {
                     remember("theme", t);
-                    root.dataset.theme = t;
+                    displayTheme(t);
                     setTheme(t);
                   };
                   root.style.setProperty(
                     "--origin",
                     e.clientX + "px " + e.clientY + "px",
                   );
-                  if (
-                    document.startViewTransition &&
-                    motion !== "Minimal" &&
-                    !matchMedia("(prefers-reduced-motion: reduce)").matches
-                  )
+                  if (document.startViewTransition && !reducedMotion())
                     document.startViewTransition(apply);
                   else apply();
                 }}
               >
+                <i
+                  aria-hidden
+                  style={{ background: bg, borderColor: accent }}
+                />
                 {t}
               </button>
             ))}

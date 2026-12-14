@@ -34,13 +34,14 @@ const assert = require("node:assert/strict");
     await key("Enter");
     await click("Passer ↗");
     await click("+ Nouveau document");
+    await p.waitForFunction(() => document.activeElement?.matches("textarea[id^=prose]"));
     await type("alpha beta alpha");
     await key("ArrowLeft");
     await key("ArrowLeft");
     await p.waitForTimeout(750);
     await p.reload();
     await click("Reprendre →");
-    await p.waitForSelector("textarea[id^=prose]");
+    await p.waitForFunction(() => document.activeElement?.matches("textarea[id^=prose]"));
     assert.equal(
       await p.evaluate(() => document.activeElement.selectionStart),
       14,
@@ -99,7 +100,7 @@ const assert = require("node:assert/strict");
     await click("SUPPRIMER");
     await click("VERS LA CORBEILLE ?");
     await click("Corbeille (1)");
-    await click("Restaurer");
+    await p.locator("dialog[open]").getByText("Restaurer", { exact: true }).click();
     await click("Vues (1)");
     await click("Examen");
     await click("OUVRIR");

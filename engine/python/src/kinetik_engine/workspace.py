@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+from tempfile import NamedTemporaryFile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -31,6 +32,8 @@ class WorkspaceStore:
         for path in sorted(self.root_dir.glob("*.kntk")):
             try:
                 data = json.loads(path.read_text(encoding="utf-8"))
+                if not isinstance(data, dict):
+                    continue
                 blocks = data.get("blocks", [])
                 items.append(
                     {
@@ -47,7 +50,7 @@ class WorkspaceStore:
                         "blockCount": len(blocks) if isinstance(blocks, list) else 0,
                     }
                 )
-            except (OSError, json.JSONDecodeError):
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
                 continue
         items.sort(key=lambda d: d["updatedAtIso"], reverse=True)
         return items
@@ -63,10 +66,18 @@ class WorkspaceStore:
             "revision": int(doc.get("revision", 1)),
         }
         target = self.root_dir / f"{doc_id}.kntk"
-        target.write_text(
-            json.dumps(normalized, ensure_ascii=False, indent=2) + "\n",
-            encoding="utf-8",
-        )
+        # Même volume pour que le remplacement soit atomique.
+        with NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=self.root_dir, delete=False
+        ) as stream:
+            temporary = Path(stream.name)
+            try:
+                json.dump(normalized, stream, ensure_ascii=False, indent=2)
+                stream.write("\n")
+                stream.close()
+                temporary.replace(target)
+            finally:
+                temporary.unlink(missing_ok=True)
         return normalized
 
     def load_document(self, doc_id: str) -> dict[str, Any] | None:

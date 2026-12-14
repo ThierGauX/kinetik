@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-/**
- * Primitives d'animations GPU 120 FPS basées sur la Web Animations API (WAAPI)
- * avec physique ressort (overshoot cubic-bezier) et zéro dépendance externe lourde.
- */
+import { reducedMotion } from "../services/preferences";
 export function SpringBlock({
   children,
   className = "",
@@ -19,8 +16,8 @@ export function SpringBlock({
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || typeof el.animate !== "function") return;
-    el.animate(
+    if (reducedMotion() || !el || typeof el.animate !== "function") return;
+    const animation = el.animate(
       [
         { opacity: 0, transform: "translate3d(0, 14px, 0) scale(0.985)" },
         { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
@@ -29,9 +26,10 @@ export function SpringBlock({
         duration: 380,
         delay: delayMs,
         easing: "cubic-bezier(0.22, 1.25, 0.36, 1)",
-        fill: "both",
-      }
+        fill: "backwards",
+      },
     );
+    return () => animation.cancel();
   }, [delayMs]);
 
   return (
@@ -61,8 +59,8 @@ export function SpringModal({
     }
     const panel = panelRef.current;
     const backdrop = backdropRef.current;
-    if (panel && typeof panel.animate === "function") {
-      backdrop?.animate([{ opacity: 1 }, { opacity: 0 }], {
+    if (!reducedMotion() && panel && typeof panel.animate === "function") {
+      const fade = backdrop?.animate([{ opacity: 1 }, { opacity: 0 }], {
         duration: 150,
         easing: "ease-out",
         fill: "forwards",
@@ -72,25 +70,28 @@ export function SpringModal({
           { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
           { opacity: 0, transform: "translate3d(0, -10px, 0) scale(0.96)" },
         ],
-        { duration: 150, easing: "ease-in", fill: "forwards" }
+        { duration: 150, easing: "ease-in", fill: "forwards" },
       );
       anim.onfinish = () => setRendered(false);
-      return () => anim.cancel();
+      return () => {
+        fade?.cancel();
+        anim.cancel();
+      };
     }
     setRendered(false);
     return undefined;
   }, [isOpen]);
 
   useEffect(() => {
-    if (!rendered || !isOpen) return;
+    if (!rendered || !isOpen || reducedMotion()) return;
     const panel = panelRef.current;
     const backdrop = backdropRef.current;
-    backdrop?.animate([{ opacity: 0 }, { opacity: 1 }], {
+    const fade = backdrop?.animate?.([{ opacity: 0 }, { opacity: 1 }], {
       duration: 180,
       easing: "ease-out",
       fill: "forwards",
     });
-    panel?.animate(
+    const entrance = panel?.animate?.(
       [
         { opacity: 0, transform: "translate3d(0, -14px, 0) scale(0.95)" },
         { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
@@ -99,8 +100,12 @@ export function SpringModal({
         duration: 320,
         easing: "cubic-bezier(0.22, 1.3, 0.36, 1)",
         fill: "forwards",
-      }
+      },
     );
+    return () => {
+      fade?.cancel();
+      entrance?.cancel();
+    };
   }, [rendered, isOpen]);
 
   if (!rendered) return null;

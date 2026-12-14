@@ -35,7 +35,7 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Typecheck & Production Bundle
-        run: npm run typecheck && npm run build
+        run: npm run typecheck && npm run test:catalog && npm run build
 
   tauri-native-check:
     name: Tauri v2 Native Rust Check (${{ matrix.os }})

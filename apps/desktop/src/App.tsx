@@ -14,7 +14,14 @@ import {
   type PickerTarget,
 } from "./components/BlockPicker";
 import { FocusSession } from "./components/FocusSession";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { flushSync } from "react-dom";
 import {
   createEmptyDocument,
@@ -30,14 +37,14 @@ import { DocumentHub, readTemplates } from "./components/DocumentHub";
 import { DocumentSheet } from "./components/DocumentSheet";
 import { workspaceStorage as storage } from "./services/workspaceStorage";
 import { typingFeedback } from "./services/typing";
-import { preference, remember } from "./services/preferences";
+import { preference, remember, reducedMotion } from "./services/preferences";
 import { HiGauthierSplash } from "./components/HiGauthierSplash";
-import { DocumentationModal } from "./components/DocumentationModal";
-import { WhatsNewModal } from "./components/WhatsNewModal";
-import { PresentationSlidesModal } from "./components/PresentationSlidesModal";
 import { FloatingToc } from "./components/FloatingToc";
 import { importMarkdownToDocument } from "./services/markdownImport";
-import { exportWorkspaceBackup, importWorkspaceBackup } from "./services/backup";
+import {
+  exportWorkspaceBackup,
+  importWorkspaceBackup,
+} from "./services/backup";
 import {
   TopBar,
   type ExportFormat,
@@ -50,6 +57,22 @@ import {
   slugifyFilename,
 } from "./services/documentExport";
 import { engineClient } from "./services/engineClient";
+
+const DocumentationModal = lazy(() =>
+  import("./components/DocumentationModal").then((module) => ({
+    default: module.DocumentationModal,
+  })),
+);
+const WhatsNewModal = lazy(() =>
+  import("./components/WhatsNewModal").then((module) => ({
+    default: module.WhatsNewModal,
+  })),
+);
+const PresentationSlidesModal = lazy(() =>
+  import("./components/PresentationSlidesModal").then((module) => ({
+    default: module.PresentationSlidesModal,
+  })),
+);
 
 function makeElement(
   id: string,
@@ -142,11 +165,7 @@ export function App() {
 
   const runViewTransition = useCallback(
     (kind: "intro-exit" | "to-sheet" | "to-hub", update: () => void) => {
-      const reduced = window.matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
-      const motion = document.documentElement.dataset.motion;
-      if (!document.startViewTransition || reduced || motion === "Minimal") {
+      if (!document.startViewTransition || reducedMotion()) {
         update();
         return;
       }
@@ -351,25 +370,33 @@ export function App() {
     }
   }, []);
 
-  const handleImportMarkdown = useCallback(async (file: File) => {
-    try {
-      const text = await file.text();
-      const imported = importMarkdownToDocument(text, file.name);
-      runViewTransition("to-sheet", () => {
-        setDocumentState({ status: "success", data: imported });
-        setReadMode(false);
-        setSaveStatus("idle");
-        setActiveBlockId(imported.blocks[0]?.id ?? null);
-        setShowDocumentHub(false);
-      });
-    } catch {
-      setNotice("Import Markdown impossible.");
-    }
-  }, [runViewTransition]);
+  const handleImportMarkdown = useCallback(
+    async (file: File) => {
+      try {
+        const text = await file.text();
+        const imported = importMarkdownToDocument(text, file.name);
+        runViewTransition("to-sheet", () => {
+          setDocumentState({ status: "success", data: imported });
+          setReadMode(false);
+          setSaveStatus("idle");
+          setActiveBlockId(imported.blocks[0]?.id ?? null);
+          setShowDocumentHub(false);
+        });
+      } catch {
+        setNotice("Import Markdown impossible.");
+      }
+    },
+    [runViewTransition],
+  );
 
   useEffect(() => {
     const onVoiceKey = (event: KeyboardEvent) => {
-      if (event.altKey && event.key.toLowerCase() === "v" && !showDocumentHub && !readMode) {
+      if (
+        event.altKey &&
+        event.key.toLowerCase() === "v" &&
+        !showDocumentHub &&
+        !readMode
+      ) {
         event.preventDefault();
         setTool("Dictée");
       }
@@ -698,12 +725,7 @@ export function App() {
         `[data-element="${CSS.escape(id)}"]`,
       );
       row?.scrollIntoView({ block: "nearest", behavior: "instant" });
-      if (
-        !row ||
-        document.documentElement.dataset.motion === "Minimal" ||
-        matchMedia("(prefers-reduced-motion: reduce)").matches
-      )
-        return;
+      if (!row || reducedMotion()) return;
       row.animate(
         [
           { backgroundColor: "var(--accent)", opacity: 0.4 },
@@ -1181,27 +1203,39 @@ export function App() {
       {focus && currentDoc && (
         <FocusSession doc={currentDoc} exit={() => setFocus(false)} />
       )}
-      {currentDoc && (
-        <PresentationSlidesModal
-          isOpen={showPresentModal}
-          onClose={() => setShowPresentModal(false)}
-          document={currentDoc}
-          variables={variables}
-          executingBlockId={executingBlockId}
-          onRunPythonBlock={(blockId, code) => {
-            void handleRunPythonBlock(blockId, code);
-          }}
-        />
-      )}
-      <DocumentationModal
-        isOpen={showDocsModal}
-        onClose={() => setShowDocsModal(false)}
-      />
-      <WhatsNewModal
-        isOpen={showNewsModal}
-        onClose={() => setShowNewsModal(false)}
-        onOpenDocs={() => setShowDocsModal(true)}
-      />
+      <Suspense
+        fallback={
+          <div role="status" className="save-badge">
+            …
+          </div>
+        }
+      >
+        {showPresentModal && currentDoc && (
+          <PresentationSlidesModal
+            isOpen={showPresentModal}
+            onClose={() => setShowPresentModal(false)}
+            document={currentDoc}
+            variables={variables}
+            executingBlockId={executingBlockId}
+            onRunPythonBlock={(blockId, code) => {
+              void handleRunPythonBlock(blockId, code);
+            }}
+          />
+        )}
+        {showDocsModal && (
+          <DocumentationModal
+            isOpen={showDocsModal}
+            onClose={() => setShowDocsModal(false)}
+          />
+        )}
+        {showNewsModal && (
+          <WhatsNewModal
+            isOpen={showNewsModal}
+            onClose={() => setShowNewsModal(false)}
+            onOpenDocs={() => setShowDocsModal(true)}
+          />
+        )}
+      </Suspense>
       {showGreetingSplash && (
         <HiGauthierSplash
           last={
@@ -1359,61 +1393,61 @@ export function App() {
           className="view-stage view-stage-hub"
         >
           <DocumentHub
-          isOpen={showDocumentHub}
-          workspaceDocsState={workspaceDocsState}
-          onExportDocPdf={(id) => handleOpenWorkspaceDoc(id, true)}
-          onRenameDoc={(id, title) =>
-            manage(id, () => storage.renameDocument(id, title))
-          }
-          onDeleteDoc={(id) =>
-            manage(id, async () => {
-              organize(id, { trashed: true });
-              if (preference("last") === id) remember("last", "");
-            })
-          }
-          onDuplicateDoc={(id) =>
-            manage(id, () => storage.duplicateDocument(id))
-          }
-          onSetDocPin={(id, pin) =>
-            manage(id, () => storage.setDocumentPin(id, pin))
-          }
-          onSelectWorkspaceDoc={(docId) => {
-            void handleOpenWorkspaceDoc(docId);
-          }}
-          onSelectTemplate={(tplDoc) => {
-            runViewTransition("to-sheet", () => {
-              setDocumentState({ status: "success", data: tplDoc });
-              setReadMode(false);
-              setSaveStatus("idle");
-              setActiveBlockId(tplDoc.blocks[0]?.id ?? null);
-              setShowDocumentHub(false);
-            });
-          }}
-          onImportIpynb={(file) => {
-            void handleImportIpynb(file);
-          }}
-          onImportMarkdown={(file) => {
-            void handleImportMarkdown(file);
-          }}
-          onBackupExport={() => {
-            const count = exportWorkspaceBackup();
-            setNotice(`Sauvegarde exportée (${count} entrées).`);
-          }}
-          onBackupImport={(file) => {
-            void importWorkspaceBackup(file)
-              .then((count) => {
-                setNotice(`Sauvegarde restaurée (${count} entrées).`);
-                void refreshWorkspaceDocs();
+            isOpen={showDocumentHub}
+            workspaceDocsState={workspaceDocsState}
+            onExportDocPdf={(id) => handleOpenWorkspaceDoc(id, true)}
+            onRenameDoc={(id, title) =>
+              manage(id, () => storage.renameDocument(id, title))
+            }
+            onDeleteDoc={(id) =>
+              manage(id, async () => {
+                organize(id, { trashed: true });
+                if (preference("last") === id) remember("last", "");
               })
-              .catch((err) => setNotice(String(err)));
-          }}
-          onRefreshDocs={() => {
-            void refreshWorkspaceDocs();
-          }}
-          onClose={() =>
-            runViewTransition("to-sheet", () => setShowDocumentHub(false))
-          }
-        />
+            }
+            onDuplicateDoc={(id) =>
+              manage(id, () => storage.duplicateDocument(id))
+            }
+            onSetDocPin={(id, pin) =>
+              manage(id, () => storage.setDocumentPin(id, pin))
+            }
+            onSelectWorkspaceDoc={(docId) => {
+              void handleOpenWorkspaceDoc(docId);
+            }}
+            onSelectTemplate={(tplDoc) => {
+              runViewTransition("to-sheet", () => {
+                setDocumentState({ status: "success", data: tplDoc });
+                setReadMode(false);
+                setSaveStatus("idle");
+                setActiveBlockId(tplDoc.blocks[0]?.id ?? null);
+                setShowDocumentHub(false);
+              });
+            }}
+            onImportIpynb={(file) => {
+              void handleImportIpynb(file);
+            }}
+            onImportMarkdown={(file) => {
+              void handleImportMarkdown(file);
+            }}
+            onBackupExport={() => {
+              const count = exportWorkspaceBackup();
+              setNotice(`Sauvegarde exportée (${count} entrées).`);
+            }}
+            onBackupImport={(file) => {
+              void importWorkspaceBackup(file)
+                .then((count) => {
+                  setNotice(`Sauvegarde restaurée (${count} entrées).`);
+                  void refreshWorkspaceDocs();
+                })
+                .catch((err) => setNotice(String(err)));
+            }}
+            onRefreshDocs={() => {
+              void refreshWorkspaceDocs();
+            }}
+            onClose={() =>
+              runViewTransition("to-sheet", () => setShowDocumentHub(false))
+            }
+          />
         </div>
       ) : (
         <div

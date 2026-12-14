@@ -43,3 +43,20 @@ export function folders(items: Library["items"]) {
   }
   return [...paths].sort();
 }
+
+function normalizeSearch(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replaceAll("œ", "oe");
+}
+
+export function matchLibraryQuery(query: string) {
+  const terms = normalizeSearch(query).split(/\s+/).filter(Boolean);
+  return (value: string) => {
+    if (!terms.length) return true;
+    const text = normalizeSearch(value);
+    return terms.every((term) => text.includes(term));
+  };
+}

@@ -41,6 +41,7 @@ const assert = require("node:assert/strict");
     await key("Enter");
     await click("Passer ↗");
     await click("+ Nouveau document");
+    await p.waitForFunction(() => document.activeElement?.matches("textarea[id^=prose]"));
     const add = async (name) => {
       await key("Control+/");
       await p.waitForSelector(".block-picker");

@@ -64,6 +64,34 @@ const collections: Record<string, string[][]> = {
       "#Bibliographie",
       "Auteur, titre, année, pages.",
     ],
+    [
+      "Cartes de statistiques",
+      "Trois questions de rappel actif",
+      "#Avant de calculer",
+      "?Comment trouver la médiane ?|Trier les valeurs et prendre celle du milieu, ou la moyenne des deux centrales.",
+      "?Que mesure l’étendue ?|La différence entre le maximum et le minimum.",
+      "?Quelle est la moyenne de 3, 5 et 10 ?|6, car (3 + 5 + 10) / 3 = 6.",
+      "#À essayer",
+      "~from statistics import median, mean\nx = [3, 5, 10]\nprint(median(x), mean(x))",
+    ],
+    [
+      "Club de lecture",
+      "Du passage à la discussion",
+      "#Dans le texte",
+      "@Page|Citation|Interprétation;12|…|…;47|…|…",
+      "#À débattre",
+      ">Quel passage change notre regard sur le personnage ?",
+      "!Choisir une lecture pour la prochaine séance",
+    ],
+    [
+      "Anglais en contexte",
+      "Trois faux amis en cartes",
+      "?Actually, I agree.|En fait, je suis d’accord.",
+      "?She works in a library.|Elle travaille dans une bibliothèque.",
+      "?We attended the meeting.|Nous avons assisté à la réunion.",
+      "#À toi",
+      "Écris un dialogue qui emploie les trois expressions.",
+    ],
   ],
   Code: [
     [
@@ -122,6 +150,35 @@ const collections: Record<string, string[][]> = {
       "#Conséquences",
       "Réversibilité et maintenance…",
     ],
+    [
+      "Dés et probabilités",
+      "Simuler puis comparer",
+      "#Prédiction",
+      ">Sur 600 lancers, combien de six attends-tu ?",
+      "~from random import Random\nrng = Random(42)\nrolls = [rng.randint(1, 6) for _ in range(600)]\nfor face in range(1, 7):\n    print(face, rolls.count(face))",
+      "!Multiplier le nombre de lancers par dix",
+      "!Comparer les fréquences obtenues",
+    ],
+    [
+      "Courbe du jour",
+      "Tracer une fonction avec Matplotlib",
+      "~import matplotlib.pyplot as plt\nx = list(range(-8, 9))\nplt.plot(x, [i**2 for i in x], 'o-', color='teal')\nplt.grid(alpha=0.25)\nplt.show()",
+      "#Expérience",
+      "!Décaler le sommet de trois unités vers la droite",
+      ">Comment change le minimum ?",
+    ],
+    [
+      "Revue de code",
+      "Relire une modification en binôme",
+      "#Comportement",
+      "Avant … → Après …",
+      "!Reproduire le cas initial",
+      "!Tester une entrée vide",
+      "!Vérifier la documentation",
+      "@Fichier|Observation|Suite;…|…|…",
+      "#Décision",
+      "À fusionner quand …",
+    ],
   ],
   Organisation: [
     [
@@ -168,6 +225,24 @@ const collections: Record<string, string[][]> = {
       "Ce qui m’a aidé à tenir…",
       "!Préparer la semaine suivante",
     ],
+    [
+      "Carnet de voyage",
+      "Itinéraire et préparatifs",
+      "@Étape|Trajet|Nuit;J1|Train|Centre;J2|Marche|Refuge",
+      "#Avant le départ",
+      "!Confirmer les horaires",
+      "!Télécharger le plan",
+      "#Sur place",
+      ">Quel détour valait la peine ?",
+    ],
+    [
+      "Déménagement",
+      "Un tableau par étape",
+      "%Trier les livres|Étiqueter les cartons|Organiser le trajet|Mesurer les meubles|Fixer la date",
+      "#Inventaire",
+      "@Carton|Pièce|Contenu;01|Cuisine|Tasses;02|Bureau|Câbles",
+      "!Préparer le sac de la première nuit",
+    ],
   ],
   Finance: [
     [
@@ -205,6 +280,22 @@ const collections: Record<string, string[][]> = {
       "@Mois|Entrées|Sorties|Net;Janvier|1800|1300|=B1-C1;Février|1900|1450|=B2-C2;Mars|1850|1370|=B3-C3;Total|=SUM(B1:B3)|=SUM(C1:C3)|=SUM(D1:D3)",
       "#Observations",
       "Principales variations…",
+    ],
+    [
+      "Budget de festival",
+      "Prévision par poste et par personne",
+      "@Poste|Euros;Transport|48;Entrée|72;Repas|30;Total|=SUM(B1:B3)",
+      "Total prévu par personne : {{T1.B4}} €.",
+      "#Après le week-end",
+      "!Reporter les dépenses réelles",
+      "!Comparer avec la prévision",
+    ],
+    [
+      "Atelier associatif",
+      "Recettes et coûts de la séance",
+      "@Poste|Quantité|Prix unitaire|Total;Places|12|8|=B1*C1;Matériel|12|3|=B2*C2;Salle|1|40|=B3*C3;Solde|||=D1-D2-D3",
+      "Solde prévisionnel : {{T1.D4}} €.",
+      ">Que se passe-t-il avec huit participants ?",
     ],
   ],
   Création: [
@@ -265,6 +356,34 @@ const collections: Record<string, string[][]> = {
       "!Fabriquer une première version",
       "!La montrer à quelqu’un",
     ],
+    [
+      "Storyboard",
+      "Trois plans pour un court métrage",
+      "#Intention",
+      "Le public doit ressentir…",
+      "@Plan|Image|Son;01|Rue déserte|Vent;02|Main sur une porte|Silence;03|Ouverture|Musique",
+      "#Tournage",
+      "!Repérer les lieux",
+      "!Préparer les accessoires",
+    ],
+    [
+      "Podcast",
+      "Conducteur de dix minutes",
+      "@Minute|Séquence|Voix;00|Accroche|Hôte;01|Récit|Invité;08|Synthèse|Duo",
+      "#Relance",
+      ">À quel moment ton avis a-t-il changé ?",
+      "!Enregistrer le générique",
+      "!Relire la transcription",
+    ],
+    [
+      "Série photo",
+      "Construire une narration visuelle",
+      "#Fil rouge",
+      "Une couleur, une rue, trois heures de la journée…",
+      "@Image|Lumière|Cadrage;Ouverture|Matin|Large;Détail|Midi|Serré;Finale|Soir|Contre-jour",
+      "!Choisir une image de couverture",
+      "!Écrire les légendes",
+    ],
   ],
   Travail: [
     [
@@ -323,6 +442,25 @@ const collections: Record<string, string[][]> = {
       "#04 / Conclusion",
       "Action attendue…",
     ],
+    [
+      "Entretien utilisateur",
+      "Observer une tâche réelle",
+      "#Contexte",
+      ">Racontez la dernière fois où vous avez fait cela.",
+      "@Étape|Citation|Difficulté;Départ|…|…;Fin|…|…",
+      "#Synthèse",
+      "!Séparer les faits des interprétations",
+      "!Choisir une hypothèse à vérifier",
+    ],
+    [
+      "Rétrospective",
+      "Garder, arrêter, essayer",
+      "@Garder|Arrêter|Essayer;Démo du vendredi|Double saisie|Compte rendu court",
+      "#Expérience",
+      ">Quel changement pouvons-nous évaluer dans sept jours ?",
+      "!Choisir un responsable",
+      "!Fixer une date de bilan",
+    ],
   ],
 };
 
@@ -330,17 +468,19 @@ function block(line: string, i: number): KinetikBlock {
   const id = "part-" + i,
     content = line.slice(1);
   switch (line[0]) {
+    case "?": {
+      const [question = "", answer = ""] = content.split("|");
+      return { id, type: "flashcard", question, answer };
+    }
     case "%":
       return {
         id,
         type: "kanban",
-        cards: content
-          .split("|")
-          .map((text, index) => ({
-            id: id + "-" + index,
-            text,
-            stage: index < 3 ? 0 : index === 3 ? 1 : 2,
-          })),
+        cards: content.split("|").map((text, index) => ({
+          id: id + "-" + index,
+          text,
+          stage: index < 3 ? 0 : index === 3 ? 1 : 2,
+        })),
       };
     case "#":
       return { id, type: "heading", level: 2, content };

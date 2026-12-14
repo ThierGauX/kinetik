@@ -40,8 +40,18 @@ function open() {
   return (db ??= new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open("kinetik.versions", 1);
     request.onupgradeneeded = () => request.result.createObjectStore("history");
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => {
+      db = undefined;
+      reject(request.error);
+    };
+    request.onsuccess = () => {
+      const connection = request.result;
+      connection.onversionchange = () => {
+        connection.close();
+        db = undefined;
+      };
+      resolve(connection);
+    };
   }));
 }
 export async function versions(id: string, save?: KinetikDocument) {
@@ -57,7 +67,7 @@ export async function versions(id: string, save?: KinetikDocument) {
     request.onsuccess = () => {
       list = request.result ?? [];
       if (save && list[0]?.updatedAtIso !== save.updatedAtIso) {
-        const { pinCode, ...copy } = save;
+        const { pinCode: _pinCode, ...copy } = save;
         list = [copy, ...list].slice(0, 20);
         store.put(list, id);
       }

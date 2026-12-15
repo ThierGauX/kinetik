@@ -1,6 +1,6 @@
 [package]
 name = "kinetik-desktop"
-version = "1.4.1"
+version = "1.4.2"
 description = "Kinetik — Éditeur de documents vivants (Linux & macOS)"
 authors = ["Gauthier", "Aubin"]
 license = "MIT"

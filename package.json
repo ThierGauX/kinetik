@@ -1,6 +1,6 @@
 {
   "name": "kinetik-monorepo",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "private": true,
   "description": "Kinetik — Éditeur de documents vivants (texte riche, Python/Jupyter natif, LAN P2P & IA hybride) pour Linux & macOS.",
   "license": "MIT",

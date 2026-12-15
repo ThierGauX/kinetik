@@ -21,6 +21,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.23"
+          cache: false
 
       - name: Install dependencies and build
         run: |
@@ -34,19 +35,40 @@ jobs:
           ln -s /Applications dmg-stage/Applications
           hdiutil create -volname "Kinetik" -srcfolder dmg-stage -ov -format UDZO dist/Kinetik-Mac.dmg
 
-      - name: Verify mounted Mac installer
+      - name: Mount read-only disk image
         run: |
-          set -euo pipefail
-          mount="$RUNNER_TEMP/kinetik-mount"
-          mkdir -p "$mount"
-          hdiutil attach -readonly -nobrowse -mountpoint "$mount" dist/Kinetik-Mac.dmg
-          trap 'hdiutil detach "$mount"' EXIT
-          app="$mount/Kinetik.app/Contents"
-          plutil -lint "$app/Info.plist"
-          lipo -verify_arch arm64 x86_64 "$app/MacOS/Kinetik"
-          test -x "$app/MacOS/Kinetik"
-          diff -qrN apps/desktop/dist "$app/Resources/web"
-          "$app/MacOS/Kinetik" --check
+          mkdir -p "$RUNNER_TEMP/kinetik-mount"
+          hdiutil attach -readonly -nobrowse -mountpoint "$RUNNER_TEMP/kinetik-mount" dist/Kinetik-Mac.dmg
+          echo "CONTENTS=$RUNNER_TEMP/kinetik-mount/Kinetik.app/Contents" >> "$GITHUB_ENV"
+
+      - name: Check application metadata
+        run: plutil -lint "$CONTENTS/Info.plist"
+
+      - name: Check Apple Silicon and Intel executable
+        run: |
+          lipo "$CONTENTS/MacOS/Kinetik" -archs
+          lipo "$CONTENTS/MacOS/Kinetik" -verify_arch arm64 x86_64
+          test -x "$CONTENTS/MacOS/Kinetik"
+
+      - name: Compare every bundled file with the production build
+        run: |
+          python3 - <<'PYTHON'
+          import os, pathlib
+          original = pathlib.Path("apps/desktop/dist")
+          web = pathlib.Path(os.environ["CONTENTS"]) / "Resources/web"
+          for source in original.rglob("*"):
+              if source.is_file():
+                  target = web / source.relative_to(original)
+                  if not target.is_file() or source.read_bytes() != target.read_bytes():
+                      raise SystemExit(f"::error::Missing or changed file {target.name}")
+          PYTHON
+
+      - name: Run packaged launcher on macOS
+        run: '"$CONTENTS/MacOS/Kinetik" --check'
+
+      - name: Unmount disk image
+        if: always()
+        run: hdiutil detach "$RUNNER_TEMP/kinetik-mount" || true
 
       - name: Upload macOS artifacts
         uses: actions/upload-artifact@v4

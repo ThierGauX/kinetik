@@ -1,3 +1,4 @@
+import json
 """Build a universal macOS launcher archive with the Vite distribution."""
 import os
 import plistlib
@@ -43,13 +44,16 @@ else:
     raise SystemExit("Go est requis pour compiler le lanceur macOS.")
 
 icon = (desktop / "src-tauri/icons/icon.png").read_bytes()
+version = json.loads((desktop / "package.json").read_text())["version"]
+if os.environ.get("GITHUB_REF_TYPE") == "tag" and os.environ["GITHUB_REF_NAME"] != "v" + version:
+    raise SystemExit("La version Mac doit correspondre au tag.")
 info = dict(
     CFBundleName="Kinetik",
     CFBundleExecutable="Kinetik",
     CFBundleIdentifier="dev.kinetik.browser",
     CFBundlePackageType="APPL",
-    CFBundleVersion="1",
-    CFBundleShortVersionString="1.2.0",
+    CFBundleVersion=version,
+    CFBundleShortVersionString=version,
     CFBundleIconFile="Kinetik.icns",
     LSMinimumSystemVersion="12.0",
 )
@@ -60,15 +64,11 @@ if not (web / "index.html").is_file():
 readme_mac = """Kinetik pour macOS (Apple Silicon & Intel)
 ==========================================
 
-Installation rapide :
-1. Double-cliquez sur "Installer Kinetik.command" (ou faites glisser Kinetik.app dans Applications).
-2. Si macOS affiche un avertissement de sécurité (application non signée) :
-   - Faites un clic droit sur "Installer Kinetik.command" (ou Kinetik.app) -> Ouvrir,
-   - ou ouvrez le Terminal et collez :
-     xattr -dr com.apple.quarantine /Applications/Kinetik.app && open /Applications/Kinetik.app
+Quittez Kinetik, puis glissez Kinetik.app dans Applications.
+Ouvrez Kinetik depuis Applications. La fenêtre du lanceur doit rester ouverte.
+Pour revoir les diapositives, cliquez sur le logo Kinetik puis Revoir les nouveautés.
+Cette version ne dispose pas de notarisation Apple.
 """
-
-install_script = Path(__file__).with_name("install.sh").read_bytes()
 
 with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
     exe_info = zipfile.ZipInfo(binary_entry)
@@ -85,10 +85,6 @@ with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
         if path.is_file():
             archive.write(path, prefix + "Resources/web/" + path.relative_to(web).as_posix())
 
-    cmd_info = zipfile.ZipInfo("Installer Kinetik.command")
-    cmd_info.create_system = 3
-    cmd_info.external_attr = 0o100755 << 16
-    archive.writestr(cmd_info, install_script, zipfile.ZIP_DEFLATED)
     archive.writestr("LISEZMOI-MAC.txt", readme_mac.encode("utf-8"))
 
 print(output)

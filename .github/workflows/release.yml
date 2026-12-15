@@ -47,7 +47,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           projectPath: apps/desktop
-          tagName: v__VERSION__
+          tagName: tauri-v__VERSION__
           releaseName: "Kinetik v__VERSION__"
           releaseBody: "Installeurs natifs Linux (.AppImage, .deb, .rpm) et macOS (.dmg) pour Kinetik Studio."
           releaseDraft: true

@@ -1,5 +1,5 @@
 import { profileKey, localKey } from "./profile";
-export const APP_VERSION = "1.2.0";
+export const APP_VERSION = "1.4.0";
 
 export interface KinetikBackupPayload {
   readonly schema: "kinetik-backup/1";

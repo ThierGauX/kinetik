@@ -1,5 +1,6 @@
 import { Cockpit } from "./Cockpit";
 import { Planner } from "./Planner";
+import { spacePrefix, spacesKey, currentSpaceKey } from "../services/profile";
 import { engineClient } from "../services/engineClient";
 import { evaluateCellValue, resolveCells, tablesOf } from "../services/cells";
 import { integralTemplate } from "../services/integrals";
@@ -29,33 +30,42 @@ export function readTemplates(): KinetikDocument[] {
 }
 
 async function resetKinetik() {
-  if (
-    !window.confirm(
-      "Tout réinitialiser ? Tous les documents, réglages, espaces et historiques Kinetik de cet appareil seront supprimés. Cette action est irréversible.",
-    )
-  )
-    return;
   try {
-    const documents = await engineClient.listWorkspaceDocs();
-    for (const document of documents) {
-      await engineClient.deleteWorkspaceDoc(document.id);
+    const documents = await engineClient.listWorkspaceDocs().catch(() => null);
+    const scope = documents
+      ? "Le moteur Python partage ses fichiers entre profils. " +
+        documents.length +
+        " fichier(s) du moteur seront aussi supprimés."
+      : "Moteur Python inaccessible. Ses fichiers éventuels resteront sur le disque et pourront réapparaître à la reconnexion.";
+    if (
+      !window.confirm(
+        "Tout réinitialiser ? Les documents, réglages, espaces et historiques de ce profil seront effacés définitivement. " +
+          scope,
+      )
+    )
+      return;
+    const base = spacePrefix("");
+    const prefixes = new Set([base]);
+    for (const space of JSON.parse(localStorage.getItem(spacesKey) || "[]")) {
+      if (typeof space?.id === "string") prefixes.add(spacePrefix(space.id));
     }
-    const keys = Array.from({ length: localStorage.length }, (_, i) =>
-      localStorage.key(i),
-    ).filter(
-      (key): key is string =>
-        key !== null &&
-        (/^kinetik(?:[._]|$)/.test(key) ||
-          /^profile:[^:]+:kinetik(?:[._]|$)/.test(key)),
-    );
-    for (const key of keys) localStorage.removeItem(key);
-    const databases = await indexedDB.databases?.();
+    const keys = [spacesKey, currentSpaceKey];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key || !key.startsWith(base)) continue;
+      const match = /^(space:[^:]+:)?kinetik[._]/.exec(key.slice(base.length));
+      if (match) {
+        keys.push(key);
+        prefixes.add(base + (match[1] ?? ""));
+      }
+    }
     const names = new Set(
-      (databases ?? [])
-        .map((database) => database.name)
-        .filter((name): name is string => !!name && name.startsWith("kinetik")),
+      [...prefixes].map((prefix) => prefix + "kinetik.versions"),
     );
-    names.add("kinetik.versions");
+    for (const doc of documents ?? []) {
+      if (!(await engineClient.deleteWorkspaceDoc(doc.id)))
+        throw Error("Échec de suppression dans le moteur Python.");
+    }
     await Promise.all(
       [...names].map(
         (name) =>
@@ -70,6 +80,7 @@ async function resetKinetik() {
           }),
       ),
     );
+    for (const key of keys) localStorage.removeItem(key);
     window.location.reload();
   } catch (error) {
     window.alert(

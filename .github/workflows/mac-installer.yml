@@ -34,6 +34,20 @@ jobs:
           ln -s /Applications dmg-stage/Applications
           hdiutil create -volname "Kinetik" -srcfolder dmg-stage -ov -format UDZO dist/Kinetik-Mac.dmg
 
+      - name: Verify mounted Mac installer
+        run: |
+          set -euo pipefail
+          mount="$RUNNER_TEMP/kinetik-mount"
+          mkdir -p "$mount"
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount" dist/Kinetik-Mac.dmg
+          trap 'hdiutil detach "$mount"' EXIT
+          app="$mount/Kinetik.app/Contents"
+          plutil -lint "$app/Info.plist"
+          lipo -verify_arch arm64 x86_64 "$app/MacOS/Kinetik"
+          test -x "$app/MacOS/Kinetik"
+          diff -qrN apps/desktop/dist "$app/Resources/web"
+          "$app/MacOS/Kinetik" --check
+
       - name: Upload macOS artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -49,4 +63,9 @@ jobs:
           files: |
             dist/Kinetik-Mac.zip
             dist/Kinetik-Mac.dmg
-          generate_release_notes: true
+          make_latest: true
+          body: |
+            Mac Intel et Apple Silicon · macOS 12 ou ultérieur.
+            Téléchargez Kinetik-Mac.dmg et glissez Kinetik dans Applications.
+            Dix diapositives interactives, accueil personnalisé, 45 modèles, 20 thèmes, laboratoire de maths, tableau de bord, révisions et réinitialisation locale.
+            Le lanceur ouvre le navigateur. Cette version ne dispose pas de notarisation Apple.

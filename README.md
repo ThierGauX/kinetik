@@ -5,7 +5,7 @@
 [![Tests Linux et macOS](https://github.com/ThierGauX/kinetik/actions/workflows/ci.yml/badge.svg)](https://github.com/ThierGauX/kinetik/actions/workflows/ci.yml)
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-5268cc)](LICENSE)
 
-[Installation](#démarrer-depuis-les-sources) · [Guide](docs/guide.md) · [Développement](docs/developpement.md) · [Feuille de route](docs/roadmap.md) · [Versions](https://github.com/ThierGauX/kinetik/releases)
+[Installer sur Mac](#installer-sur-mac) · [Sources](#démarrer-depuis-les-sources) · [Guide](docs/guide.md) · [Développement](docs/developpement.md) · [Feuille de route](docs/roadmap.md) · [Versions](https://github.com/ThierGauX/kinetik/releases)
 
 ![Le grapheur interactif dans la visite de Kinetik](docs/visite.png)
 
@@ -40,13 +40,15 @@ Au premier lancement, sélectionnez **Découvrir les nouveautés** pour parcouri
 
 ## Installer sur Mac
 
-Copiez cette ligne dans le Terminal pour télécharger et ouvrir le dernier installeur macOS. Dans la fenêtre qui s’ouvre, glissez Kinetik dans le dossier **Applications**.
+Quittez Kinetik et fermez ses anciens onglets. Copiez cette ligne dans le Terminal pour télécharger et ouvrir le dernier installeur macOS. Dans la fenêtre qui s’ouvre, glissez Kinetik dans le dossier **Applications**.
 
 ```bash
-curl -L "https://github.com/ThierGauX/kinetik/releases/latest/download/Kinetik-Mac.dmg" -o ~/Downloads/Kinetik-Mac.dmg && open ~/Downloads/Kinetik-Mac.dmg
+curl -fL --retry 3 "https://github.com/ThierGauX/kinetik/releases/latest/download/Kinetik-Mac.dmg" -o "$HOME/Downloads/Kinetik-Mac.dmg" && open "$HOME/Downloads/Kinetik-Mac.dmg"
 ```
 
-Au premier lancement, entrez votre prénom puis choisissez **Découvrir les nouveautés** pour parcourir les diapositives.
+Ouvrez **Applications → Kinetik** et laissez la fenêtre du lanceur ouverte. Cette application universelle pour Mac Intel et Apple Silicon ouvre Kinetik dans votre navigateur. Elle ne dispose pas de notarisation Apple. Consultez les [instructions Apple](https://support.apple.com/fr-fr/102445) si macOS signale une vérification impossible.
+
+Au premier lancement, entrez votre prénom puis choisissez **Découvrir les nouveautés**. Sur un profil existant, cliquez sur le logo Kinetik puis **Revoir les nouveautés**. Retrouvez le planning dans **Docs → Tableau de bord**.
 
 ## Démarrer depuis les sources
 

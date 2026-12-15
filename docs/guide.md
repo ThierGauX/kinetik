@@ -161,4 +161,4 @@ La position du curseur, les dossiers, les vues, les étiquettes, les versions et
 
 ## Réinitialiser Kinetik
 
-Dans **Docs**, cliquez sur **Tout réinitialiser** puis confirmez. Kinetik efface les documents locaux et du moteur Python, les réglages, les espaces de travail et les historiques de cette installation, puis redémarre sur l’écran de première visite. Cette opération est irréversible.
+Dans **Docs**, cliquez sur **Tout réinitialiser** puis confirmez. Kinetik efface les documents locaux du profil actif, les réglages, les espaces de travail et les historiques de cette installation, puis redémarre sur l’écran de première visite. Si le moteur Python est accessible, ses documents partagés entre profils sont également supprimés. Sinon, ils peuvent réapparaître à la reconnexion. Cette opération est irréversible.

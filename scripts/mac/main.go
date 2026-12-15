@@ -21,7 +21,16 @@ func serve() error {
 	if _, err := os.Stat(filepath.Join(root, "index.html")); err != nil {
 		return err
 	}
-	listener, err := net.Listen("tcp", address)
+	if len(os.Args) == 2 && os.Args[1] == "--check" {
+        for _, name := range []string{"index.html", "python/0.27.7/kernel.py"} {
+            if info, err := os.Stat(filepath.Join(root, name)); err != nil || info.Size() == 0 {
+                return fmt.Errorf("missing resource: %s", name)
+            }
+        }
+        fmt.Println("Kinetik macOS resources OK")
+        return nil
+    }
+    listener, err := net.Listen("tcp", address)
 	if err != nil {
 		client := &http.Client{Timeout: time.Second}
 		if resp, pingErr := client.Get("http://" + address + "/"); pingErr == nil {
@@ -51,6 +60,7 @@ func serve() error {
 func main() {
 	if err := serve(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
+		if len(os.Args) > 1 { os.Exit(1) }
 		exec.Command("/usr/bin/osascript", "-e", `display alert "Impossible de lancer Kinetik" message "Vérifiez que l’application est complète et que le port local 17420 est disponible."`).Run()
 	}
 }

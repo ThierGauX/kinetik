@@ -1,3 +1,5 @@
+import { WikipediaDrawer } from "./components/WikipediaDrawer";
+import { AiActionModal } from "./components/AiActionModal";
 import { CaptureBox } from "./components/Cockpit";
 import { written, record } from "./services/productivity";
 import { Desk } from "./components/Desk";
@@ -55,6 +57,8 @@ import {
   type ExportFormat,
   type SaveStatus,
 } from "./components/TopBar";
+import { P2PCursorOverlay } from "./components/p2p";
+import { applySavedA11yPreferences } from "./components/brand";
 import {
   downloadTextFile,
   exportSnapshot,
@@ -144,7 +148,19 @@ function makeBlockId(prefix: string): string {
 }
 
 export function App() {
+  const [selection, setSelection] = useState<{
+    doc: string;
+    block: string;
+    text: string;
+    start: number;
+    end: number;
+  } | null>(null);
   const [tool, setTool] = useState<Tool | null>(null);
+  const [demoCursor, setDemoCursor] = useState(false);
+
+  useEffect(() => {
+    applySavedA11yPreferences();
+  }, []);
   const [picker, setPicker] = useState<PickerTarget | null>(null);
   const [removed, setRemoved] = useState<
     { block: KinetikBlock; index: number; next?: string; docId: string }[]
@@ -1079,6 +1095,18 @@ export function App() {
         return;
       if ((e.metaKey || e.ctrlKey) && !e.altKey) {
         const key = e.key.toLowerCase();
+        if (key === "j" && currentDoc && e.target instanceof HTMLTextAreaElement &&
+            e.target.id.startsWith("prose-") && e.target.selectionStart !== e.target.selectionEnd) {
+          e.preventDefault();
+          setSelection({
+            doc: currentDoc.id,
+            block: e.target.id.slice(6),
+            text: e.target.value,
+            start: e.target.selectionStart,
+            end: e.target.selectionEnd,
+          });
+          return;
+        }
         if (["k", "f", "z", "y"].includes(key)) {
           e.preventDefault();
           if (key === "k") setTool("Commandes");
@@ -1103,11 +1131,34 @@ export function App() {
     }
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
-  }, [showDocumentHub, readMode, travel, handleChangeTextBlock]);
+  }, [showDocumentHub, readMode, travel, handleChangeTextBlock, currentDoc]);
   return (
     <div className="min-h-screen bg-desk text-ink" data-focus={focus}>
       <CaptureBox />
-      {tool && currentDoc && (
+      {selection && currentDoc?.id === selection.doc && (
+        <AiActionModal
+          isOpen
+          initialText={selection.text.slice(selection.start, selection.end)}
+          isPythonBlock={false}
+          onClose={() => setSelection(null)}
+          onTransform={async (action, text) =>
+            (await engineClient.transformSelection(action, text)).result
+          }
+          onApplyToBlock={(replacement) => {
+            const block = currentDoc.blocks.find((b) => b.id === selection.block);
+            if (!block || !("content" in block) || block.content !== selection.text) {
+              setNotice("Le texte a changé. Sélectionnez à nouveau le passage.");
+              return;
+            }
+            handleChangeTextBlock(
+              selection.block,
+              selection.text.slice(0, selection.start) + replacement + selection.text.slice(selection.end),
+            );
+          }}
+        />
+      )}
+      {tool === "Wikipédia" && <WikipediaDrawer close={() => setTool(null)} />}
+      {tool && tool !== "Wikipédia" && currentDoc && (
         <EditorTools
           key={tool}
           source={(id, block) => {
@@ -1161,6 +1212,8 @@ export function App() {
           doc={currentDoc}
           tool={tool}
           setTool={setTool}
+          demoCursorActive={demoCursor}
+          onToggleDemoCursor={() => setDemoCursor((v) => !v)}
           change={(patch) => {
             mutateDocument((doc) => ({
               ...doc,
@@ -1370,7 +1423,12 @@ export function App() {
           </form>
         </dialog>
       )}
+      <P2PCursorOverlay demoActive={demoCursor} />
       <TopBar
+        onAssistant={() => setTool("Assistant")}
+        onWikipedia={() => setTool("Wikipédia")}
+        onP2P={() => setTool("Réseau P2P")}
+        onBrandStudio={() => setTool("Studio Marque")}
         onCommands={() => setTool("Commandes")}
         onPresent={() => setShowPresentModal(true)}
         onVoice={() => setTool("Dictée")}

@@ -1707,38 +1707,38 @@ dialog:not(.launch)::backdrop {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 0.65rem 1rem;
+  gap: 0.5rem 0.75rem;
+  min-height: 40px;
 }
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.35rem;
   justify-self: start;
   min-width: 0;
-  flex-wrap: wrap;
-}
-.topbar-center {
-  justify-self: center;
+  flex-wrap: nowrap;
 }
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.35rem;
   justify-self: end;
   min-width: 0;
+  flex-wrap: nowrap;
 }
-@media (max-width: 1120px) {
-  .topbar-row {
-    grid-template-columns: 1fr auto;
-  }
-  .topbar-center {
-    grid-column: 1 / -1;
-    order: 3;
-    justify-self: center;
-    width: 100%;
-    display: flex;
-    justify-content: center;
-  }
+.topbar-center {
+  grid-column: auto;
+  order: 0;
+  justify-self: center;
+  display: flex;
+  justify-content: center;
+}
+
+@media (max-width: 780px) {
+  .topbar-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .topbar-left, .topbar-right { flex-wrap: wrap; }
+  .topbar-center { grid-column: 1 / -1; order: 3; width: 100%; }
+  .topbar-center nav { border-radius: 999px; flex-wrap: wrap; justify-content: center; }
 }
 
 /* Keynote-grade 16:9 Presentation Mode */

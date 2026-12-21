@@ -1,3 +1,6 @@
+import { DocumentAssistant } from "./AiAssistantPanel";
+import { P2PDrawer } from "./p2p";
+import { AubinHubDrawer } from "./brand";
 import { Agenda, Review } from "./StudyBlocks";
 import { NoteSearch } from "./NoteSearch";
 import { Dictation } from "./Dictation";
@@ -19,7 +22,11 @@ export type Tool =
   | "Agenda"
   | "Réviser"
   | "Dictée"
+  | "Wikipédia"
+  | "Assistant"
   | "Assistant local"
+  | "Réseau P2P"
+  | "Studio Marque"
   | "Commandes"
   | "Rechercher"
   | "Sélection"
@@ -30,7 +37,11 @@ const toolLabelsEn: Record<Tool, string> = {
   Agenda: "Agenda",
   Réviser: "Review",
   Dictée: "Dictation",
+  Wikipédia: "Wikipedia",
+  Assistant: "Assistant",
   "Assistant local": "Local assistant",
+  "Réseau P2P": "P2P Network",
+  "Studio Marque": "Brand Studio",
   Commandes: "Commands",
   Rechercher: "Find",
   Sélection: "Selection",
@@ -416,6 +427,8 @@ export function EditorTools({
   commands,
   insertSpeech,
   source,
+  demoCursorActive,
+  onToggleDemoCursor,
 }: {
   insertSpeech: (text: string) => void;
   source: (id: string, block: string) => void;
@@ -425,10 +438,26 @@ export function EditorTools({
   change: Edit;
   open: (id: string) => void;
   commands: Record<string, () => void>;
+  demoCursorActive?: boolean;
+  onToggleDemoCursor?: () => void;
 }) {
   const [lang] = useLanguage();
   const [query, setQuery] = useState("");
   const close = () => setTool(null);
+  if (tool === "Assistant") return <DocumentAssistant key={doc.id} doc={doc} open={source} close={close} />;
+  if (tool === "Réseau P2P") {
+    return (
+      <P2PDrawer
+        doc={doc}
+        close={close}
+        demoCursorActive={demoCursorActive}
+        onToggleDemoCursor={onToggleDemoCursor}
+      />
+    );
+  }
+  if (tool === "Studio Marque") {
+    return <AubinHubDrawer doc={doc} close={close} />;
+  }
   const actions: Record<string, () => void> = { ...commands };
   for (const t of [
     "Rechercher",
@@ -438,7 +467,11 @@ export function EditorTools({
     "Agenda",
     "Réviser",
     "Dictée",
+    "Assistant",
+    "Wikipédia",
     "Assistant local",
+    "Réseau P2P",
+    "Studio Marque",
   ] as const)
     actions[toolLabel(lang, t)] = () => setTool(t);
   const matches = Object.entries(actions).filter(([text]) =>
@@ -492,6 +525,7 @@ export function EditorTools({
       {tool === "Agenda" && <Agenda doc={doc} change={change} />}
       {tool === "Réviser" && <Review doc={doc} change={change} />}
       {tool === "Dictée" && <Dictation insert={insertSpeech} />}
+
       {tool === "Assistant local" && <NoteSearch doc={doc} open={source} />}
       {tool === "Liens" && <Links doc={doc} change={change} open={open} />}
     </dialog>

@@ -1,13 +1,42 @@
-import { nativePython } from "../services/pythonRuntime";
-import { Studio } from "./Studio";
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, Mic, Presentation, Sparkles } from "lucide-react";
+import {
+  BookOpen,
+  BookOpenText,
+  Check,
+  Command,
+  Download,
+  FilePlus2,
+  FolderOpen,
+  Globe,
+  Maximize2,
+  Mic,
+  Palette,
+  PenLine,
+  Play,
+  Plus,
+  Presentation,
+  Radio,
+  RefreshCw,
+  Sparkles,
+  Volume2,
+  VolumeX,
+  WandSparkles,
+} from "lucide-react";
+import { Studio } from "./Studio";
+import { KinetikLogo } from "./brand";
+import { nativePython } from "../services/pythonRuntime";
 import { tr, useLanguage } from "../services/i18n";
+import { defaultP2PClient } from "../services/p2pClient";
+import "../styles/p2p.css";
 
 export type SaveStatus = "idle" | "saving" | "saved" | "local";
 export type ExportFormat = "pdf" | "html" | "markdown" | "ipynb";
 
 interface TopBarProps {
+  onAssistant: () => void;
+  onWikipedia?: () => void;
+  onP2P?: () => void;
+  onBrandStudio?: () => void;
   onCommands: () => void;
   onFocusMode: () => void;
   onSaveTemplate: () => void;
@@ -30,6 +59,10 @@ interface TopBarProps {
 }
 
 export function TopBar({
+  onAssistant,
+  onWikipedia,
+  onP2P,
+  onBrandStudio,
   onCommands,
   sound,
   toggleSound,
@@ -52,7 +85,24 @@ export function TopBar({
 }: TopBarProps) {
   const [lang] = useLanguage();
   const [exportOpen, setExportOpen] = useState(false);
+  const [p2pOnline, setP2pOnline] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!onP2P) return undefined;
+    let alive = true;
+    const check = () => {
+      void defaultP2PClient.isReachable().then((ok) => {
+        if (alive) setP2pOnline(ok);
+      });
+    };
+    check();
+    const timer = setInterval(check, 10_000);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [onP2P]);
 
   useEffect(() => {
     if (!exportOpen) return undefined;
@@ -76,151 +126,165 @@ export function TopBar({
   return (
     <header
       role="banner"
-      className="kinetik-no-print sticky top-0 z-30 bg-desk/90 backdrop-blur-sm"
+      className="kinetik-no-print sticky top-0 z-30 bg-desk/90 backdrop-blur-md"
     >
-      <div className="topbar-shell mx-auto max-w-[1360px] px-4 py-3 sm:px-8">
-        {/* Top utility row: balanced 3-column grid so center stays centered */}
+      <div className="topbar-shell mx-auto max-w-[1360px] px-4 py-1.5 sm:px-6">
         <div className="topbar-row">
+          {/* === GAUCHE : Logo officiel Aubin (K) + icônes === */}
           <div className="topbar-left">
             <button
               type="button"
               onClick={onReplayGreeting}
+              aria-label={tr(lang, "Kinetik — Rejouer l’ouverture", "Kinetik — Replay welcome")}
               title={tr(
                 lang,
                 "Rejouer l’ouverture et modifier mon prénom",
-                "Replay welcome screen and change my name",
+                "Replay welcome screen and change my name"
               )}
-              className="text-sm font-bold tracking-[-0.03em] text-ink transition hover:opacity-70"
+              className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-[8px] transition hover:scale-105 active:scale-95"
             >
-              kinetik<span className="font-normal">®</span>
+              <KinetikLogo variant="mark" theme="dark" size={32} animated />
             </button>
 
             <button
               type="button"
               onClick={onOpenDocs}
-              className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs text-ink-muted transition hover:bg-subtle hover:text-ink"
+              aria-label={tr(lang, "Documentation Kinetik", "Kinetik documentation")}
               title={tr(lang, "Guide complet Kinetik", "Complete Kinetik documentation")}
+              className="kinetik-icon-btn"
             >
-              <BookOpen size={13} />
-              <span>{tr(lang, "Documentation", "Docs")}</span>
+              <BookOpen size={15} strokeWidth={2} aria-hidden="true" />
             </button>
 
             <button
               type="button"
               onClick={onOpenNews}
-              className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs text-ink-muted transition hover:bg-subtle hover:text-ink"
+              aria-label={tr(lang, "Nouveautés", "What’s New")}
               title={tr(lang, "Voir les nouveautés", "See what’s new")}
+              className="kinetik-icon-btn"
             >
-              <Sparkles size={13} />
-              <span>{tr(lang, "Nouveautés", "What’s New")}</span>
+              <Sparkles size={15} strokeWidth={2} aria-hidden="true" />
             </button>
 
-            {!showHub && (
+            {!showHub && saveStatus !== "idle" && (
               <span
-                key={saveStatus}
-                className="save-badge hidden font-mono text-[10px] tracking-[0.08em] text-ink-muted uppercase xl:inline"
+                role="status"
+                aria-label={
+                  saveStatus === "saving"
+                    ? tr(lang, "Synchronisation…", "Syncing…")
+                    : tr(lang, "Enregistré", "Saved")
+                }
+                title={
+                  saveStatus === "saving"
+                    ? tr(lang, "Synchronisation en cours…", "Syncing…")
+                    : saveStatus === "saved"
+                      ? tr(lang, "Enregistré", "Saved")
+                      : tr(lang, "Enregistré localement", "Saved locally")
+                }
+                className="inline-grid h-6 w-6 place-items-center rounded-full border border-rule bg-paper text-ink-muted"
               >
-                {saveStatus === "saving"
-                  ? tr(lang, "SYNCHRO…", "SYNCING…")
-                  : saveStatus === "saved"
-                    ? tr(lang, "✓ ENREGISTRÉ", "✓ SAVED")
-                    : saveStatus === "local"
-                      ? "✓ LOCAL"
-                      : ""}
+                {saveStatus === "saving" ? (
+                  <RefreshCw size={12} strokeWidth={2} className="kp2p-spin" aria-hidden="true" />
+                ) : (
+                  <Check size={12} strokeWidth={2.5} aria-hidden="true" />
+                )}
               </span>
             )}
           </div>
 
+          {/* === CENTRE : Pill 100 % icônes uniformes trait 2px (BR-09 / BR-16) === */}
           <div className="topbar-center">
             {!showHub && (
               <nav
                 aria-label={tr(lang, "Actions du document", "Document actions")}
-                className="flex flex-wrap items-center justify-center gap-1 rounded-full border border-rule bg-paper px-2 py-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.04)]"
+                className="flex items-center gap-1 rounded-full border border-rule bg-paper px-1.5 py-1 shadow-[0_2px_12px_rgba(0,0,0,0.05)]"
               >
                 <button
                   type="button"
                   onClick={() => onSetReadMode(false)}
                   aria-pressed={!readMode && !showHub}
-                  className={`rounded-full px-3 py-1 text-xs transition ${
-                    !readMode && !showHub
-                      ? "font-semibold text-ink"
-                      : "text-ink-muted hover:text-ink"
-                  }`}
+                  aria-label={tr(lang, "Mode Édition", "Edit mode")}
+                  title={tr(lang, "Édition", "Edit")}
+                  className="kinetik-icon-btn"
                 >
-                  {tr(lang, "Édition", "Edit")}
+                  <PenLine size={15} strokeWidth={2} aria-hidden="true" />
                 </button>
 
                 <button
                   type="button"
                   onClick={() => onSetReadMode(true)}
                   aria-pressed={readMode && !showHub}
-                  className={`rounded-full px-3 py-1 text-xs transition ${
-                    readMode && !showHub
-                      ? "font-semibold text-ink"
-                      : "text-ink-muted hover:text-ink"
-                  }`}
+                  aria-label={tr(lang, "Mode Lecture", "Read mode")}
+                  title={tr(lang, "Lecture", "Read")}
+                  className="kinetik-icon-btn"
                 >
-                  {tr(lang, "Lecture", "Read")}
+                  <BookOpenText size={15} strokeWidth={2} aria-hidden="true" />
                 </button>
 
                 <button
                   type="button"
                   onClick={onPresent}
-                  className="flex items-center gap-1 rounded-full px-2.5 py-1 text-xs text-ink-muted transition hover:bg-volt hover:text-volt-ink"
-                  title={tr(lang, "Lancer le diaporama plein écran", "Launch fullscreen presentation")}
+                  aria-label={tr(lang, "Présenter en plein écran", "Present fullscreen")}
+                  title={tr(lang, "Présenter", "Present")}
+                  className="kinetik-icon-btn"
                 >
-                  <Presentation size={13} />
-                  <span>{tr(lang, "Présenter", "Present")}</span>
+                  <Presentation size={15} strokeWidth={2} aria-hidden="true" />
                 </button>
 
                 {!readMode && (
                   <button
                     type="button"
                     onClick={onVoice}
-                    className="flex items-center gap-1 rounded-full px-2.5 py-1 text-xs text-ink-muted transition hover:bg-volt hover:text-volt-ink"
-                    title={tr(lang, "Saisie vocale (FR / EN)", "Voice input (FR / EN)")}
+                    aria-label={tr(lang, "Dictée vocale", "Voice dictation")}
+                    title={tr(lang, "Dictée vocale (FR / EN)", "Voice input (FR / EN)")}
+                    className="kinetik-icon-btn"
                   >
-                    <Mic size={13} />
-                    <span>{tr(lang, "Voix", "Voice")}</span>
+                    <Mic size={15} strokeWidth={2} aria-hidden="true" />
                   </button>
                 )}
 
                 <button
+                  type="button"
                   onClick={onFocusMode}
-                  className="rounded-full px-2 py-1 text-xs hover:bg-volt hover:text-volt-ink"
+                  aria-label={tr(lang, "Mode Focus", "Focus mode")}
+                  title={tr(lang, "Focus", "Focus")}
+                  className="kinetik-icon-btn"
                 >
-                  Focus
+                  <Maximize2 size={15} strokeWidth={2} aria-hidden="true" />
                 </button>
-                <span aria-hidden="true" className="mx-1 h-3.5 w-px bg-rule" />
+
+                <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-rule" />
 
                 <button
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={onInsert}
-                  className="rounded-full bg-volt text-volt-ink px-3 py-1 text-xs font-semibold"
-                  title={tr(lang, "Ajouter un élément (Ctrl ou Cmd + /)", "Insert a block (Ctrl / Cmd + /)")}
+                  aria-label={tr(lang, "Insérer un bloc", "Insert a block")}
+                  title={tr(lang, "Insérer un bloc (Ctrl/Cmd + /)", "Insert a block (Ctrl/Cmd + /)")}
+                  className="kinetik-icon-btn is-volt"
                 >
-                  {tr(lang, "+ Insérer", "+ Insert")}
+                  <Plus size={15} strokeWidth={2.5} aria-hidden="true" />
                 </button>
+
                 <button
                   type="button"
                   onClick={onOpenHub}
                   aria-pressed={showHub}
-                  className={`rounded-full px-2.5 py-1 text-xs transition ${
-                    showHub
-                      ? "font-semibold text-ink"
-                      : "text-ink-muted hover:text-ink"
-                  }`}
+                  aria-label={tr(lang, "Mes documents", "My documents")}
+                  title={tr(lang, "Galerie de documents", "Document hub")}
+                  className="kinetik-icon-btn"
                 >
-                  {tr(lang, "Docs", "Files")}
+                  <FolderOpen size={15} strokeWidth={2} aria-hidden="true" />
                 </button>
 
                 <button
                   type="button"
                   onClick={onNewBlankDocument}
-                  className="hidden rounded-full px-2.5 py-1 text-xs text-ink-muted transition hover:text-ink xl:inline-block"
+                  aria-label={tr(lang, "Nouveau document vierge", "New blank document")}
+                  title={tr(lang, "Nouvelle page vierge", "New blank page")}
+                  className="kinetik-icon-btn"
                 >
-                  {tr(lang, "Vierge", "Blank")}
+                  <FilePlus2 size={15} strokeWidth={2} aria-hidden="true" />
                 </button>
 
                 <div ref={exportMenuRef} className="relative">
@@ -228,20 +292,22 @@ export function TopBar({
                     type="button"
                     onClick={() => setExportOpen((v) => !v)}
                     aria-expanded={exportOpen}
-                    className="rounded-full px-2.5 py-1 text-xs text-ink-muted transition hover:text-ink"
+                    aria-label={tr(lang, "Exporter", "Export")}
+                    title={tr(lang, "Exporter (PDF, HTML, MD, ipynb)", "Export (PDF, HTML, MD, ipynb)")}
+                    className="kinetik-icon-btn"
                   >
-                    {tr(lang, "Exporter ▾", "Export ▾")}
+                    <Download size={15} strokeWidth={2} aria-hidden="true" />
                   </button>
 
                   {exportOpen && (
                     <div
                       role="menu"
-                      aria-label={tr(lang, "Formats d'export", "Export formats")}
-                      className="absolute right-0 mt-2 w-52 border border-rule-strong bg-paper p-1 shadow-[4px_4px_0_0_#111111]"
+                      aria-label={tr(lang, "Formats d’export", "Export formats")}
+                      className="absolute right-0 mt-2 w-52 rounded-xl border border-rule-strong bg-paper p-1 shadow-[4px_4px_0_0_#111111]"
                     >
                       <button
                         role="menuitem"
-                        className="w-full p-2 text-left text-xs hover:bg-volt"
+                        className="w-full rounded-lg p-2 text-left text-xs hover:bg-volt"
                         onClick={() => {
                           setExportOpen(false);
                           onSaveTemplate();
@@ -253,45 +319,37 @@ export function TopBar({
                         type="button"
                         role="menuitem"
                         onClick={() => handleChooseExport("pdf")}
-                        className="flex w-full items-center justify-between px-3 py-2 text-left text-xs text-ink transition hover:bg-volt"
+                        className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs text-ink transition hover:bg-volt"
                       >
                         <span>{tr(lang, "PDF / Imprimer", "PDF / Print")}</span>
-                        <kbd className="font-mono text-[10px] text-ink-muted">
-                          .pdf
-                        </kbd>
+                        <kbd className="font-mono text-[10px] text-ink-muted">.pdf</kbd>
                       </button>
                       <button
                         type="button"
                         role="menuitem"
                         onClick={() => handleChooseExport("markdown")}
-                        className="flex w-full items-center justify-between px-3 py-2 text-left text-xs text-ink transition hover:bg-volt"
+                        className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs text-ink transition hover:bg-volt"
                       >
                         <span>Markdown</span>
-                        <kbd className="font-mono text-[10px] text-ink-muted">
-                          .md
-                        </kbd>
+                        <kbd className="font-mono text-[10px] text-ink-muted">.md</kbd>
                       </button>
                       <button
                         type="button"
                         role="menuitem"
                         onClick={() => handleChooseExport("html")}
-                        className="flex w-full items-center justify-between px-3 py-2 text-left text-xs text-ink transition hover:bg-volt"
+                        className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs text-ink transition hover:bg-volt"
                       >
                         <span>{tr(lang, "HTML autonome", "Standalone HTML")}</span>
-                        <kbd className="font-mono text-[10px] text-ink-muted">
-                          .html
-                        </kbd>
+                        <kbd className="font-mono text-[10px] text-ink-muted">.html</kbd>
                       </button>
                       <button
                         type="button"
                         role="menuitem"
                         onClick={() => handleChooseExport("ipynb")}
-                        className="flex w-full items-center justify-between px-3 py-2 text-left text-xs text-ink transition hover:bg-volt"
+                        className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs text-ink transition hover:bg-volt"
                       >
                         <span>Jupyter Notebook</span>
-                        <kbd className="font-mono text-[10px] text-ink-muted">
-                          .ipynb
-                        </kbd>
+                        <kbd className="font-mono text-[10px] text-ink-muted">.ipynb</kbd>
                       </button>
                     </div>
                   )}
@@ -300,56 +358,106 @@ export function TopBar({
                 <button
                   type="button"
                   onClick={onRunAllCells}
-                  className="ml-1 rounded-full bg-ink px-3.5 py-1 text-xs font-medium text-paper transition hover:bg-volt hover:text-ink"
+                  aria-label={tr(lang, "Exécuter toutes les cellules Python", "Run all Python cells")}
+                  title={
+                    nativePython
+                      ? tr(lang, "Exécuter (Python natif)", "Run (Native Python)")
+                      : tr(lang, "Exécuter (Python intégré)", "Run (Embedded Python)")
+                  }
+                  className="kinetik-icon-btn is-ink ml-0.5"
                 >
-                  {tr(lang, "Exécuter ›", "Run ›")}
+                  <Play size={14} strokeWidth={2.2} fill="currentColor" aria-hidden="true" />
                 </button>
               </nav>
             )}
           </div>
 
+          {/* === DROITE : P2P, Assistant IA, Commandes, Son, Studio === */}
           <div className="topbar-right">
-            {!showHub && !readMode && (
+            {!showHub && !readMode && onP2P && (
               <button
-                className="text-xs whitespace-nowrap"
-                title="Ctrl / Cmd + K"
-                onClick={onCommands}
+                type="button"
+                className="kinetik-icon-btn"
+                onClick={onP2P}
+                aria-label={tr(lang, "Réseau P2P & AirDrop", "P2P Network & AirDrop")}
+                title={
+                  p2pOnline
+                    ? tr(lang, "Réseau P2P en ligne (AirDrop · Amis · Souris)", "P2P online (AirDrop · Friends · Cursors)")
+                    : tr(lang, "Ouvrir le réseau P2P / Aperçu", "Open P2P network / Preview")
+                }
               >
-                {tr(lang, "Commandes ⌘", "Commands ⌘")}
+                <Radio size={15} strokeWidth={2} aria-hidden="true" />
+                <span
+                  aria-hidden="true"
+                  className={`kinetik-icon-btn-dot ${p2pOnline ? "is-online" : ""}`}
+                />
               </button>
             )}
+
+            {!showHub && !readMode && onWikipedia && (
+              <button
+                type="button"
+                className="kinetik-icon-btn"
+                onClick={onWikipedia}
+                aria-label={tr(lang, "Wikipédia", "Wikipedia")}
+                title={tr(lang, "Recherche Wikipédia", "Wikipedia search")}
+              >
+                <Globe size={15} strokeWidth={2} aria-hidden="true" />
+              </button>
+            )}
+
+            {!showHub && !readMode && onBrandStudio && (
+              <button
+                type="button"
+                className="kinetik-icon-btn"
+                onClick={onBrandStudio}
+                aria-label={tr(lang, "Studio Marque, Accessibilité & Sécurité", "Brand Studio, Accessibility & Safety")}
+                title={tr(lang, "Studio Marque, Accessibilité & Sécurité", "Brand Studio, Accessibility & Safety")}
+              >
+                <Palette size={15} strokeWidth={2} aria-hidden="true" />
+              </button>
+            )}
+
+            {!showHub && !readMode && (
+              <button
+                type="button"
+                className="kinetik-icon-btn"
+                onClick={onAssistant}
+                aria-label={tr(lang, "Assistant IA", "AI Assistant")}
+                title={tr(lang, "Assistant IA local", "Local AI Assistant")}
+              >
+                <WandSparkles size={15} strokeWidth={2} aria-hidden="true" />
+              </button>
+            )}
+
+            {!showHub && !readMode && (
+              <button
+                type="button"
+                className="kinetik-icon-btn"
+                onClick={onCommands}
+                aria-label={tr(lang, "Palette de commandes (Ctrl/Cmd+K)", "Commands (Ctrl/Cmd+K)")}
+                title={tr(lang, "Commandes (Ctrl/Cmd + K)", "Commands (Ctrl/Cmd + K)")}
+              >
+                <Command size={15} strokeWidth={2} aria-hidden="true" />
+              </button>
+            )}
+
             <button
+              type="button"
               aria-pressed={sound}
               onClick={toggleSound}
-              className="flex items-center gap-1.5 text-xs whitespace-nowrap"
-              title={tr(lang, "Sons de frappe", "Typing sounds")}
+              className="kinetik-icon-btn"
+              aria-label={sound ? tr(lang, "Couper le son", "Mute sound") : tr(lang, "Activer le son", "Enable sound")}
+              title={sound ? tr(lang, "Sons de frappe actifs", "Typing sounds on") : tr(lang, "Muet", "Muted")}
             >
-              <span className="key-meter" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-                <i />
-                <i />
-              </span>
-              <span className="hidden sm:inline">
-                {sound
-                  ? tr(lang, "Son", "Sound")
-                  : tr(lang, "Muet", "Muted")}
-              </span>
+              {sound ? (
+                <Volume2 size={15} strokeWidth={2} aria-hidden="true" />
+              ) : (
+                <VolumeX size={15} strokeWidth={2} aria-hidden="true" />
+              )}
             </button>
+
             <Studio sound={sound} toggleSound={toggleSound} />
-            <span
-              className="hidden text-xs text-ink-muted 2xl:inline"
-              title={
-                nativePython
-                  ? tr(lang, "Moteur Python externe", "External Python engine")
-                  : "Python 3.12 · NumPy · Matplotlib · Turtle · Pandas"
-              }
-            >
-              {nativePython
-                ? tr(lang, "Python natif", "Native Python")
-                : tr(lang, "Python intégré", "Embedded Python")}
-            </span>
           </div>
         </div>
       </div>

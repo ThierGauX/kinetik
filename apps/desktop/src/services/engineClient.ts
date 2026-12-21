@@ -60,7 +60,32 @@ async function fetchJson<T>(
   }
 }
 
+export type WikiResult = {
+  pages: { id: number; title: string; extract: string }[];
+  unavailable?: boolean;
+};
+
 export const engineClient = {
+  warmup() {
+    return fetchJson<{ ready: boolean }>("/api/v1/ai/warmup", {
+      method: "POST", body: "{}",
+    }, 65000);
+  },
+
+  wikipediaArticle(id: number) {
+    return fetchJson<{ title: string; text: string } | { unavailable: true }>(
+      "/api/v1/ai/wikipedia/article",
+      { method: "POST", body: JSON.stringify({ id }) },
+      15000,
+    );
+  },
+
+  wikipedia(question: string, direct = false) {
+    return fetchJson<WikiResult>("/api/v1/ai/wikipedia", {
+      method: "POST", body: JSON.stringify({ question, direct }),
+    }, 8500);
+  },
+
   baseUrl: DEFAULT_ENGINE_URL,
 
   checkHealth(): Promise<EngineHealthStatus> {
@@ -101,7 +126,7 @@ export const engineClient = {
         method: "POST",
         body: JSON.stringify({ package: packageName }),
       },
-      65000
+      115000
     );
   },
 
@@ -308,9 +333,12 @@ export const engineClient = {
   chatWithAi(
     message: string,
     document: KinetikDocument | null,
-    createBlocks: boolean
+    createBlocks: boolean,
+    history = "",
+    wikipedia = ""
   ): Promise<{
     reply: string;
+    providerUnavailable?: boolean;
     providerUsed: AiProviderId;
     citations: readonly RagCitation[];
     generatedBlocks: readonly KinetikBlock[];
@@ -319,9 +347,27 @@ export const engineClient = {
       "/api/v1/ai/chat",
       {
         method: "POST",
-        body: JSON.stringify({ message, document, createBlocks }),
+        body: JSON.stringify({
+          message,
+          document: document && {
+            id: document.id,
+            title: document.title,
+            blocks: document.blocks.map((block) => ({
+              id: block.id,
+              type: block.type,
+              content: "content" in block ? block.content : undefined,
+              code: "code" in block ? block.code : undefined,
+              expression: "expression" in block ? block.expression : undefined,
+              diagram: "diagram" in block ? block.diagram : undefined,
+            })),
+          },
+          createBlocks,
+          localModel: "qwen2.5:3b",
+          history,
+          wikipedia,
+        }),
       },
-      28000
+      115000
     );
   },
 

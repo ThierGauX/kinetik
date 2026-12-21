@@ -1,0 +1,136 @@
+/* ============================================================================
+   Kinetik Brand System — Aubin Assets (BR-02 / BR-03 / BR-08 / BR-13 / BR-14)
+   + Confort de lecture (A11Y-01 Lecture bionique / A11Y-02 Mode dyslexie)
+   ============================================================================ */
+
+@keyframes kinetik-k-boot {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.kinetik-logo {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.kinetik-brand-mark-animated {
+  animation: kinetik-k-boot 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* --- Toolbar 100 % icônes (BR-09 / BR-16) --- */
+.kinetik-icon-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 160ms ease,
+    border-color 160ms ease,
+    transform 170ms cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.kinetik-icon-btn:hover {
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  border-color: var(--border-rule);
+  transform: translateY(-1px);
+}
+
+.kinetik-icon-btn:active {
+  transform: scale(0.94);
+}
+
+.kinetik-icon-btn[aria-pressed="true"],
+.kinetik-icon-btn.is-active {
+  background: var(--text-primary);
+  color: var(--surface);
+  border-color: var(--border-strong);
+}
+
+.kinetik-icon-btn.is-volt {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border-color: var(--border-strong);
+}
+
+.kinetik-icon-btn.is-volt:hover {
+  transform: translateY(-1px) scale(1.04);
+  box-shadow: 2px 2px 0 0 var(--border-strong);
+}
+
+.kinetik-icon-btn.is-ink {
+  background: var(--text-primary);
+  color: var(--surface);
+  border-color: var(--border-strong);
+}
+
+.kinetik-icon-btn.is-ink:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  box-shadow: 2px 2px 0 0 var(--border-strong);
+}
+
+.kinetik-icon-btn-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  border: 1px solid var(--surface);
+  background: var(--text-muted);
+}
+
+.kinetik-icon-btn-dot.is-online {
+  background: #10b981;
+}
+
+.kinetik-icon-btn-dot.is-saving {
+  background: #f59e0b;
+}
+
+/* --- A11Y-02 : Réglages dyslexie --- */
+html[data-dyslexia="on"] body,
+html[data-dyslexia="on"] textarea,
+html[data-dyslexia="on"] input {
+  font-family: "Atkinson Hyperlegible", "Verdana", "Inter", system-ui, sans-serif !important;
+  letter-spacing: 0.04em !important;
+  word-spacing: 0.14em !important;
+  line-height: 1.75 !important;
+}
+
+/* --- A11Y-01 : Lecture bionique (accentue les 40 % initiaux dans les aperçus) --- */
+.kinetik-bionic b {
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+/* --- Couvertures de cours (BR-08 / BR-12) --- */
+.kinetik-cover-pattern {
+  background-size: cover;
+  background-position: center;
+  border-radius: 14px;
+  border: 1px solid var(--border-rule);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kinetik-brand-mark-animated,
+  .kinetik-icon-btn {
+    animation: none !important;
+    transition: none !important;
+  }
+}

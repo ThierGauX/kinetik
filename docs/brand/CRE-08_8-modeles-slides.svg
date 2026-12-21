@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540">
+  <rect width="960" height="540" rx="20" fill="#0B0C0A"/>
+  <text x="40" y="52" font-family="DM Sans,Inter,sans-serif" font-size="24" font-weight="700" fill="#F5F4EE">CRE-08 · 8 Modèles de Diapositives Kinetik</text>
+  <g font-family="DM Sans,Inter,sans-serif" font-size="14" font-weight="700">
+    <rect x="40" y="80" width="205" height="190" rx="12" fill="#171815" stroke="#E3FF36"/><text x="56" y="112" fill="#E3FF36">1. Titre</text><rect x="56" y="140" width="140" height="14" rx="4" fill="#F5F4EE"/><rect x="56" y="164" width="90" height="8" rx="4" fill="#9CA3AF"/>
+    <rect x="265" y="80" width="205" height="190" rx="12" fill="#E3FF36"/><text x="281" y="112" fill="#0B0C0A">2. Section</text><rect x="281" y="150" width="150" height="18" rx="4" fill="#0B0C0A"/>
+    <rect x="490" y="80" width="205" height="190" rx="12" fill="#171815" stroke="#42443F"/><text x="506" y="112" fill="#A4CCF8">3. Image + Texte</text><rect x="506" y="132" width="80" height="110" rx="6" fill="#242624"/><rect x="598" y="132" width="80" height="12" rx="4" fill="#F5F4EE"/>
+    <rect x="715" y="80" width="205" height="190" rx="12" fill="#C6B3F4"/><text x="731" y="112" fill="#0B0C0A">4. Chiffre clé</text><text x="731" y="190" font-size="48" fill="#0B0C0A">94%</text>
+    <rect x="40" y="295" width="205" height="190" rx="12" fill="#A8DFC8"/><text x="56" y="327" fill="#0B0C0A">5. Citation</text><text x="56" y="385" font-family="Instrument Serif,Georgia,serif" font-style="italic" font-size="22" fill="#0B0C0A">« Les idées en</text><text x="56" y="412" font-family="Instrument Serif,Georgia,serif" font-style="italic" font-size="22" fill="#0B0C0A">mouvement. »</text>
+    <rect x="265" y="295" width="205" height="190" rx="12" fill="#191B20" stroke="#42443F"/><text x="281" y="327" fill="#A4CCF8">6. Code Python</text><rect x="281" y="348" width="170" height="110" rx="6" fill="#0B0C0A"/>
+    <rect x="490" y="295" width="205" height="190" rx="12" fill="#FFAC7C"/><text x="506" y="327" fill="#0B0C0A">7. Comparaison</text><rect x="506" y="348" width="80" height="110" rx="6" fill="#0B0C0A" fill-opacity="0.15"/><rect x="598" y="348" width="80" height="110" rx="6" fill="#0B0C0A" fill-opacity="0.15"/>
+    <rect x="715" y="295" width="205" height="190" rx="12" fill="#171815" stroke="#E3FF36"/><text x="731" y="327" fill="#E3FF36">8. Conclusion</text><rect x="731" y="410" width="120" height="32" rx="16" fill="#E3FF36"/>
+  </g>
+</svg>

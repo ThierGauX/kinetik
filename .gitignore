@@ -49,3 +49,6 @@ workspace_docs/
 
 /apps/desktop/public/python/
 /apps/desktop/public/speech/
+/nano.npz
+
+/ai_lab/data/

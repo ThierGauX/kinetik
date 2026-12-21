@@ -12,10 +12,17 @@ from urllib.parse import parse_qs, urlparse
 
 from . import __version__
 from .ai import HybridAiRouter
+from .wikipedia import article as wikipedia_article
+from .wikipedia import search as search_wikipedia
 from .exports import render_standalone_html
 from .ipynb import ipynb_to_kntk, kntk_to_ipynb
 from .kernel import InProcessKernel, install_python_package
 from .lan import LanCollaborationHub
+from .p2p.routes import (
+    dispatch_stdlib_get,
+    dispatch_stdlib_post,
+    register_fastapi_p2p_routes,
+)
 from .workspace import WorkspaceStore
 
 
@@ -131,12 +138,18 @@ class EngineService:
         message: str,
         active_doc: dict[str, Any] | None = None,
         create_blocks: bool = False,
+        local_model: str | None = None,
+        history: str = "",
+        wikipedia: str = "",
     ) -> dict[str, Any]:
         return self.ai.chat(
             message=message,
             active_doc=active_doc,
             variables=self.kernel.snapshot_variables(),
             create_blocks=create_blocks,
+            local_model=local_model,
+            history=history,
+            wikipedia=wikipedia,
         )
 
     # --- Phase 5 : Export HTML5 autonome ---
@@ -313,12 +326,27 @@ def create_fastapi_app(service: EngineService | None = None) -> Any:
             block_type=str(payload.get("blockType", "paragraph")),
         )
 
+    @app.post("/api/v1/ai/warmup")
+    def warmup_ai():
+        return svc.ai.warmup()
+
+    @app.post("/api/v1/ai/wikipedia/article")
+    def read_wikipedia_article(payload: dict[str, Any]):
+        return wikipedia_article(payload.get("id"))
+
+    @app.post("/api/v1/ai/wikipedia")
+    def wikipedia_search(payload: dict[str, Any]):
+        return search_wikipedia(str(payload.get("question", "")), direct=payload.get("direct") is True)
+
     @app.post("/api/v1/ai/chat")
     def post_ai_chat(payload: dict[str, Any]) -> dict[str, Any]:
         return svc.ai_chat(
             message=str(payload.get("message", "")),
             active_doc=payload.get("document"),
             create_blocks=bool(payload.get("createBlocks", False)),
+            local_model=payload.get("localModel"),
+            history=str(payload.get("history", "")),
+            wikipedia=str(payload.get("wikipedia", "")),
         )
 
     @app.post("/api/v1/export/html")
@@ -333,6 +361,8 @@ def create_fastapi_app(service: EngineService | None = None) -> Any:
             svc.kernel.snapshot_variables(),
             slides_mode=(mode == "slides"),
         )
+
+    register_fastapi_p2p_routes(app, svc.lan)
 
     return app
 
@@ -373,6 +403,8 @@ def create_stdlib_http_server(
             route = parsed.path
             qs = parse_qs(parsed.query)
 
+            if dispatch_stdlib_get(route, qs, self, svc.lan):
+                return
             if route == "/api/v1/health":
                 self._send_json(HTTPStatus.OK, svc.health(backend_name="stdlib-http"))
             elif route == "/api/v1/variables":
@@ -425,6 +457,8 @@ def create_stdlib_http_server(
                 self._send_json(HTTPStatus.BAD_REQUEST, {"error": "JSON invalide"})
                 return
 
+            if dispatch_stdlib_post(route, body, self, svc.lan):
+                return
             if route == "/api/v1/execute":
                 self._send_json(HTTPStatus.OK, svc.execute(str(body.get("code", ""))))
             elif route == "/api/v1/reset":
@@ -517,6 +551,12 @@ def create_stdlib_http_server(
                         block_type=str(body.get("blockType", "paragraph")),
                     ),
                 )
+            elif route == "/api/v1/ai/warmup":
+                self._send_json(HTTPStatus.OK, svc.ai.warmup())
+            elif route == "/api/v1/ai/wikipedia/article":
+                self._send_json(HTTPStatus.OK, wikipedia_article(body.get("id")))
+            elif route == "/api/v1/ai/wikipedia":
+                self._send_json(HTTPStatus.OK, search_wikipedia(str(body.get("question", "")), direct=body.get("direct") is True))
             elif route == "/api/v1/ai/chat":
                 self._send_json(
                     HTTPStatus.OK,
@@ -524,6 +564,9 @@ def create_stdlib_http_server(
                         message=str(body.get("message", "")),
                         active_doc=body.get("document"),
                         create_blocks=bool(body.get("createBlocks", False)),
+                        local_model=body.get("localModel"),
+                        history=str(body.get("history", "")),
+                        wikipedia=str(body.get("wikipedia", "")),
                     ),
                 )
             elif route == "/api/v1/export/html":

@@ -39,6 +39,8 @@ export interface AiDebugFixResult {
 }
 
 export interface RagCitation {
+  readonly documentId?: string | null;
+  readonly blockId?: string | null;
   readonly sourceTitle: string;
   readonly filename: string;
   readonly excerpt: string;
@@ -49,7 +51,7 @@ export interface AiChatMessage {
   readonly id: string;
   readonly role: "user" | "assistant";
   readonly content: string;
-  readonly providerUsed?: AiProviderId;
+  readonly providerUsed?: AiProviderId | "kinetik-nano";
   readonly citations?: readonly RagCitation[];
   readonly generatedBlocks?: readonly KinetikBlock[];
   readonly createdAtIso: string;

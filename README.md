@@ -1,4 +1,12 @@
-# Kinetik
+# Kinetik V2.0
+
+![Bannière Kinetik](docs/brand/MKT-02_banniere-github-1280x640.svg)
+
+**Installation V2 en une ligne (Linux & macOS, remise à zéro automatique au premier lancement) :**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ThierGauX/kinetik/main/scripts/install_v2.sh | bash
+```
 
 **Écrivez un cours, exécutez du Python et explorez des courbes dans la même feuille.**
 

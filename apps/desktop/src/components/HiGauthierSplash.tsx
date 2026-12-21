@@ -1,4 +1,5 @@
 import Discovery, { Orbit, TOUR_EDITION } from "./Discovery";
+import { KinetikLogo } from "./brand";
 import { appearance, saveAppearance } from "../services/appearance";
 import { useEffect, useRef, useState } from "react";
 import type { KinetikDocument } from "@kinetik/shared";
@@ -233,7 +234,7 @@ export function HiGauthierSplash({
       <header className="launch-header">
         <span className="launch-brand">
           <span className="kinetic-orb" aria-hidden="true" />
-          <strong>kinetik®</strong>
+          <KinetikLogo variant="full" theme="dark" size={30} animated />
         </span>
         <span className="launch-header-right">
           <span className="lang-switch" role="group" aria-label="Language">

@@ -1,0 +1,1307 @@
+/* ============================================================================
+   Kinetik P2P — Ultra-Premium Swiss Neo-Editorial × Volt (#e4ff1a) Interface
+   Architecture : Precision Instrument + Editorial Clarity + Tactile Motion
+   ============================================================================ */
+
+/* --- Keyframes --- */
+@keyframes kp2p-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes kp2p-drawer-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(44px, 0, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes kp2p-tab-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes kp2p-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes kp2p-tile-flip {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) rotateX(-55deg) scale(0.92);
+  }
+  65% {
+    transform: translate3d(0, -2px, 0) rotateX(6deg) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateX(0deg) scale(1);
+  }
+}
+
+@keyframes kp2p-pop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 9px, 0) scale(0.94);
+  }
+  70% {
+    transform: translate3d(0, -1px, 0) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes kp2p-modal-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.93);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes kp2p-radar-sweep {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes kp2p-sonar {
+  0% {
+    transform: translate(-50%, -50%) scale(0.18);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.18);
+    opacity: 0;
+  }
+}
+
+@keyframes kp2p-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.78;
+  }
+  80%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@keyframes kp2p-shimmer {
+  0% {
+    background-position: -220% 0;
+  }
+  100% {
+    background-position: 220% 0;
+  }
+}
+
+@keyframes kp2p-spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* --- Bouton TopBar assorti à la barre centrale --- */
+.kp2p-trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-rule);
+  background: var(--surface);
+  color: var(--text-primary);
+  padding: 0.34rem 0.78rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+  transition:
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 190ms cubic-bezier(0.22, 1.4, 0.36, 1),
+    box-shadow 180ms ease;
+}
+
+.kp2p-trigger:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+  box-shadow: 2px 2px 0 0 var(--border-strong);
+}
+
+.kp2p-trigger:active {
+  transform: translateY(0) scale(0.96);
+  box-shadow: 0 0 0 0 var(--border-strong);
+}
+
+/* --- Pastille de statut temps réel --- */
+.kp2p-live-dot {
+  position: relative;
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--text-muted);
+  opacity: 0.65;
+  flex-shrink: 0;
+}
+
+.kp2p-live-dot.is-online {
+  opacity: 1;
+  background: #10b981;
+}
+
+.kp2p-live-dot.is-online::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #10b981;
+  animation: kp2p-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.kp2p-live-dot.is-demo {
+  opacity: 1;
+  background: #f59e0b;
+}
+
+.kp2p-live-dot.is-demo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #f59e0b;
+  animation: kp2p-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* --- Tiroir latéral droit ultra-fini (<dialog class="kp2p">) --- */
+dialog.kp2p {
+  margin: 0 0 0 auto;
+  padding: 0;
+  width: min(468px, 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  border: 0;
+  border-left: 1.5px solid var(--border-strong);
+  background: var(--desk-bg);
+  color: var(--text-primary);
+  box-shadow:
+    -1px 0 0 0 rgba(255, 255, 255, 0.35) inset,
+    -24px 0 60px rgba(0, 0, 0, 0.16);
+  overflow: hidden;
+  animation: kp2p-drawer-in 380ms cubic-bezier(0.16, 1.15, 0.3, 1) both;
+}
+
+dialog.kp2p::backdrop {
+  background: rgba(13, 13, 13, 0.36);
+  backdrop-filter: blur(7px);
+  animation: kp2p-backdrop-in 240ms ease-out both;
+}
+
+.kp2p-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background:
+    radial-gradient(
+      600px 260px at 100% 0%,
+      color-mix(in srgb, var(--accent) 14%, transparent),
+      transparent 70%
+    ),
+    var(--desk-bg);
+}
+
+.kp2p-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.2rem 0.9rem;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border-rule);
+}
+
+.kp2p-header-title {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.kp2p-header-badge {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: 2.5px 2.5px 0 0 var(--border-strong);
+  flex-shrink: 0;
+}
+
+.kp2p-header h2 {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
+}
+
+.kp2p-header small {
+  display: block;
+  margin-top: 1px;
+  font-family: var(--font-mono);
+  font-size: 0.61rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.kp2p-close-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--border-rule);
+  background: var(--surface);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 220ms cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.kp2p-close-btn:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border-color: var(--border-strong);
+  transform: rotate(90deg);
+}
+
+/* --- Barre de document actif --- */
+.kp2p-doc-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0.75rem 1.2rem 0;
+  padding: 0.48rem 0.72rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-rule);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+/* --- Navigation par onglets premium --- */
+.kp2p-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.25rem;
+  margin: 0.75rem 1.2rem 0;
+  padding: 0.24rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-rule);
+  background: var(--surface-subtle);
+}
+
+.kp2p-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 0.42rem 0.35rem;
+  font-size: 0.69rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 190ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 160ms ease,
+    box-shadow 190ms ease,
+    transform 160ms cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.kp2p-tab:hover:not(.is-active) {
+  color: var(--text-primary);
+}
+
+.kp2p-tab.is-active {
+  background: var(--surface);
+  color: var(--text-primary);
+  box-shadow:
+    0 0 0 1px var(--border-strong),
+    1.5px 1.5px 0 0 var(--border-strong);
+}
+
+.kp2p-tab-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-mono);
+  font-size: 0.57rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* --- Corps défilant --- */
+.kp2p-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.9rem 1.2rem 1.6rem;
+}
+
+.kp2p-tab-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  font-size: 0.75rem;
+  animation: kp2p-tab-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* --- Cartes éditoriales --- */
+.kp2p-card {
+  position: relative;
+  border-radius: 18px;
+  border: 1px solid var(--border-rule);
+  background: var(--surface);
+  padding: 1rem;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.035);
+  animation: kp2p-rise 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.kp2p-card:hover {
+  border-color: var(--border-strong);
+}
+
+.kp2p-card-hero {
+  border: 1.5px solid var(--border-strong);
+  box-shadow: 4px 4px 0 0 var(--border-strong);
+  background:
+    radial-gradient(
+      260px 120px at 95% 0%,
+      color-mix(in srgb, var(--accent) 22%, transparent),
+      transparent 75%
+    ),
+    var(--surface);
+}
+
+.kp2p-card-demo {
+  border: 1px dashed var(--border-strong);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  padding: 0.65rem 0.85rem;
+}
+
+.kp2p-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.7rem;
+}
+
+.kp2p-section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.kp2p-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-rule);
+  background: var(--surface-subtle);
+  padding: 0.2rem 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.61rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.kp2p-chip-volt {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border-color: var(--border-strong);
+  font-weight: 800;
+}
+
+.kp2p-chip-emerald {
+  background: color-mix(in srgb, #10b981 14%, var(--surface));
+  border-color: color-mix(in srgb, #10b981 45%, transparent);
+  color: #047857;
+  font-weight: 700;
+}
+
+/* --- Grille de 6 tuiles PIN animées --- */
+.kp2p-pin-board {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.38rem;
+  perspective: 500px;
+}
+
+.kp2p-pin-tile {
+  display: grid;
+  place-items: center;
+  height: 46px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 800;
+  box-shadow: 2px 2px 0 0 var(--border-strong);
+  animation: kp2p-tile-flip 460ms cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+
+/* --- KPI mini-grille --- */
+.kp2p-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.kp2p-stat {
+  border-radius: 14px;
+  border: 1px solid var(--border-rule);
+  background: var(--surface-subtle);
+  padding: 0.62rem 0.7rem;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    transform 180ms cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.kp2p-stat:hover {
+  border-color: var(--border-strong);
+  background: var(--surface);
+  transform: translateY(-2px);
+}
+
+.kp2p-stat strong {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.03em;
+}
+
+.kp2p-stat span {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+}
+
+/* --- Boutons premium --- */
+.kp2p-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-rule);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  padding: 0.44rem 0.82rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1.4, 0.36, 1),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 180ms ease;
+}
+
+.kp2p-btn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.kp2p-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.96);
+}
+
+.kp2p-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.kp2p-btn-volt {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: 2.5px 2.5px 0 0 var(--border-strong);
+  font-weight: 700;
+}
+
+.kp2p-btn-volt:hover:not(:disabled) {
+  box-shadow: 3.5px 3.5px 0 0 var(--border-strong);
+}
+
+.kp2p-btn-ink {
+  background: var(--text-primary);
+  color: var(--surface);
+  border: 1.5px solid var(--border-strong);
+}
+
+.kp2p-btn-ink:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  box-shadow: 2.5px 2.5px 0 0 var(--border-strong);
+}
+
+.kp2p-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease,
+    transform 180ms cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.kp2p-icon-btn:hover {
+  background: var(--surface-subtle);
+  border-color: var(--border-rule);
+  color: var(--text-primary);
+  transform: scale(1.08);
+}
+
+.kp2p-icon-btn.is-danger:hover {
+  color: var(--status-danger);
+  border-color: var(--status-danger);
+}
+
+.kp2p-spin {
+  animation: kp2p-spin-slow 0.9s linear infinite;
+}
+
+/* --- Champs --- */
+.kp2p-input {
+  min-width: 0;
+  border-radius: 11px;
+  border: 1px solid var(--border-rule);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  padding: 0.48rem 0.72rem;
+  font-size: 0.74rem;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    box-shadow 160ms ease;
+}
+
+.kp2p-input:focus {
+  outline: none;
+  background: var(--surface);
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+/* --- Radar LAN cinématique --- */
+.kp2p-radar-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  border-radius: 16px;
+  border: 1px solid var(--border-rule);
+  background:
+    radial-gradient(
+      circle at 50% 42%,
+      color-mix(in srgb, var(--accent) 16%, var(--surface-subtle)),
+      var(--surface-subtle) 68%
+    );
+  padding: 1.05rem 0.9rem 0.9rem;
+}
+
+.kp2p-radar {
+  position: relative;
+  width: 152px;
+  height: 152px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--accent) 18%, transparent),
+    0 10px 26px rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+}
+
+.kp2p-radar::before,
+.kp2p-radar::after {
+  content: "";
+  position: absolute;
+  background: var(--border-rule);
+  opacity: 0.65;
+}
+
+.kp2p-radar::before {
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+.kp2p-radar::after {
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.kp2p-radar-ring-1,
+.kp2p-radar-ring-2 {
+  position: absolute;
+  border-radius: 999px;
+  border: 1px dashed var(--border-rule);
+  pointer-events: none;
+}
+
+.kp2p-radar-ring-1 {
+  inset: 19%;
+}
+
+.kp2p-radar-ring-2 {
+  inset: 36%;
+}
+
+.kp2p-radar-sweep {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: conic-gradient(
+    from 0deg,
+    color-mix(in srgb, var(--accent) 76%, transparent) 0deg,
+    color-mix(in srgb, var(--accent) 20%, transparent) 52deg,
+    transparent 96deg
+  );
+  animation: kp2p-radar-sweep 3.4s linear infinite;
+}
+
+.kp2p-radar-sonar {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  border: 2px solid var(--border-strong);
+  animation: kp2p-sonar 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  pointer-events: none;
+}
+
+.kp2p-radar-core {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--text-primary);
+  border: 2px solid var(--accent);
+  transform: translate(-50%, -50%);
+  z-index: 2;
+}
+
+.kp2p-radar-blip {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: #10b981;
+  border: 1.5px solid var(--border-strong);
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  cursor: pointer;
+  animation: kp2p-pop 380ms cubic-bezier(0.22, 1.4, 0.36, 1) both;
+  transition: transform 160ms cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.kp2p-radar-blip:hover {
+  transform: translate(-50%, -50%) scale(1.35);
+}
+
+.kp2p-radar-blip::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 1.5px solid #10b981;
+  animation: kp2p-ping 2.2s ease-out infinite;
+}
+
+/* --- Dropzone AirDrop magnétique --- */
+.kp2p-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 16px;
+  border: 1.5px dashed var(--border-rule);
+  background: var(--surface-subtle);
+  padding: 1.25rem 1rem;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    transform 200ms cubic-bezier(0.22, 1.4, 0.36, 1),
+    box-shadow 180ms ease;
+}
+
+.kp2p-dropzone:hover,
+.kp2p-dropzone.is-dragging {
+  border-color: var(--border-strong);
+  border-style: solid;
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+  transform: scale(1.015);
+  box-shadow: 3px 3px 0 0 var(--border-strong);
+}
+
+.kp2p-dropzone-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: 2px 2px 0 0 var(--border-strong);
+  transition: transform 220ms cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.kp2p-dropzone:hover .kp2p-dropzone-icon,
+.kp2p-dropzone.is-dragging .kp2p-dropzone-icon {
+  transform: translateY(-3px) rotate(-6deg);
+  background: var(--accent);
+}
+
+/* --- Barre de progression shimmer --- */
+.kp2p-progress-track {
+  height: 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-subtle);
+  overflow: hidden;
+}
+
+.kp2p-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    var(--accent) 0%,
+    #f6ff99 45%,
+    var(--accent) 100%
+  );
+  background-size: 200% 100%;
+  animation: kp2p-shimmer 1.1s linear infinite;
+  transition: width 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* --- Listes & items --- */
+.kp2p-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.kp2p-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  border-radius: 13px;
+  border: 1px solid var(--border-rule);
+  background: var(--surface-subtle);
+  padding: 0.56rem 0.72rem;
+  animation: kp2p-pop 280ms cubic-bezier(0.16, 1.15, 0.3, 1) both;
+  transition:
+    border-color 150ms ease,
+    transform 160ms ease,
+    background-color 150ms ease;
+}
+
+.kp2p-item:hover {
+  border-color: var(--border-strong);
+  background: var(--surface);
+  transform: translateX(2px);
+}
+
+/* --- Présence pills --- */
+.kp2p-presence-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.42rem;
+}
+
+.kp2p-presence-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-rule);
+  background: var(--surface-subtle);
+  padding: 0.3rem 0.62rem;
+  font-size: 0.7rem;
+  color: var(--text-primary);
+  animation: kp2p-pop 320ms cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+
+/* --- Chat Duo éditorial --- */
+.kp2p-chat-log {
+  min-height: 220px;
+  max-height: 360px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  border-radius: 14px;
+  border: 1px solid var(--border-rule);
+  background: var(--surface-subtle);
+  padding: 0.75rem;
+}
+
+.kp2p-msg-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.45rem;
+  animation: kp2p-pop 260ms cubic-bezier(0.16, 1.15, 0.3, 1) both;
+}
+
+.kp2p-msg-row.is-self {
+  justify-content: flex-end;
+}
+
+.kp2p-avatar {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  color: #0d0d0d;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.kp2p-bubble {
+  max-width: 82%;
+  border-radius: 14px 14px 14px 4px;
+  border: 1px solid var(--border-rule);
+  background: var(--surface);
+  color: var(--text-primary);
+  padding: 0.48rem 0.7rem;
+  font-size: 0.73rem;
+  line-height: 1.42;
+}
+
+.kp2p-bubble.is-self {
+  border-radius: 14px 14px 4px 14px;
+  border-color: var(--border-strong);
+  background: var(--text-primary);
+  color: var(--surface);
+}
+
+.kp2p-bubble-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  opacity: 0.72;
+}
+
+/* --- États vide / erreur / code --- */
+.kp2p-empty {
+  border-radius: 12px;
+  border: 1px dashed var(--border-rule);
+  background: var(--surface-subtle);
+  padding: 0.85rem;
+  text-align: center;
+  font-size: 0.71rem;
+  color: var(--text-muted);
+}
+
+.kp2p-error {
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--status-danger) 45%, transparent);
+  background: color-mix(in srgb, var(--status-danger) 8%, var(--surface));
+  padding: 0.65rem 0.8rem;
+  font-size: 0.71rem;
+  color: var(--status-danger);
+  animation: kp2p-pop 220ms ease-out both;
+}
+
+.kp2p-cmd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-strong);
+  background: #111111;
+  color: #f2f2ee;
+  padding: 0.58rem 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+
+/* --- Modale d'appairage spring --- */
+.kp2p-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(13, 13, 13, 0.5);
+  backdrop-filter: blur(7px);
+  animation: kp2p-backdrop-in 200ms ease-out both;
+}
+
+.kp2p-modal {
+  width: 100%;
+  max-width: 420px;
+  border-radius: 22px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-primary);
+  padding: 1.35rem;
+  box-shadow: 7px 7px 0 0 var(--border-strong);
+  animation: kp2p-modal-in 320ms cubic-bezier(0.22, 1.3, 0.36, 1) both;
+}
+
+/* --- Skeleton shimmer --- */
+.kp2p-skeleton {
+  border-radius: 16px;
+  border: 1px solid var(--border-rule);
+  background: linear-gradient(
+    90deg,
+    var(--surface-subtle) 0%,
+    var(--surface) 50%,
+    var(--surface-subtle) 100%
+  );
+  background-size: 200% 100%;
+  animation: kp2p-shimmer 1.3s ease-in-out infinite;
+}
+
+/* --- Respect de prefers-reduced-motion --- */
+@media (prefers-reduced-motion: reduce) {
+  dialog.kp2p,
+  dialog.kp2p::backdrop,
+  .kp2p-tab-stage,
+  .kp2p-card,
+  .kp2p-pin-tile,
+  .kp2p-item,
+  .kp2p-presence-pill,
+  .kp2p-msg-row,
+  .kp2p-error,
+  .kp2p-modal-backdrop,
+  .kp2p-modal,
+  .kp2p-radar-sweep,
+  .kp2p-radar-sonar,
+  .kp2p-radar-blip,
+  .kp2p-radar-blip::after,
+  .kp2p-live-dot::after,
+  .kp2p-progress-fill,
+  .kp2p-skeleton,
+  .kp2p-spin {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* --- Curseurs / souris des autres PC en temps réel --- */
+@keyframes kp2p-cursor-ripple {
+  0% {
+    transform: translate(-50%, -50%) scale(0.35);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.8);
+    opacity: 0;
+  }
+}
+
+.kp2p-cursor-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.kp2p-remote-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  will-change: transform;
+  transition: transform 95ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.kp2p-cursor-ripple {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 2px solid var(--border-strong);
+  animation: kp2p-cursor-ripple 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.kp2p-cursor-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  margin-left: 12px;
+  margin-top: -2px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong);
+  color: #0d0d0d;
+  font-family: var(--font-sans);
+  font-size: 0.66rem;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  box-shadow: 2px 2px 0 0 var(--border-strong);
+  white-space: nowrap;
+}
+
+/* --- Carte Apple AirDrop & QR Code --- */
+.kp2p-qr-card {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  border-radius: 16px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  padding: 0.85rem;
+  box-shadow: 3px 3px 0 0 var(--border-strong);
+}
+
+.kp2p-qr-frame {
+  width: 96px;
+  height: 96px;
+  border-radius: 12px;
+  border: 1px solid var(--border-rule);
+  background: #ffffff;
+  padding: 5px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.kp2p-qr-frame img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+}
+
+/* --- Réactions & indicateur "en train d'écrire" --- */
+.kp2p-react-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 4px;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.kp2p-msg-row:hover .kp2p-react-bar,
+.kp2p-msg-row:focus-within .kp2p-react-bar {
+  opacity: 1;
+}
+
+.kp2p-react-btn {
+  border: 1px solid var(--border-rule);
+  background: var(--surface);
+  border-radius: 999px;
+  padding: 1px 5px;
+  font-size: 0.66rem;
+  cursor: pointer;
+  transition:
+    transform 150ms cubic-bezier(0.22, 1.4, 0.36, 1),
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.kp2p-react-btn:hover {
+  transform: scale(1.18);
+  border-color: var(--border-strong);
+  background: var(--accent);
+}
+
+.kp2p-react-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.kp2p-react-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-primary);
+  padding: 1px 6px;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@keyframes kp2p-dot-bounce {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  40% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+
+.kp2p-typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: var(--text-muted);
+}
+
+.kp2p-typing i {
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--text-muted);
+  animation: kp2p-dot-bounce 1.2s ease-in-out infinite;
+}
+
+.kp2p-typing i:nth-child(2) {
+  animation-delay: 0.16s;
+}
+.kp2p-typing i:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+/* --- Code d'ami --- */
+.kp2p-friend-code {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  padding: 0.5rem 0.7rem;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}

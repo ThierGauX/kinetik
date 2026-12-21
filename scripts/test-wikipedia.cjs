@@ -1,0 +1,42 @@
+const { chromium } = require("playwright-core");
+const assert = require("node:assert/strict");
+(async () => {
+  const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH, args:["--no-sandbox"]});
+  try {
+    const page = await browser.newPage({viewport:{width:375,height:850}});
+    page.setDefaultTimeout(15000);
+    await page.goto("http://127.0.0.1:1420/");
+    await page.fill("#nickname", "Camille");
+    await page.keyboard.press("Enter");
+    await page.getByText("Passer ↗", {exact:true}).click();
+    await page.getByRole("button", {name:"Wikipédia", exact:true}).click();
+    const dialog = page.locator("dialog[open]");
+    await dialog.getByRole("button", {name:/Prisme optique/}).click();
+    const article = dialog.locator(".wiki-card").first();
+    await article.waitFor();
+    assert.match(await article.innerText(), /prisme/i);
+    await article.click();
+    await dialog.locator(".wiki-reader article p").first().waitFor();
+    assert.match(await dialog.locator(".wiki-reader h2").innerText(), /prisme/i);
+    assert.ok(await dialog.locator(".wiki-reader h3").count());
+    await dialog.getByText("Sommaire", { exact: false }).click();
+    await dialog.locator(".wiki-toc nav button").first().click();
+    assert.equal(await dialog.locator("[data-wiki-section]:focus").count(), 1);
+    assert.equal(page.context().pages().length, 1);
+    await dialog.getByRole("button", {name:"Retour aux résultats"}).click();
+    await article.waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await page.route("**/api/v1/ai/wikipedia", route => route.fulfill({json:{pages:[]}}), {times:1});
+    await dialog.getByRole("textbox").fill("sans résultat");
+    await dialog.getByRole("button",{name:"Rechercher",exact:true}).click();
+    await dialog.getByText(/Aucun article trouvé/).waitFor();
+    await page.route("**/api/v1/ai/wikipedia", route => route.abort(), {times:1});
+    await dialog.getByRole("textbox").fill("hors ligne");
+    await dialog.getByRole("button",{name:"Rechercher",exact:true}).click();
+    await dialog.getByRole("alert").waitFor();
+    await dialog.getByRole("button",{name:"Réessayer"}).waitFor();
+    await page.keyboard.press("Escape");
+    assert.equal(await dialog.count(),0);
+    console.log("Wikipédia OK");
+  } finally { await browser.close(); }
+})();

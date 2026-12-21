@@ -1,0 +1,71 @@
+{
+  "colors": {
+    "brand": {
+      "noir": "#0B0C0A",
+      "obsidian": "#080909",
+      "acide": "#E3FF36",
+      "accent_app": "#E4FF1A",
+      "ivoire": "#F5F4EE",
+      "lilas": "#C6B3F4",
+      "bleu": "#A4CCF8",
+      "menthe": "#A8DFC8",
+      "peche": "#FFAC7C"
+    },
+    "surfaces": {
+      "hero": "#141512",
+      "logo_card": "#171815",
+      "poster_dark": "#191B20",
+      "app_surface": "#171817",
+      "app_subtle": "#242624"
+    },
+    "categories": {
+      "g0_etudes": {
+        "bg": "#E1FA53",
+        "ink": "#161714",
+        "font": "Georgia, serif"
+      },
+      "g1_code": {
+        "bg": "#191B20",
+        "ink": "#BDCAFF",
+        "font": "JetBrains Mono, monospace"
+      },
+      "g2_organisation": {
+        "bg": "#FFA876",
+        "ink": "#161714",
+        "font": "Inter, sans-serif"
+      },
+      "g3_finance": {
+        "bg": "#A3DFC5",
+        "ink": "#161714",
+        "font": "JetBrains Mono, monospace"
+      },
+      "g4_creation": {
+        "bg": "#C8B3FB",
+        "ink": "#161714",
+        "font": "Georgia, italic"
+      },
+      "g5_travail": {
+        "bg": "#9FCAFF",
+        "ink": "#161714",
+        "font": "Inter, sans-serif"
+      }
+    }
+  },
+  "typography": {
+    "showcase": {
+      "sans": "DM Sans",
+      "serif": "Instrument Serif",
+      "mono": "DM Mono"
+    },
+    "app": {
+      "sans": "Inter",
+      "serif": "Newsreader",
+      "mono": "JetBrains Mono"
+    }
+  },
+  "radius": {
+    "card": "18px",
+    "button": "8px",
+    "pill": "9999px"
+  }
+}

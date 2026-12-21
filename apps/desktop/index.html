@@ -3,23 +3,38 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
     <title>Kinetik — Éditeur de Documents Vivants</title>
   </head>
   <body>
     <div id="root"></div>
     <script>
-      if (new URLSearchParams(location.search).get("reset") === "1") {
+      (function () {
+        const KINETIK_RELEASE = "2.0.0";
+        const forceReset = new URLSearchParams(location.search).get("reset") === "1";
+        let needsReset = forceReset;
         try {
-          localStorage.clear();
-          sessionStorage.clear();
-          if (window.indexedDB && indexedDB.databases) {
-            indexedDB.databases().then((dbs) =>
-              dbs.forEach((db) => db.name && indexedDB.deleteDatabase(db.name))
-            );
+          if (localStorage.getItem("kinetik.release") !== KINETIK_RELEASE) {
+            needsReset = true;
           }
         } catch {}
-        history.replaceState(null, "", location.pathname + location.hash);
-      }
+
+        if (needsReset) {
+          try {
+            localStorage.clear();
+            sessionStorage.clear();
+            localStorage.setItem("kinetik.release", KINETIK_RELEASE);
+            if (window.indexedDB && indexedDB.databases) {
+              indexedDB.databases().then((dbs) =>
+                dbs.forEach((db) => db.name && indexedDB.deleteDatabase(db.name))
+              );
+            }
+          } catch {}
+          if (forceReset) {
+            history.replaceState(null, "", location.pathname + location.hash);
+          }
+        }
+      })();
     </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>

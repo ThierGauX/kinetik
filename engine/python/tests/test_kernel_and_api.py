@@ -6,6 +6,7 @@ import json
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from kinetik_engine.ai import HybridAiRouter
@@ -204,6 +205,58 @@ class TestPhase3LanAndHttpApi(unittest.TestCase):
 
 
 class TestPhase4AiAndPhase5Exports(unittest.TestCase):
+    def test_explicit_local_models_and_unavailable_service(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            router = HybridAiRouter(Path(tmp))
+            doc = {"id": "optique", "title": "Optique",
+                   "blocks": [{"id": "p", "content": "Opaline décompose la lumière."}]}
+            for model in ("qwen2.5:3b",):
+                with self.subTest(model=model):
+                    with patch("urllib.request.urlopen") as mock_open:
+                        response = mock_open.return_value.__enter__.return_value
+                        response.read.return_value = b'{"response": "Bonjour"}'
+                        result = router.chat("Opaline", doc, {}, local_model=model)
+                        request = mock_open.call_args.args[0]
+                        payload = json.loads(request.data)
+                        self.assertEqual(payload["model"], model)
+                        self.assertFalse(payload["stream"])
+                        self.assertEqual(result["reply"], "Bonjour")
+                        self.assertEqual(result["citations"][0]["blockId"], "p")
+                    with patch("urllib.request.urlopen", side_effect=OSError("offline")):
+                        result = router.chat("Opaline", doc, {}, local_model=model)
+                        self.assertTrue(result["providerUnavailable"])
+                        self.assertEqual(result["reply"], "")
+                        self.assertEqual(result["citations"], [])
+
+    def test_assistant_sources_and_unavailable_provider(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            router = HybridAiRouter(root)
+            active = {
+                "id": "optique",
+                "title": "Optique",
+                "blocks": [{"id": "prisme", "content": "Une " * 90 + "Opaline décompose la lumière."}],
+            }
+            saved = {"id": "optique", "blocks": [{"content": "Périmé"}]}
+            locked = {"id": "secret", "pinCode": "1234", "blocks": [{"content": "Privé"}]}
+            (root / "saved.kntk").write_text(json.dumps(saved))
+            (root / "locked.kntk").write_text(json.dumps(locked))
+            result = router.chat("Opaline", active, {})
+            self.assertFalse(result["providerUnavailable"])
+            citation, = result["citations"]
+            self.assertEqual(citation["documentId"], "optique")
+            self.assertEqual(citation["blockId"], "prisme")
+            self.assertIn("Opaline", citation["excerpt"])
+            empty = router.chat("Une galaxie", active, {})
+            self.assertEqual(empty["citations"], [])
+            self.assertIn("Aucun passage", empty["reply"])
+            self.assertEqual(router.chat("Périmé Privé", active, {})["citations"], [])
+            router.provider = "openai-cloud"  # No API key, no network request.
+            fallback = router.chat("Opaline", active, {})
+            self.assertTrue(fallback["providerUnavailable"])
+            self.assertEqual(fallback["providerUsed"], "kinetik-builtin")
+            self.assertEqual(fallback["citations"], result["citations"])
+
     def test_ai_debugger_diff_transform_ghost_and_rag(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)

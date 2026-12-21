@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import type { AiTransformAction } from "@kinetik/shared";
 import { Check, Sparkles, Wand2, X } from "lucide-react";
-import { SpringModal } from "./motionPrimitives";
+
 
 interface AiActionModalProps {
   readonly isOpen: boolean;
@@ -39,21 +39,21 @@ export function AiActionModal({
   const [sourceText, setSourceText] = useState(initialText);
   const [previewText, setPreviewText] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const textareaId = useId();
-
-  // Synchronise quand un nouveau bloc est ciblé
-  if (isOpen && sourceText === "" && initialText !== "" && previewText === null) {
-    setSourceText(initialText);
-  }
 
   const actions = isPythonBlock ? PYTHON_ACTIONS : TEXT_ACTIONS;
 
   const runAction = async (action: AiTransformAction) => {
     setLoading(true);
+    setError("");
+    setPreviewText(null);
     try {
       const target = sourceText || initialText;
       const out = await onTransform(action, target);
       setPreviewText(out);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Action indisponible.");
     } finally {
       setLoading(false);
     }
@@ -66,12 +66,12 @@ export function AiActionModal({
   };
 
   return (
-    <SpringModal isOpen={isOpen} onBackdropClick={handleClose}>
-      <div
-        role="dialog"
+    <dialog
+        ref={(el) => { if (isOpen && el && !el.open) el.showModal(); }}
+        onCancel={handleClose}
         aria-modal="true"
         aria-label="Barre d'actions IA (Ctrl+J)"
-        className="w-full overflow-hidden rounded-2xl border border-accent/50 bg-panel shadow-2xl"
+        className="inspector desk-tools"
       >
         <header className="flex items-center justify-between border-b border-border-subtle bg-elevated/70 px-4 py-3">
           <div className="flex items-center gap-2 text-sm font-semibold text-text-primary">
@@ -96,13 +96,14 @@ export function AiActionModal({
               htmlFor={textareaId}
               className="mb-1 block text-xs font-medium text-text-secondary"
             >
-              Contenu source du bloc actif
+              Texte sélectionné
             </label>
             <textarea
               id={textareaId}
               rows={4}
-              value={sourceText || initialText}
-              onChange={(e) => setSourceText(e.target.value)}
+              value={sourceText}
+              disabled={loading}
+              onChange={(e) => { setSourceText(e.target.value); setPreviewText(null); }}
               className="w-full rounded-xl border border-border-subtle bg-elevated p-3 font-mono text-xs text-text-primary"
             />
           </div>
@@ -112,7 +113,7 @@ export function AiActionModal({
               <button
                 key={act.id}
                 type="button"
-                disabled={loading}
+                disabled={loading || !sourceText.trim()}
                 onClick={() => {
                   void runAction(act.id);
                 }}
@@ -124,6 +125,7 @@ export function AiActionModal({
             ))}
           </div>
 
+          {error && <p role="alert">{error}</p>}
           {loading && (
             <div className="h-20 animate-pulse rounded-xl bg-elevated" aria-busy="true" />
           )}
@@ -159,13 +161,12 @@ export function AiActionModal({
                   className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-1.5 text-xs font-semibold text-accent-fg"
                 >
                   <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Appliquer au bloc</span>
+                  <span>Appliquer à la sélection</span>
                 </button>
               </div>
             </div>
           )}
         </div>
-      </div>
-    </SpringModal>
+    </dialog>
   );
 }

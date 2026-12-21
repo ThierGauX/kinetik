@@ -1,14 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Kinetik V2 — Installation autonome en une seule ligne (macOS & Linux)
-# Installe automatiquement Node.js 22 si absent, remet l'espace à zéro et compile la V2.
-# Usage :
-#   curl -fsSL https://raw.githubusercontent.com/ThierGauX/kinetik/main/scripts/install_v2.sh | bash
+# Kinetik V2 — Installation autonome ZERO git (macOS & Linux)
+# Télécharge l'archive GitHub avec curl + tar, installe Node.js 22 si absent,
+# remet l'espace à zéro, compile la V2 et crée un lanceur sur le Bureau macOS.
 
-REPO_URL="${KINETIK_REPO_URL:-https://github.com/ThierGauX/kinetik.git}"
+ARCHIVE_URL="${KINETIK_ARCHIVE_URL:-https://github.com/ThierGauX/kinetik/archive/refs/heads/main.tar.gz}"
 TARGET_DIR="${KINETIK_INSTALL_DIR:-$HOME/kinetik}"
-BRANCH="${KINETIK_BRANCH:-main}"
 
 echo "========================================"
 echo "  Installation propre de Kinetik V2.0"
@@ -42,8 +40,12 @@ if ! command -v npm >/dev/null 2>&1 || [ "$(node_major)" -lt 20 ]; then
       export PATH="/usr/local/opt/node@22/bin:$PATH"
     fi
   else
-    echo "-> Installation de Node.js 22 via nvm (sans sudo)..."
-    curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+    echo "-> Installation de Node.js 22 via nvm (sans sudo ni git)..."
+    mkdir -p "$NVM_DIR"
+    TMP_NVM="$(mktemp -d)"
+    curl -fsSL "https://github.com/nvm-sh/nvm/archive/refs/tags/v0.40.1.tar.gz" | tar -xz -C "$TMP_NVM"
+    cp -R "$TMP_NVM"/nvm-0.40.1/. "$NVM_DIR/"
+    rm -rf "$TMP_NVM"
     # shellcheck disable=SC1090
     . "$NVM_DIR/nvm.sh"
     nvm install 22
@@ -54,34 +56,30 @@ fi
 
 if ! command -v npm >/dev/null 2>&1 || [ "$(node_major)" -lt 20 ]; then
   echo "Erreur : impossible d'installer Node.js >= 20 automatiquement." >&2
-  echo "Installe-le depuis https://nodejs.org (version LTS) puis relance cette commande." >&2
+  echo "Installe Node.js LTS depuis https://nodejs.org puis relance cette commande." >&2
   exit 1
 fi
 
 echo "-> Node $(node -v) / npm $(npm -v) OK"
 
-if ! command -v git >/dev/null 2>&1; then
-  echo "Erreur : git est requis (sur macOS : xcode-select --install)." >&2
+# 3. Télécharge Kinetik V2 sans git (curl + tar, préinstallés sur macOS/Linux)
+echo "-> Téléchargement de Kinetik V2..."
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
+curl -fsSL "$ARCHIVE_URL" | tar -xz -C "$TMP_DIR"
+EXTRACTED_DIR="$(find "$TMP_DIR" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+
+if [ -z "$EXTRACTED_DIR" ] || [ ! -f "$EXTRACTED_DIR/package.json" ]; then
+  echo "Erreur : archive Kinetik invalide." >&2
   exit 1
 fi
 
-# 3. Télécharge ou met à jour Kinetik V2
-if [ -d "$TARGET_DIR/.git" ]; then
-  echo "-> Mise à jour dans $TARGET_DIR ($BRANCH)..."
-  git -C "$TARGET_DIR" fetch origin "$BRANCH"
-  git -C "$TARGET_DIR" checkout "$BRANCH"
-  git -C "$TARGET_DIR" reset --hard "origin/$BRANCH"
-else
-  echo "-> Clonage dans $TARGET_DIR ($BRANCH)..."
-  rm -rf "$TARGET_DIR"
-  git clone --branch "$BRANCH" --depth 1 "$REPO_URL" "$TARGET_DIR"
-fi
+echo "-> Remise à zéro et installation dans $TARGET_DIR..."
+rm -rf "$TARGET_DIR"
+mv "$EXTRACTED_DIR" "$TARGET_DIR"
 
-# 4. Remise à zéro propre du workspace local pour un premier démarrage vierge
-echo "-> Remise à zéro de l'espace local..."
-rm -rf "$TARGET_DIR/workspace_docs"
-
-echo "-> Installation des dépendances..."
+# 4. Installation des dépendances & build
+echo "-> Installation des dépendances npm..."
 cd "$TARGET_DIR"
 npm install
 
@@ -97,9 +95,13 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:\$HOME/.volta/bin:\$PATH"
 export NVM_DIR="\${NVM_DIR:-\$HOME/.nvm}"
 [ -s "\$NVM_DIR/nvm.sh" ] && . "\$NVM_DIR/nvm.sh"
 cd "$TARGET_DIR" || exit 1
-PYTHONPATH=engine/python/src python3 -m kinetik_engine --host 0.0.0.0 --port 8765 &
-ENGINE_PID=\$!
-trap 'kill "\$ENGINE_PID" 2>/dev/null || true' EXIT
+if command -v python3 >/dev/null 2>&1; then
+  PYTHONPATH=engine/python/src python3 -m kinetik_engine --host 0.0.0.0 --port 8765 &
+  ENGINE_PID=\$!
+  trap 'kill "\$ENGINE_PID" 2>/dev/null || true' EXIT
+else
+  echo "Note : python3 absent, mode P2P/sidecar local désactivé."
+fi
 (sleep 2 && open "http://127.0.0.1:5173") &
 npm run dev
 EOF
@@ -108,7 +110,7 @@ EOF
 fi
 
 echo ""
-echo "Kinetik V2.0 est prêt dans $TARGET_DIR !"
+echo "Kinetik V2.0 est installé proprement dans $TARGET_DIR !"
 if [ "$(uname -s)" = "Darwin" ]; then
   echo "Double-clique sur « Lancer Kinetik V2.command » sur ton Bureau pour démarrer !"
 else
